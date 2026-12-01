@@ -1820,4 +1820,6 @@ export const ID: Record<string, string> = {
   "Phiếu tiêu hao": "Slip barang habis pakai",
   "Trực tiếp": "Langsung",
   "{a} trực tiếp · {b} gián tiếp": "{a} langsung · {b} tidak langsung",
+  "Ghi chú phiếu": "Catatan slip",
+  "Ghi chú dòng": "Catatan baris",
 };

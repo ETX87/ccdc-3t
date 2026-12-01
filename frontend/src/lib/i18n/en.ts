@@ -1820,4 +1820,6 @@ export const EN: Record<string, string> = {
   "Phiếu tiêu hao": "Consumable slips",
   "Trực tiếp": "Direct",
   "{a} trực tiếp · {b} gián tiếp": "{a} direct · {b} indirect",
+  "Ghi chú phiếu": "Slip note",
+  "Ghi chú dòng": "Line note",
 };

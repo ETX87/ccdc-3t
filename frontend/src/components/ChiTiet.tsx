@@ -489,7 +489,35 @@ function PhieuModal({ loai, id, onClose }: { loai: LoaiPhieu; id: string; onClos
     }
   }
 
-  const cotItems = useMemo<CotBang<Row>[]>(() => {
+  // Thong tin chung cua phieu lap lai o moi dong file Excel (bang chi hien dong hang) - user 2026-12-01: tai ve phai co ghi chu.
+  const tuTxt = row ? s(row.tu_kho_ten) || s(row.nhan_vien_ten) || (row.loai === "Nhap mua" ? s(row.nha_cung_cap) : "") : "";
+  const denTxt = row
+    ? s(row.den_nhan_vien_ten) ||
+      s(row.nhan_vien_nhan_moi_ten) ||
+      (row.loai_phieu === "Cap phat" ? s(row.nhan_vien_ten) : "") ||
+      s(row.den_kho_ten) ||
+      s(row.nguoi_nhan_ten_tu_do)
+    : "";
+  const cotPhieu = useMemo<CotBang<Row>[]>(() => {
+    if (!row) return [];
+    const x = (key: string, nhan: string, v: string): CotBang<Row> => ({ key, nhan, kieu: "chu", chiXuat: true, giaTri: () => v });
+    return [
+      x("p_ma", t("Mã phiếu"), s(row.ma_phieu) || s(row.id)),
+      x("p_loai", t("Loại phiếu"), tieuDe.split(" · ")[0]),
+      x("p_ngay", t("Ngày lập"), s(row.created_at) || s(row.ngay_lap) || s(row.ngay_de_xuat)),
+      x("p_tu", t("Từ"), tuTxt),
+      x("p_den", t("Đến"), denTxt),
+      x("p_tt", t("Trạng thái"), trangThai?.label ?? ""),
+      x("p_lap", t("Người lập"), s(row.nguoi_lap_ten) || s(row.nguoi_lap) || s(row.nguoi_de_xuat_ten) || s(row.nguoi_de_xuat)),
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [row, tieuDe, trangThai?.label, tuTxt, denTxt]);
+  const cotGhiChu = useMemo<CotBang<Row>[]>(
+    () => (row ? [{ key: "p_gc", nhan: t("Ghi chú phiếu"), kieu: "chu", chiXuat: true, giaTri: () => s(row.ly_do) && loai === "xu_ly" ? `${s(row.ly_do)}${row.ghi_chu ? ` · ${s(row.ghi_chu)}` : ""}` : s(row.ghi_chu) }] : []),
+    [row, loai],
+  );
+
+  const cotItemsGoc = useMemo<CotBang<Row>[]>(() => {
     if (loai === "chuyen_kho")
       return [
         { key: "ma", nhan: t("Mã"), kieu: "chu", giaTri: (it) => s(it.vt_id) },
@@ -538,6 +566,15 @@ function PhieuModal({ loai, id, onClose }: { loai: LoaiPhieu; id: string; onClos
       gia,
     ];
   }, [loai]);
+  const cotItems = useMemo(
+    () => [
+      ...cotPhieu,
+      ...cotItemsGoc,
+      ...(loai === "giao_nhan" ? [{ key: "ct_gc", nhan: t("Ghi chú dòng"), kieu: "chu" as const, chiXuat: true, giaTri: (it: Row) => s(it.ghi_chu) }] : []),
+      ...cotGhiChu,
+    ],
+    [cotPhieu, cotItemsGoc, cotGhiChu, loai],
+  );
 
   return (
     <Modal

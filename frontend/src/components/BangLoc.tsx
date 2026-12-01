@@ -24,6 +24,8 @@ export interface CotBang<T> {
   khongLoc?: boolean;
   /** Bo khoi file Excel. */
   khongXuat?: boolean;
+  /** CHI co trong file Excel, khong hien tren bang (vd thong tin phieu: ma, ngay, ghi chu - lap lai moi dong). */
+  chiXuat?: boolean;
 }
 
 type Loc = { chu?: string; chon?: string[]; tu?: string; den?: string };
@@ -67,6 +69,7 @@ export function BangLoc<T>({
   const [loc, setLoc] = useState<Record<string, Loc>>({});
   const [sx, setSx] = useState<{ key: string; tang: boolean } | null>(null);
   const [mo, setMo] = useState<{ key: string; x: number; y: number } | null>(null);
+  const cotHien = cot.filter((c) => !c.chiXuat);
 
   const daLoc = useMemo(() => {
     const ds = rows.filter((r) => cot.every((c) => !loc[c.key] || khop(c.giaTri(r), c.kieu, loc[c.key])));
@@ -128,7 +131,7 @@ export function BangLoc<T>({
         <table className="task-table bang-loc">
           <thead>
             <tr>
-              {cot.map((c) => {
+              {cotHien.map((c) => {
                 const l = loc[c.key];
                 const coLoc = dangLoc(l);
                 const dangSx = sx?.key === c.key;
@@ -174,14 +177,14 @@ export function BangLoc<T>({
           <tbody>
             {daLoc.length === 0 && (
               <tr>
-                <td colSpan={cot.length} className="task-empty">
+                <td colSpan={cotHien.length} className="task-empty">
                   {rows.length ? t("Không có dòng khớp bộ lọc.") : (rong ?? t("Chưa có dữ liệu."))}
                 </td>
               </tr>
             )}
             {trang.dongTrang.map((r, i) => (
               <tr key={rowKey(r, i)} className={`${onRowClick ? "row-clickable" : ""} ${rowClass?.(r) ?? ""}`} onClick={onRowClick ? () => onRowClick(r) : undefined}>
-                {cot.map((c) => (
+                {cotHien.map((c) => (
                   <td key={c.key} data-label={c.nhan} style={c.canPhai ? { textAlign: "right" } : undefined}>
                     {c.hien ? c.hien(r) : giaTriChu(c.giaTri(r)) || "-"}
                   </td>

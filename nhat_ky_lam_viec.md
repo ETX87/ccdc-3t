@@ -3,6 +3,14 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 01/12/2026 — v1.010: File Excel tải từ chi tiết phiếu có Ghi chú
+
+**Yêu cầu:** "tab có hiện ghi chú, nhưng tải về thì lại không hiện" (ảnh: bảng phiếu cấp phát có cột ghi chú; file tải từ popup phiếu chỉ có Mã, Tên vật tư, SL, Đơn giá, Thành tiền).
+
+**Đã làm:** nút "Xuất Excel" trong popup chi tiết phiếu (tiêu hao / giao nhận TSCĐ / xử lý TS) giờ thêm vào MỖI dòng thông tin chung của phiếu: Mã phiếu, Loại phiếu, Ngày lập, Từ, Đến, Trạng thái, Người lập, **Ghi chú phiếu** (phiếu xử lý: lý do + ghi chú); giao nhận TSCĐ thêm Ghi chú dòng. Các cột này chỉ có trong file, bảng trên màn hình không đổi (`BangLoc` thêm thuộc tính cột `chiXuat`).
+
+**Kiểm thử:** typecheck + build xanh, kiểm i18n không thiếu bản dịch mới.
+
 ## 25/11/2026 — v1.009: Nút Xuất Excel ở Cấp phát & điều chuyển TSCĐ
 
 **Yêu cầu:** "Thêm nút Xuất" (tiếp theo v1.008 — màn giao nhận TSCĐ chưa có nút tải danh sách).

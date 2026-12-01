@@ -316,6 +316,9 @@ khoản Google THẬT do Admin kết nối (thẻ "Lưu trữ hóa đơn…" ở
   ngang + nút "Xem chi tiết" xổ thông tin phụ / nhật ký; nút thao tác để ngoài) — mốc tính trong `mocPhieu` / `mocTaiSan`
   (ChiTiet.tsx). Người lập / xử lý / kiểm kê là EMAIL → backend trả thêm `<x>_nv`, `<x>_ten` qua `NV_THEO_EMAIL(cot, x)`
   (lib/nhanCongTy.ts). `GET /ccdc/:id` trả thêm `kiem_ke`; lịch sử tài sản gộp giao nhận + xử lý + kiểm kê (`lichSuTaiSan`).
+- **Excel từ popup chi tiết phiếu** (2026-12-01, v1.010): cột `chiXuat` của `BangLoc` = chỉ có trong file, không hiện trên bảng —
+  PhieuModal (ChiTiet.tsx) thêm thông tin phiếu (mã, loại, ngày, từ, đến, trạng thái, người lập, GHI CHÚ phiếu; giao nhận thêm ghi chú
+  dòng) vào mỗi dòng file. User báo: bảng có ghi chú nhưng file tải về không có.
 - **`components/BangLoc.tsx`** = bảng kiểu Excel dùng chung (lọc theo kiểu cột chữ/chọn/ngày/số + sắp xếp trên tiêu đề, đếm
   dòng sau lọc, xoá lọc, xuất Excel dòng đang lọc, phân trang 50) — LỌC Ở TRÌNH DUYỆT, chỉ cho bảng đã tải đủ dữ liệu.
   Bảng mới dùng component này; các bảng cũ chưa chuyển (bảng phân trang server cần gửi lọc lên server).

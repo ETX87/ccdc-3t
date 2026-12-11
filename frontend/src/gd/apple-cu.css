@@ -1,0 +1,141 @@
+/* =====================================================================
+   LOP PHU KIEU APPLE CHO CAC MAN CU (v1.011, giai doan 1 chuyen giao dien - sep duyet demo 11/12/2026)
+   Cac man chua chuyen sang BangDemo / ThanhViec van dung class cu (styles.css): .content-card, .task-table, .btn-primary,
+   .kpi-card, .status-badge, .modal-box... File nay doi VE NGOAI cac class do sang token Apple (gd/demo.css :root),
+   khong doi hanh vi. Nap SAU styles.css + demo.css + bo-sung.css. Chuyen xong man nao thi man do dung class demo, khong can file nay.
+   ===================================================================== */
+
+/* ---------- nen + chu ---------- */
+html:has(.gd) body{font-family:var(--font)}
+.gd-p.man-cu{display:flex;flex-direction:column;gap:14px;min-height:100%}
+.man-cu .dashboard-container{gap:14px;height:auto}
+.man-cu .dashboard-header{gap:10px;min-height:0}
+.man-cu .dashboard-header:empty{display:none}
+.man-cu .dashboard-title{font-size:22px;font-weight:700;letter-spacing:-.022em;color:var(--ink)}
+.man-cu .muted,.man-cu .text-secondary{color:var(--ink5)}
+.man-cu .header-refresh-info{border:0;background:none;border-radius:99px;padding:6px 10px;color:var(--ink5);font-size:12px;cursor:pointer}
+.man-cu .header-refresh-info:hover{background:rgba(0,0,0,.05)}
+
+/* ---------- the ---------- */
+.man-cu .content-card,.man-cu .task-card-full{background:#fff;border:0;border-radius:20px;box-shadow:var(--shadow);padding:18px 20px}
+.man-cu .card-header{border:0;padding:0;margin-bottom:12px}
+.man-cu .card-title{font-size:15.5px;font-weight:650;letter-spacing:-.015em;color:var(--ink)}
+.man-cu .card-header{flex-wrap:wrap;gap:8px 12px}
+.man-cu .card-title-wrap{min-width:0;flex:1 1 auto}
+.man-cu .card-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.man-cu svg.card-title-icon{color:var(--brand-dk)}
+.man-cu .card-header-link,.man-cu .code-link,.man-cu .so-link{color:var(--brand-dk)}
+
+/* ---------- the so (KPI) gon - uu tien bang (03/12/2026) ---------- */
+.man-cu .kpi-grid{gap:10px}
+.man-cu .kpi-card{background:#fff!important;border:0;border-radius:14px;box-shadow:var(--shadow);padding:9px 14px}
+.man-cu .kpi-watermark,.man-cu .watermark-bars{display:none}
+.man-cu .kpi-icon-wrap{width:28px;height:28px;border-radius:8px;margin-bottom:4px}
+.man-cu .kpi-icon-wrap svg{width:15px;height:15px}
+.man-cu .kpi-label{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink4)}
+.man-cu .kpi-value{font-size:21px;font-weight:700;letter-spacing:-.025em;color:var(--ink);font-variant-numeric:tabular-nums;margin-bottom:1px}
+.man-cu .kpi-trend{font-size:11.5px}
+.man-cu .kpi-clickable:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+
+/* ---------- nut vien thuoc (class cu btn-primary / btn-outline / btn-sm... -> kieu demo .btn.pri / .btn.sm) ---------- */
+.btn{border:0;border-radius:980px;background:rgba(0,0,0,.05);color:var(--ink);font-weight:500;font-size:13.5px;height:auto;min-height:34px;padding:6px 15px}
+:is(.gd-p,.modal-box) .btn-primary{background:var(--brand);color:#fff;font-weight:650;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 10px rgba(0,116,130,.28)}
+:is(.gd-p,.modal-box) .btn-primary:hover{background:var(--brand-h)}
+:is(.gd-p,.modal-box) .btn-outline{background:rgba(0,0,0,.05);color:var(--brand-dk)}
+:is(.gd-p,.modal-box) .btn-outline:hover{background:var(--brand-soft)}
+:is(.gd-p,.modal-box) :is(.btn-danger,.btn.danger-outline){background:var(--coral-100);color:var(--coral-600)}
+:is(.gd-p,.modal-box) :is(.btn-danger,.btn.danger-outline):hover{background:#ffd9d6}
+:is(.gd-p,.modal-box) .btn-sm{height:auto;min-height:28px;padding:3px 11px;font-size:12.5px}
+:is(.gd-p,.modal-box) .btn-icon{width:28px;min-width:28px;padding:0}
+.modal-box .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.modal-box .btn:hover{background:rgba(0,0,0,.08)}
+
+/* ---------- o nhap: nen xam, khong vien ---------- */
+:where(.gd, .modal-overlay) :where(input[type="text"], input[type="number"], input[type="date"], input[type="email"], input[type="tel"],
+  input[type="search"], input[type="month"], input[type="datetime-local"], select, textarea){border:0;border-radius:10px;background-color:rgba(118,118,128,.12);font-size:13.5px;color:var(--ink)}
+:where(.gd, .modal-overlay) :where(input, select, textarea):focus{background-color:#fff;box-shadow:0 0 0 3px var(--brand-ring)}
+.man-cu .field-label{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink4)}
+.man-cu .header-dropdown,.man-cu .chon-loc{border:0;border-radius:10px;background:rgba(118,118,128,.12)}
+.man-cu input[type=checkbox],.modal-box input[type=checkbox]{accent-color:var(--brand-h)}
+
+/* ---------- bang ---------- */
+.man-cu .task-table-wrapper,.man-cu .table-scroll{border-radius:16px;background:#fff;box-shadow:var(--shadow),0 0 0 1px var(--line)}
+.man-cu .content-card .task-table-wrapper,.man-cu .content-card .table-scroll{box-shadow:0 0 0 1px var(--line)}
+.man-cu .task-table{font-size:13px;border-collapse:separate;border-spacing:0}
+.man-cu .task-table th{position:sticky;top:0;z-index:2;background:rgba(250,250,252,.95);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line2);padding:8px 10px;font-size:11.5px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--ink5)}
+.man-cu .task-table td{border-bottom:1px solid #f0f0f3;padding:9px 10px;color:var(--ink)}
+.man-cu .task-table tbody tr:hover td{background:#f5f8fd}
+.man-cu .task-table tr.row-selected td{background:#E8F6F7}
+
+/* ---------- huy hieu: vien thuoc nen nhat + chu dam cung tong ---------- */
+.man-cu .status-badge{border-radius:99px;font-size:11.5px;font-weight:600;padding:2px 9px}
+.status-badge.success{background:var(--teal-100);color:var(--teal-600)}
+.status-badge.warning{background:var(--amber-100);color:var(--amber-700)}
+.status-badge.danger{background:var(--coral-100);color:var(--coral-600)}
+.status-badge.info{background:var(--brand-soft);color:var(--brand-dk)}
+.status-badge.neutral{background:var(--s100);color:var(--ink6)}
+.man-cu .chip{border:0;border-radius:99px;background:var(--brand-soft);color:var(--brand-dk)}
+
+/* ---------- ghi chu / canh bao ---------- */
+.alert{border-radius:12px;font-size:13px}
+.alert-error{background:var(--coral-100);color:var(--coral-600)}
+.alert-success{background:var(--teal-100);color:var(--teal-600)}
+.alert-warning{background:var(--amber-100);color:var(--amber-700)}
+.alert-info{background:var(--brand-soft);color:var(--brand-dk)}
+
+/* ---------- popup: lop phu mo + hop bo tron 22, tieu de kinh mo ---------- */
+.modal-overlay{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.modal-box{border-radius:22px;box-shadow:var(--shadow-lg);animation:dlgin .2s ease;font-family:var(--font)}
+.modal-title{font-size:20px;font-weight:700;letter-spacing:-.025em;color:var(--ink)}
+.modal-close{width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.06);justify-content:center;align-items:center}
+@media (max-width:979px){
+  .modal-overlay{align-items:flex-end;padding:0}
+  .modal-box{border-radius:22px 22px 0 0;max-height:90vh;padding-bottom:calc(20px + env(safe-area-inset-bottom));animation:sheetup .26s}
+  .modal-box::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:rgba(0,0,0,.18);margin:-8px auto 12px}
+}
+
+/* ---------- cong cu cu tren THANH TREN (o tim toan he thong, cong ty, QR, chuong) ---------- */
+.gd .top .tren-tim{position:relative}
+.gd .top .topbar-search{width:220px;height:auto;background:rgba(118,118,128,.12);border-radius:10px;padding:6px 10px;gap:7px}
+.gd .top .topbar-search .search-input{font-size:13px;height:auto}
+.gd .top .topbar-search:focus-within{background:#fff;box-shadow:0 0 0 3px var(--brand-ring)}
+.gd .top .search-results{right:0;left:auto;width:420px;border-radius:14px;border:0;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 18px 44px rgba(0,0,0,.14);
+  background:rgba(255,255,255,.97);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.gd .top .header-dropdown{border:0;background:none;border-radius:99px;height:30px;color:var(--ink5);font-size:12px;padding:0 10px}
+.gd .top .header-dropdown:hover{background:rgba(0,0,0,.05)}
+.gd .top .btn-scan-qr{border:0;background:rgba(0,0,0,.05);border-radius:980px;height:30px;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--ink7)}
+.gd .top .notification-bell-btn{width:32px;height:32px;border-radius:50%}
+.gd .top .notification-bell-btn:hover{background:rgba(0,0,0,.05)}
+.gd .top .bell-panel{border-radius:14px;border:0;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 18px 44px rgba(0,0,0,.14)}
+.gd .top>.tren-cty:empty{display:none}
+@media (min-width:980px) and (max-width:1500px){.gd .top .btn-scan-qr span{display:none}.gd .top .topbar-search{width:170px}}
+@media (max-width:979px){
+  .gd .top .tren-cty,.gd .top .tren-qr{display:none}
+  .gd .top .tren-tim{order:3}
+  .gd .top .topbar-search-wrap:not(.expanded) .topbar-search{display:none}
+  .gd .top .topbar-search-toggle{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.05);color:var(--ink7)}
+  .gd .top .topbar-search-wrap.expanded{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:60}
+  .gd .top .topbar-search-wrap.expanded .topbar-search{width:100%;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:10px 12px}
+  .gd .top .topbar-search-wrap.expanded .topbar-search-toggle{display:none}
+  .gd .top .search-results{left:0;right:0;width:auto}
+  .gd .top .search-input{font-size:16px}
+}
+/* tai khoan: dong chon cong ty / ngon ngu */
+.tk-dong{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #f0f0f3}
+.tk-dong .fl{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink4)}
+.tk-dong .header-dropdown{border:0;background:rgba(118,118,128,.12);border-radius:10px}
+.tk-cai{margin-top:12px}
+.tk-cai .sidebar-nav-item{display:flex;width:100%;border:0;background:rgba(0,0,0,.05);border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--ink)}
+.tk-cai .nav-item-left{display:flex;gap:8px;align-items:center}
+
+/* ---------- dien thoai: man cu ---------- */
+@media (max-width:979px){
+  .man-cu .content-card,.man-cu .task-card-full{padding:14px;border-radius:18px}
+  .gd-p .btn,.modal-box .btn{min-height:40px}
+  :is(.gd-p,.modal-box) .btn-sm{min-height:34px}
+}
+
+/* ---------- trung ten class cu <-> demo: .dot cu = cham mau 7px o chu giai bieu do (TongQuan), demo .dot = moc tron 28px ---------- */
+.man-cu .legend-left>.dot{min-width:0;width:7px;height:7px;margin:0;padding:0;border:0;display:block}
+.man-cu .watermark-bars .bar{display:block}

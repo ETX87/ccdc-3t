@@ -1,10 +1,21 @@
 import { t } from "../lib/i18n";
 import type { ReactNode } from "react";
-import { ArrowLeft, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import { fmtNgayGio } from "../lib/format";
-import { useNavTuyChon } from "../lib/navigation";
+import { useThanhTren } from "../gd/ThanhTren";
 
-// Tang 1 cua moi man hinh (DESIGN_SYSTEM.md muc 4): tieu de + bo loc + nut tac vu + "Cap nhat luc".
+/** Lay chu tu tieu de ReactNode (chuoi / mang chuoi) de dua len thanh tren. */
+function chuCua(n: ReactNode): string | undefined {
+  if (typeof n === "string" || typeof n === "number") return String(n);
+  if (Array.isArray(n)) {
+    const s = n.map(chuCua).filter(Boolean).join("");
+    return s || undefined;
+  }
+  return undefined;
+}
+
+// Tang 1 cua moi man hinh. Khung 3 cot Apple (v1.011): TIEU DE + nut Quay lai dua len THANH TREN (useThanhTren);
+// o day chi con hang bo loc + nut tac vu + "Cap nhat luc" (giai doan sau chuyen nut tac vu xuong thanh viec day).
 export function PageHeader({
   title,
   filters,
@@ -20,16 +31,14 @@ export function PageHeader({
   onRefresh?: () => void;
   dangTai?: boolean;
 }) {
-  const quayLai = useNavTuyChon()?.quayLai;
+  const chu = chuCua(title);
+  useThanhTren({ tieuDe: chu }, [chu]);
+  const hienTieuDe = !chu; // tieu de khong phai chu thuan (vd co nut / huy hieu) thi giu trong trang
+  if (!hienTieuDe && !filters && !actions && !onRefresh) return null;
   return (
     <div className="dashboard-header">
       <div className="dashboard-title-group">
-        {quayLai && (
-          <button type="button" className="btn btn-outline btn-sm" onClick={quayLai} title={t("Quay lại màn trước")}>
-            <ArrowLeft size={14} /> {t("Quay lại")}
-          </button>
-        )}
-        <h1 className="dashboard-title">{title}</h1>
+        {hienTieuDe && <h1 className="dashboard-title">{title}</h1>}
         {filters}
       </div>
       <div className="header-actions">

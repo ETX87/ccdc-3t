@@ -1822,4 +1822,10 @@ export const EN: Record<string, string> = {
   "{a} trực tiếp · {b} gián tiếp": "{a} direct · {b} indirect",
   "Ghi chú phiếu": "Slip note",
   "Ghi chú dòng": "Line note",
+  "BỘ LỌC": "FILTER",
+  "Bộ lọc": "Filters",
+  "Chuyển mục": "Switch section",
+  "Menu chính": "Main menu",
+  "Mở cột menu": "Show menu column",
+  "Thu gọn cột (rộng chỗ cho bảng)": "Collapse column (more room for tables)",
 };

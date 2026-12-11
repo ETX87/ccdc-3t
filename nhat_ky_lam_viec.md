@@ -3,6 +3,21 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 11/12/2026 — v1.011: Giao diện Apple — giai đoạn 0–2 (demo, CSS, khung 3 cột)
+
+**Yêu cầu (nguyên văn):** "phân tích skill giao diện apple áp dụng vào app này có vấn đề gì không? dự kiến mất bao lâu" → "Làm trọn bộ 3 cột" → "Sếp duyệt, làm tiếp".
+
+**Đã làm:**
+- Giai đoạn 0: demo HTML `docs/demo-apple/demo-ccdc-apple.html` (30 màn theo menu thật, dữ liệu giả, màu teal CCDC) — sếp đã duyệt.
+- Giai đoạn 1: `gd/demo.css` tự sinh từ demo; lớp phủ `gd/apple-cu.css` đổi thẻ, nút, ô nhập, bảng, huy hiệu, popup của các màn cũ sang kiểu Apple.
+- Giai đoạn 2: khung 3 cột `layout/AppShell.tsx` thay sidebar cũ + thanh điều hướng đáy điện thoại; tiêu đề màn lên thanh trên; tài khoản / công ty / ngôn ngữ trong tấm trượt avatar.
+- Sửa luật `CLAUDE.md`, `DESIGN_SYSTEM.md` (ghi rõ đã thay), thêm mục chi tiết `CLAUDE-full.md`, `SRS_tong_hop.md`. Nghiệp vụ / quyền / dữ liệu không đổi → `TONG_HOP_LOGIC.md` giữ nguyên.
+
+**Kiểm thử:** typecheck + build xanh; chạy local trên bản sao dữ liệu: Tổng quan, Danh mục tài sản, popup Nhập tài sản đúng kiểu, không lỗi console;
+điện thoại 390px không tràn ngang. Demo: 30 màn không tràn ngang ở 390px, thanh đáy luôn sát đáy.
+
+**Còn dở (giai đoạn 3–5):** ~50 bảng cũ chưa chuyển sang bảng dùng chung; nút tác vụ còn nằm trong trang (chưa xuống thanh đáy); thẻ điện thoại cho bảng; EN / ID cho chữ mới của khung; so ảnh với demo.
+
 ## 01/12/2026 — v1.010: File Excel tải từ chi tiết phiếu có Ghi chú
 
 **Yêu cầu:** "tab có hiện ghi chú, nhưng tải về thì lại không hiện" (ảnh: bảng phiếu cấp phát có cột ghi chú; file tải từ popup phiếu chỉ có Mã, Tên vật tư, SL, Đơn giá, Thành tiền).

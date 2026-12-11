@@ -1,3 +1,9 @@
+> **ĐÃ THAY từ v1.011 (sếp duyệt 11/12/2026): giao diện theo phong cách Apple, khung 3 cột.**
+> Chuẩn mới = skill `giao-dien-apple` + `khung-giao-dien-3t`; bản gốc nghiệm thu `docs/demo-apple/demo-ccdc-apple.html`.
+> Màu thương hiệu giữ teal của CCDC (`#007482`, cột icon gradient `#0b6b7a → #005663`, chữ trắng); nền `#f5f5f7`, thẻ trắng không viền + bóng mềm,
+> bo tròn lớn, nút viên thuốc, font hệ thống (không còn Plus Jakarta). Phần dưới đây là quy tắc CŨ — chỉ dùng để hiểu các màn chưa chuyển hết
+> (lớp phủ `frontend/src/gd/apple-cu.css` đổi vẻ ngoài các class cũ). Màn / thành phần mới KHÔNG làm theo phần dưới.
+
 # 🎨 QUY TẮC THIẾT KẾ GIAO DIỆN CHUẨN (DESIGN SYSTEM) — CCDC 3T
 
 Tài liệu này chuẩn hóa toàn bộ ngôn ngữ thiết kế (Design Language) được trích xuất từ giao diện mẫu **3T Asset Management**, áp dụng thống nhất cho tất cả các màn hình, module và tính năng trong hệ thống.

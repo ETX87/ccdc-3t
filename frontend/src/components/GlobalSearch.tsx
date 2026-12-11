@@ -21,7 +21,8 @@ interface KetQua {
 const TEN_LOAI_PHIEU = (p: KetQua["phieu"][number]) =>
   p.loai_phieu === "chuyen_kho" ? LOAI_PHIEU_CK[p.loai] : p.loai_phieu === "giao_nhan" ? LOAI_GIAO_NHAN[p.loai] : LOAI_XU_LY[p.loai];
 
-export function GlobalSearch() {
+/** onQ: bao chuoi dang go cho khung (KhungCtx.q) de bang dung chung (gd/Bang) loc theo o tim thanh tren. */
+export function GlobalSearch({ onQ }: { onQ?: (q: string) => void } = {}) {
   const auth = useAuth();
   const { navigate } = useNav();
   const { moPhieu, moTaiSan, moVatTu, moNhanVien } = useChiTiet();
@@ -50,6 +51,10 @@ export function GlobalSearch() {
     }, 250);
     return () => window.clearTimeout(timer);
   }, [q]);
+
+  useEffect(() => {
+    onQ?.(q.trim());
+  }, [q, onQ]);
 
   useEffect(() => {
     if (moRong) inputRef.current?.focus();

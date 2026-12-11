@@ -400,6 +400,29 @@ npm run dev:frontend    # port 5177
 Đăng nhập DEV (`🔧 Đăng nhập DEV`) chỉ hiện khi chạy qua `vite dev` (`import.meta.env.DEV`), không
 hiện trên bundle production đã build.
 
+## Giao diện Apple — khung 3 cột (v1.011, 11/12/2026) — THAY mục "Quy ước Giao diện" cũ bên dưới
+
+**Yêu cầu:** "phân tích skill giao diện apple áp dụng vào app này" → "Làm trọn bộ 3 cột" → demo được duyệt ("Sếp duyệt, làm tiếp").
+
+**Kế hoạch 6 giai đoạn** (ước 7–10 ngày làm việc): 0 demo + chốt luật ✔ · 1 CSS token / lớp phủ ✔ · 2 khung 3 cột ✔ (v1.011) ·
+3 chuyển ~50 bảng `<table>` sang `gd/Bang` (`BangDemo`), bảng phân trang server gửi lọc / sắp xếp lên server · 4 nút tác vụ → `ThanhViec` đáy + luồng mốc màn chi tiết ·
+5 điện thoại (bảng → thẻ), EN / ID, so ảnh với demo, ảnh hướng dẫn.
+
+**Cấu trúc:**
+- Demo gốc `docs/demo-apple/demo-ccdc-apple.html` = `tao_demo.py` lấy CSS + lõi bảng của demo EO trong skill `giao-dien-apple` THEO SỐ DÒNG
+  (demo EO đổi → script tự báo dòng lệch) + phần CCDC `ccdc-demo.js`. Đổi giao diện = sửa demo → chạy lại `tao_demo.py` rồi `tao_css_app.py`.
+- `frontend/src/gd/demo.css` TỰ SINH (khung `.gd X`, thành phần `.gd-p X`, `:root` toàn cục). `gd/bo-sung.css` = vá của kit. `gd/apple-cu.css` = lớp phủ class cũ
+  (`.content-card`, `.task-table`, `.btn-primary`, `.kpi-card`, `.status-badge`, `.modal-box`…) — nút cũ phải viết dưới `:is(.gd-p,.modal-box)` vì `.gd-p .btn` của demo mạnh hơn.
+- Trùng tên class cũ ↔ demo đã gặp: `.dot` (chấm chú giải TongQuan 7px ↔ mốc 28px) → vá hẹp `.legend-left>.dot`; `.bar` (watermark KPI, đã ẩn). Thêm class mới tránh các tên này.
+- `layout/AppShell.tsx` thay `Layout` + `BottomNav` (đã xoá): cột 1 = nhóm "Tổng quan" (mục đơn của `menu.ts`) + các menu mẹ, Cấu hình ghim đáy; cột 2 = menu con
+  (tiêu đề phần `phan`), số đỏ từ `menu_badges`; thanh trên = ‹ quay lại · tiêu đề · tab · `#tb-tren` · chọn công ty · Quét QR · chuông · ô tìm toàn hệ thống (`GlobalSearch`, báo chuỗi gõ cho `KhungCtx.q`).
+  Tài khoản (avatar) = tấm trượt: công ty, ngôn ngữ, cài app, đăng xuất. Điện thoại < 980px: thanh teal + nút ⊞ mở lưới menu, cột 2 thành hàng viên thuốc.
+- `PageHeader` đẩy tiêu đề (chữ thuần) lên thanh trên bằng `useThanhTren`; hàng bộ lọc + nút tác vụ cũ tạm còn trong trang (giai đoạn 4 chuyển xuống thanh đáy).
+- Kit chép từ skill: `gd/ThanhTren.tsx`, `gd/Bang.tsx`, `gd/Khoi.tsx`, `gd/BoLoc.tsx`, `components/ThanhViec.tsx`, `lib/exportXlsx.ts` (chỉ cần react + xlsx — KHÔNG thêm react-router / react-query).
+
+**Kiểm thử v1.011:** build xanh; local dữ liệu bản sao production: Tổng quan / Danh mục tài sản / popup Nhập tài sản đúng kiểu, không lỗi console;
+390px không tràn ngang (đo `scrollWidth`).
+
 ## BẮT BUỘC: Quy ước Giao diện UI/UX & Design System (MỌI AI PHẢI TUÂN THỦ)
 
 Mọi module, màn hình mới hoặc việc sửa đổi giao diện frontend PHẢI tuân thủ nghiêm ngặt theo **`DESIGN_SYSTEM.md`** và phong cách chuẩn của hệ thống `3T Asset Management`:

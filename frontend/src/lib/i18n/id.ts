@@ -1822,4 +1822,10 @@ export const ID: Record<string, string> = {
   "{a} trực tiếp · {b} gián tiếp": "{a} langsung · {b} tidak langsung",
   "Ghi chú phiếu": "Catatan slip",
   "Ghi chú dòng": "Catatan baris",
+  "BỘ LỌC": "FILTER",
+  "Bộ lọc": "Filter",
+  "Chuyển mục": "Pindah bagian",
+  "Menu chính": "Menu utama",
+  "Mở cột menu": "Tampilkan kolom menu",
+  "Thu gọn cột (rộng chỗ cho bảng)": "Ciutkan kolom (ruang lebih untuk tabel)",
 };

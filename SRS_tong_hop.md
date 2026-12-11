@@ -31,6 +31,9 @@ tự tạo từ ETX.
 
 ## 4. Yêu cầu chung
 
+- Giao diện phong cách Apple khung 3 cột (sếp duyệt 11/12/2026, bản gốc `docs/demo-apple/demo-ccdc-apple.html`): cột icon teal theo nhóm menu, cột menu con có số việc,
+  thanh trên chứa tiêu đề + tab + công cụ tìm / lọc / Excel (1 dòng), nút tác động ở thanh đáy cố định, mọi mã có nút sao chép; điện thoại < 980px: thanh teal + lưới menu, bảng thành thẻ.
+
 - Mọi bảng phân trang 50 dòng (bảng lớn phân trang ở server); bảng mới dùng bảng kiểu Excel `BangLoc` (lọc + sắp xếp trên tiêu đề).
 - Không dùng hộp thoại trình duyệt (`prompt/alert/confirm`), dùng Modal.
 - Đa ngôn ngữ VI / EN / ID; PWA cài được lên điện thoại; quét QR cần HTTPS, luôn có ô nhập mã tay.

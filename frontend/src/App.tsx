@@ -2,7 +2,7 @@ import { t } from "./lib/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "./auth/AuthContext";
 import { LoginScreen } from "./login/LoginScreen";
-import { Layout } from "./layout/Layout";
+import { AppShell } from "./layout/AppShell";
 import { NavProvider, type NavParams, type TabKey } from "./lib/navigation";
 import { duocMoTab, tabMacDinh } from "./lib/menu";
 import { DuLieuChungProvider } from "./lib/duLieuChung";
@@ -92,9 +92,9 @@ function AuthenticatedApp({ user }: { user: AppUser }) {
     <NavProvider value={value}>
       <DuLieuChungProvider>
         <ChiTietProvider>
-          <Layout>
+          <AppShell>
             <Screen key={`${nav.tab}:${JSON.stringify(nav.params)}`} />
-          </Layout>
+          </AppShell>
         </ChiTietProvider>
       </DuLieuChungProvider>
     </NavProvider>

@@ -53,14 +53,13 @@ npm run deploy                       # Worker THẬT
 9. Thanh lý / tiêu hủy chỉ TSCĐ đang trong kho, qua Kế toán duyệt (`phieu_xu_ly_ts`); **tiêu hủy bắt buộc mã EO** (`CAN_MA_EO`).
 10. Kiểm "kho phát chung" dùng `laKhoPhatChung()` (BE `quyen.ts`, FE `lib/nhan.ts`), không so `=== "Mien"` rời rạc.
 
-## Giao diện (bắt buộc theo [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md))
+## Giao diện — phong cách Apple, khung 3 cột (từ v1.011, sếp duyệt 11/12/2026)
 
-- Sidebar 261px gradient Deep Teal, nền trang `#F7FBFE`, card trắng viền mờ; font Plus Jakarta Sans; bố cục module 4 tầng
-  (sub-header → KPI → khung làm việc → cảnh báo / form).
-- Tái sử dụng class trong `frontend/src/styles.css`, không tự viết CSS rời / thêm thư viện UI.
-- Bấm được phải nhìn ra được (`.so-link`, `.code-link`, `.row-clickable`); ô chọn dùng `ChonLoc` thay `<select>`; làm nổi bật dữ liệu bằng
-  `components/NoiBat.tsx`; bảng kiểu Excel (lọc + sắp xếp trên tiêu đề), bộ lọc mặc định chọn nhiều.
-- Đa ngôn ngữ VI / EN / ID — xem `CLAUDE-full.md`.
+- Theo skill `giao-dien-apple` + `khung-giao-dien-3t`. Bản gốc: `docs/demo-apple/demo-ccdc-apple.html` (dựng bằng `tao_demo.py`).
+  Màu thương hiệu teal `#007482`, chữ trắng trên teal. `DESIGN_SYSTEM.md` cũ (Deep Teal 261px, Plus Jakarta) chỉ còn để tra màn chưa chuyển.
+- CSS: `gd/demo.css` TỰ SINH từ demo (`python -I -X utf8 docs/demo-apple/tao_css_app.py`, không sửa tay) · `gd/bo-sung.css` · `gd/apple-cu.css` (lớp phủ class cũ).
+  Khung `layout/AppShell.tsx` (menu lấy từ `lib/menu.ts`); tiêu đề / tab lên thanh trên qua `useThanhTren`; bảng mới = `gd/Bang` (`BangDemo`), việc chính = `ThanhViec`.
+- Tìm / lọc / Cột / Excel ở thanh trên (1 dòng); nút tác động ở thanh đáy cố định; mã có nút ⧉; bộ lọc chọn nhiều; đa ngôn ngữ `t()` — chi tiết `CLAUDE-full.md`.
 
 ## Tài liệu
 

@@ -4,7 +4,13 @@ import { AlertTriangle, ChevronDown, ClipboardCheck, Clock, UserCheck } from "lu
 import { PageHeader } from "../components/PageHeader";
 import { KpiCard } from "../components/KpiCard";
 import { FilterTabs } from "../components/FilterTabs";
-import { ViecTable } from "../components/ViecTable";
+import { NHANH, ViecTable, nhanQuaHan } from "../components/ViecTable";
+import { useThanhTren } from "../gd/ThanhTren";
+import { ThanhViec } from "../components/ThanhViec";
+import type { Loc } from "../gd/Bang";
+import { api } from "../api/client";
+import { baoThayDoi } from "../lib/suKien";
+import { thongBaoLoi } from "../lib/nhan";
 import { useDuLieuChung } from "../lib/duLieuChung";
 import { useNav } from "../lib/navigation";
 import { fmtSo, homNayVN } from "../lib/format";
@@ -19,64 +25,67 @@ export function ViecCanLamScreen() {
   const { params } = useNav();
   const { viec, loi, reload } = useDuLieuChung();
   const [tab, setTab] = useState<TabViec>(TABS.includes(params.tab as TabViec) ? (params.tab as TabViec) : "tat-ca");
-  const [loai, setLoai] = useState("");
-  const [thoiHan, setThoiHan] = useState<"" | "qua-han" | "hom-nay">("");
+  // v1.012: tab -> thanh tren; loai viec / thoi han -> loc tren tieu de cot; tick chon -> lam nhanh hang loat o thanh day.
+  const [locBd, setLocBd] = useState<{ key: number; F: Loc }>({ key: 0, F: {} });
+  const datLoc = (F: Loc) => setLocBd((x) => ({ key: x.key + 1, F }));
+  const [chon, setChon] = useState<Set<string | number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [loiHl, setLoiHl] = useState<string | null>(null);
   const [dangTai, setDangTai] = useState(false);
 
   const all = viec?.rows ?? [];
   const homNay = homNayVN();
-  const dsLoai = useMemo(() => [...new Set(all.map((r) => r.loai))].sort(), [all]);
 
   const rows = useMemo(() => {
     let ds = tab === "tat-ca" ? all : all.filter((r) => r.tab === tab);
-    if (loai) ds = ds.filter((r) => r.loai === loai);
-    if (thoiHan === "qua-han") ds = ds.filter((r) => r.qua_han);
-    if (thoiHan === "hom-nay") ds = ds.filter((r) => r.thoi_gian.startsWith(homNay));
     return [...ds].sort((a, b) => Number(b.qua_han) - Number(a.qua_han) || a.thoi_gian.localeCompare(b.thoi_gian));
-  }, [all, tab, loai, thoiHan, homNay]);
+  }, [all, tab]);
 
   const choDuyet = all.filter((r) => r.tab === "cho-duyet");
   const choNhan = all.filter((r) => r.tab === "ban-giao" || r.tab === "cap-phat");
   const moiHomNay = (ds: typeof all) => ds.filter((r) => r.thoi_gian.startsWith(homNay)).length;
   const quaHan = viec?.qua_han ?? 0;
 
-  async function lamMoi() {
-    setDangTai(true);
+  useThanhTren(
+    {
+      tieuDe: t("Việc cần làm"),
+      tabs: [
+        { k: "tat-ca", l: t("Tất cả"), c: viec?.tabs["tat-ca"] ?? 0 },
+        { k: "cho-duyet", l: t("Chờ duyệt"), c: viec?.tabs["cho-duyet"] ?? 0 },
+        { k: "cap-phat", l: t("Cấp phát"), c: viec?.tabs["cap-phat"] ?? 0 },
+        { k: "ban-giao", l: t("Bàn giao"), c: viec?.tabs["ban-giao"] ?? 0 },
+        { k: "khac", l: t("Khác"), c: viec?.tabs.khac ?? 0 },
+      ],
+      tab,
+      onTab: (k) => { setTab(k as TabViec); setChon(new Set()); },
+    },
+    [tab, viec],
+  );
+  // Lam nhanh hang loat: chi cac viec co thao tac 1 cham (duyet / nhan / xac nhan); viec can nhap thong tin thi mo phieu.
+  const daChon = all.filter((r) => chon.has(r.key));
+  const lamDuoc = daChon.filter((r) => NHANH[r.hanh_dong]);
+  async function lamNhanhHangLoat() {
+    setBusy(true);
+    setLoiHl(null);
+    let ok = 0;
+    for (const r of lamDuoc) {
+      try {
+        await api.post(NHANH[r.hanh_dong]!.path(encodeURIComponent(r.id)), {});
+        ok++;
+      } catch (e) {
+        setLoiHl(t("Dừng ở {ma}: {loi}", { ma: r.ma_phieu ?? r.id.slice(0, 8), loi: thongBaoLoi(e) }));
+        break;
+      }
+    }
+    baoThayDoi();
     await reload();
-    setDangTai(false);
+    setChon(new Set());
+    setBusy(false);
+    if (ok) setLoiHl((x) => x ?? null);
   }
 
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Việc cần làm")}
-        filters={
-          <>
-            <label className="header-dropdown select-dropdown">
-              <ChonLoc value={loai} onChange={(e) => setLoai(e.target.value)} aria-label={t("Loại việc")}>
-                <option value="">{t("Tất cả loại việc")}</option>
-                {dsLoai.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </ChonLoc>
-              <ChevronDown size={13} className="dropdown-arrow" />
-            </label>
-            <label className="header-dropdown select-dropdown">
-              <ChonLoc value={thoiHan} onChange={(e) => setThoiHan(e.target.value as typeof thoiHan)} aria-label={t("Thời hạn")}>
-                <option value="">{t("Mọi thời hạn")}</option>
-                <option value="qua-han">{t("Quá hạn 48 giờ")}</option>
-                <option value="hom-nay">{t("Phát sinh hôm nay")}</option>
-              </ChonLoc>
-              <ChevronDown size={13} className="dropdown-arrow" />
-            </label>
-          </>
-        }
-        capNhatLuc={viec?.cap_nhat_luc}
-        onRefresh={lamMoi}
-        dangTai={dangTai}
-      />
       {loi && <div className="alert alert-error">{t("Không tải được danh sách việc - thử làm mới.")}</div>}
 
       <div className="kpi-grid kpi-grid-4">
@@ -138,34 +147,35 @@ export function ViecCanLamScreen() {
             </div>
           }
           subtext={quaHan ? t("Cần đôn đốc ngay") : t("Không có việc quá hạn")}
-          onClick={() => setThoiHan("qua-han")}
+          onClick={() => datLoc({ han: [nhanQuaHan({ qua_han: true } as never)] })}
         />
       </div>
 
-      <div className="content-card task-card task-card-full">
-        <div className="card-header">
-          <div className="card-title-wrap">
-            <ClipboardCheck size={18} className="card-title-icon text-teal" />
-            <h2 className="card-title">{t("Danh sách công việc & phiếu cần xử lý")}</h2>
-          </div>
-          <FilterTabs<TabViec>
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { key: "tat-ca", label: t("Tất cả"), count: viec?.tabs["tat-ca"] ?? 0 },
-              { key: "cho-duyet", label: t("Chờ duyệt"), count: viec?.tabs["cho-duyet"] ?? 0 },
-              { key: "cap-phat", label: t("Cấp phát"), count: viec?.tabs["cap-phat"] ?? 0 },
-              { key: "ban-giao", label: t("Bàn giao"), count: viec?.tabs["ban-giao"] ?? 0 },
-              { key: "khac", label: t("Khác"), count: viec?.tabs.khac ?? 0 },
-            ]}
-          />
-        </div>
+      {loiHl && <div className="alert alert-error">{loiHl}</div>}
+      <div>
         <ViecTable
+          key={`${tab}-${locBd.key}`}
+          id="viec-can-lam"
+          tieuDe={t("Danh sách công việc & phiếu cần xử lý")}
+          lenTren
           rows={rows}
           coThaoTac
-          trong={!viec ? t("Đang tải…") : loai || thoiHan ? t("Không có việc khớp bộ lọc.") : t("Không có việc cần xử lý - bạn đã làm hết!")}
+          chon={chon}
+          onChon={setChon}
+          locBanDau={locBd.F}
+          trong={!viec ? t("Đang tải…") : t("Không có việc cần xử lý - bạn đã làm hết!")}
         />
       </div>
+
+      <ThanhViec
+        buoc={chon.size ? t("Đã chọn {x}", { x: fmtSo(chon.size) }) : t("Việc của tôi")}
+        buocXanh={chon.size > 0}
+        moTa={chon.size
+          ? t("{x} việc làm nhanh được (duyệt / nhận / xác nhận); việc cần nhập lý do / thông tin thì mở phiếu", { x: fmtSo(lamDuoc.length) })
+          : t("Tick nhiều dòng để duyệt / nhận / xác nhận hàng loạt; từ chối phải nhập lý do từng phiếu")}
+        chinh={chon.size ? { label: <>{busy ? "…" : t("Làm nhanh {x} việc", { x: fmtSo(lamDuoc.length) })} ›</>, onClick: lamNhanhHangLoat, tat: busy || !lamDuoc.length } : null}
+        phu={chon.size ? [{ label: t("Bỏ chọn"), onClick: () => setChon(new Set()) }] : []}
+      />
     </div>
   );
 }

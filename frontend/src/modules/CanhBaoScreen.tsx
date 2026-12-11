@@ -14,7 +14,10 @@ import { useNav } from "../lib/navigation";
 import { baoThayDoi, useKhiThayDoi } from "../lib/suKien";
 import { fmtGiaTriDong, fmtNgayGio, fmtSo } from "../lib/format";
 import { thongBaoLoi } from "../lib/nhan";
-import { PhanTrang, useTrangKhach } from "../components/PhanTrang";
+import { BangDemo, type CotBang } from "../gd/Bang";
+import { useThanhTren } from "../gd/ThanhTren";
+import { ThanhViec } from "../components/ThanhViec";
+import { MaCopy } from "../components/MaCopy";
 
 interface CanhBaoResp {
   cap_nhat_luc: string;
@@ -40,7 +43,7 @@ export function CanhBaoScreen() {
   const [loai, setLoai] = useState<LoaiCanhBao | null>((params.loai as LoaiCanhBao) ?? null);
   const [data, setData] = useState<CanhBaoResp | null>(null);
   const [chiTiet, setChiTiet] = useState<CanhBaoChiTiet[] | null>(null);
-  const tCb = useTrangKhach(chiTiet);
+  const [chon, setChon] = useState<Set<string | number>>(new Set());
   const [dangTai, setDangTai] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; hoanTac?: { loai: LoaiCanhBao; khoa: string[] } } | null>(null);
@@ -127,6 +130,36 @@ export function CanhBaoScreen() {
       setMsg({ text: t("Đã sửa giá tham khảo {x} vật tư (có ghi nhật ký giá cũ/mới). Các dòng khớp giá mới tự hết cảnh báo.", { x: fmtSo(items.length) }) });
     });
 
+  useThanhTren({ tieuDe: t("Cảnh báo"), sau: <span className="tren-chon"><KhoFilter value={khoId} onChange={setKhoId} /></span> }, [khoId]);
+  const dsCt = (chiTiet ?? []).map((d, i) => ({ ...d, _k: `${d.ref}:${i}` }));
+  type DongCt = (typeof dsCt)[number];
+  const cotCt: CotBang<DongCt>[] = [
+    { k: "ma", l: t("Mã"), t: "text", v: (d) => d.ma ?? d.ref, r: (d) => <MaCopy ma={d.ma ?? d.ref.slice(0, 8)} onMo={() => moDong(d)} />, m: "title" },
+    { k: "ten", l: t("Đối tượng"), t: "text", v: (d) => tS(d.ten), r: (d) => <span style={{ whiteSpace: "normal" }}>{tS(d.ten)}</span>, m: "sub" },
+    { k: "chi_tiet", l: t("Chi tiết"), t: "text", v: (d) => tS(d.chi_tiet), r: (d) => <span className="text-secondary" style={{ whiteSpace: "normal" }}>{tS(d.chi_tiet)}</span>, m: "sub" },
+    ...(laDonGia ? [{ k: "de_xuat", l: t("Đề xuất"), t: "text", v: (d: DongCt) => (d.de_xuat ? tS(d.de_xuat.ly_do) : ""), r: (d: DongCt) => <span className={`small ${d.de_xuat ? MAU_DE_XUAT[d.de_xuat.kieu] : "muted"}`} style={{ whiteSpace: "normal" }}>{d.de_xuat ? tS(d.de_xuat.ly_do) : "-"}</span> } as CotBang<DongCt>] : []),
+    { k: "thoi_gian", l: t("Thời gian"), t: "date", v: (d) => d.thoi_gian?.slice(0, 10) ?? "", r: (d) => (d.thoi_gian ? fmtNgayGio(d.thoi_gian) : "-"), x: (d) => d.thoi_gian, m: "meta" },
+    ...(xuLyDuoc
+      ? [{
+          k: "tac", l: "",
+          r: (d: DongCt) => (
+            <div className="row-actions" style={laDonGia ? { flexDirection: "column", alignItems: "flex-end" } : undefined}>
+              {d.de_xuat?.kieu === "sua_tham_khao" && d.vt_id && d.de_xuat.gia_de_xuat ? (
+                <button className="btn btn-primary btn-sm" disabled={busy} title={t("Sửa giá tham khảo {x} → {x2}", { x: fmtGiaTriDong(d.don_gia_tham_khao ?? 0), x2: fmtGiaTriDong(d.de_xuat.gia_de_xuat) })}
+                  onClick={() => suaGia([{ vt_id: d.vt_id!, don_gia: d.de_xuat!.gia_de_xuat! }])}>
+                  <Wand2 size={12} /> {t("Sửa →")} {fmtSo(d.de_xuat.gia_de_xuat)}{t("đ")}
+                </button>
+              ) : d.de_xuat?.kieu === "kiem_tra_phieu" ? (
+                <button className="btn btn-outline btn-sm" onClick={() => moDong(d)}>{t("Xem phiếu")}</button>
+              ) : null}
+              {d.khoa && <button className="btn btn-outline btn-sm" disabled={busy} title={t("Đã xem, không cần xử lý - ẩn mục này")} onClick={() => boQua([d.khoa!])}><EyeOff size={12} /> {t("Bỏ qua")}</button>}
+            </div>
+          ),
+        } as CotBang<DongCt>]
+      : []),
+  ];
+  const khoaChon = dsCt.filter((d) => chon.has(d._k) && d.khoa).map((d) => d.khoa!);
+
   function moDong(d: CanhBaoChiTiet) {
     if (d.kind === "tai_san") moTaiSan(d.ref);
     else if (d.kind === "vat_tu") moVatTu(d.ref);
@@ -136,13 +169,6 @@ export function CanhBaoScreen() {
 
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Cảnh báo")}
-        filters={<KhoFilter value={khoId} onChange={setKhoId} />}
-        capNhatLuc={data?.cap_nhat_luc}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
       {loi && <div className="alert alert-error">{loi}</div>}
       {msg && (
         <div className="alert alert-success">
@@ -193,7 +219,7 @@ export function CanhBaoScreen() {
         />
       </div>
 
-      <div className="split-grid">
+      <div className="luoi-ds">
         <div className="content-card alert-card">
           <div className="card-header">
             <div className="card-title-wrap">
@@ -208,94 +234,36 @@ export function CanhBaoScreen() {
           </div>
         </div>
 
-        <div className="content-card">
-          <div className="card-header">
-            <div className="card-title-wrap">
-              <Eye size={17} className="card-title-icon text-teal" />
-              <h2 className="card-title">{dangChon ? `${tS(dangChon.tieu_de)} (${dangChon.so_luong})` : t("Chi tiết")}</h2>
-            </div>
-            {xuLyDuoc && laDonGia && deXuatGia.length > 0 && (
-              <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => setApDung(new Map(deXuatGia.map((x) => [x.vt_id, true])))}>
-                <Wand2 size={13} /> {t("Áp dụng đề xuất sửa giá (")}{fmtSo(deXuatGia.length)} {t("vật tư)")}
-              </button>
-            )}
-          </div>
-          {chiTiet && chiTiet.length === 0 && <div className="empty-state">{t("Không có mục nào cần xử lý.")}</div>}
-          {chiTiet && chiTiet.length > 0 && (
-            <div className="task-table-wrapper">
-              {/* Don gia: bang co dinh be rong cot + cho xuong dong - de xuat dai khong day bang tran ngang */}
-              <table className="task-table" style={laDonGia ? { tableLayout: "fixed" } : undefined}>
-                <thead>
-                  <tr>
-                    <th style={{ width: laDonGia ? "12%" : "18%" }}>{t("Mã")}</th>
-                    <th style={{ width: laDonGia ? "15%" : "26%" }}>{t("Đối tượng")}</th>
-                    <th style={laDonGia ? { width: "18%" } : undefined}>{t("Chi tiết")}</th>
-                    {laDonGia && <th style={{ width: "25%" }}>{t("Đề xuất")}</th>}
-                    <th style={{ width: laDonGia ? "12%" : "13%" }}>{t("Thời gian")}</th>
-                    {xuLyDuoc && <th style={{ width: laDonGia ? "18%" : "12%", textAlign: "right" }}>{t("Thao tác")}</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {tCb.dongTrang.map((d, i) => (
-                    <tr key={`${d.ref}:${i}`}>
-                      <td data-label={t("Mã")}>
-                        <span className="code-link" role="button" tabIndex={0} onClick={() => moDong(d)}>
-                          {d.ma ?? d.ref.slice(0, 8)}
-                        </span>
-                      </td>
-                      <td data-label={t("Đối tượng")} style={laDonGia ? { whiteSpace: "normal" } : undefined}>
-                        {tS(d.ten)}
-                      </td>
-                      <td data-label={t("Chi tiết")} className="text-secondary" style={{ whiteSpace: "normal" }}>
-                        {tS(d.chi_tiet)}
-                      </td>
-                      {laDonGia && (
-                        <td data-label={t("Đề xuất")} className={`small ${d.de_xuat ? MAU_DE_XUAT[d.de_xuat.kieu] : "muted"}`} style={{ whiteSpace: "normal" }}>
-                          {d.de_xuat ? tS(d.de_xuat.ly_do) : "-"}
-                        </td>
-                      )}
-                      <td data-label={t("Thời gian")} className="text-secondary" style={laDonGia ? { whiteSpace: "normal" } : undefined}>
-                        {d.thoi_gian ? fmtNgayGio(d.thoi_gian) : "-"}
-                      </td>
-                      {xuLyDuoc && (
-                        <td data-label={t("Thao tác")} style={{ textAlign: "right" }}>
-                          <div className="row-actions" style={laDonGia ? { flexDirection: "column", alignItems: "flex-end" } : undefined}>
-                            {d.de_xuat?.kieu === "sua_tham_khao" && d.vt_id && d.de_xuat.gia_de_xuat ? (
-                              <button
-                                className="btn btn-primary btn-sm"
-                                disabled={busy}
-                                title={t("Sửa giá tham khảo {x} → {x2}", { x: fmtGiaTriDong(d.don_gia_tham_khao ?? 0), x2: fmtGiaTriDong(d.de_xuat.gia_de_xuat) })}
-                                onClick={() => suaGia([{ vt_id: d.vt_id!, don_gia: d.de_xuat!.gia_de_xuat! }])}
-                              >
-                                <Wand2 size={12} /> {t("Sửa →")} {fmtSo(d.de_xuat.gia_de_xuat)}{t("đ")}
-                              </button>
-                            ) : d.de_xuat?.kieu === "kiem_tra_phieu" ? (
-                              <button className="btn btn-outline btn-sm" onClick={() => moDong(d)}>
-                                {t("Xem phiếu")}
-                              </button>
-                            ) : null}
-                            {d.khoa && (
-                              <button className="btn btn-outline btn-sm" disabled={busy} title={t("Đã xem, không cần xử lý - ẩn mục này")} onClick={() => boQua([d.khoa!])}>
-                                <EyeOff size={12} /> {t("Bỏ qua")}
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <PhanTrang trang={tCb.trang} tong={tCb.tong} onDoi={tCb.setTrang} donVi={t("mục")} />
-              {dangChon && dangChon.so_luong > chiTiet.length && (
-                <p className="muted small" style={{ padding: "8px 4px" }}>
-                  {t("Đang hiển thị")} {chiTiet.length}/{dangChon.so_luong} {t("mục đầu tiên.")}
-                </p>
-              )}
-            </div>
+        <div style={{ minWidth: 0 }}>
+          <BangDemo<DongCt>
+            key={loai ?? ""}
+            id={`canh-bao-${loai ?? ""}`}
+            tieuDe={dangChon ? `${tS(dangChon.tieu_de)} (${dangChon.so_luong})` : t("Chi tiết")}
+            cot={cotCt}
+            dong={dsCt}
+            khoa={(d) => d._k}
+            chon={xuLyDuoc ? chon : undefined}
+            onChon={xuLyDuoc ? setChon : undefined}
+            bam={(d) => moDong(d)}
+            trong={chiTiet === null ? t("Đang tải…") : t("Không có mục nào cần xử lý.")}
+            soDongTrang={[20, 50, 100]}
+            tenFile={`Canh_bao_${loai ?? ""}`}
+          />
+          {dangChon && chiTiet && dangChon.so_luong > chiTiet.length && (
+            <p className="muted small" style={{ padding: "8px 4px" }}>{t("Đang hiển thị")} {chiTiet.length}/{dangChon.so_luong} {t("mục đầu tiên.")}</p>
           )}
         </div>
       </div>
+
+      <ThanhViec
+        buoc={chon.size ? t("Đã chọn {x}", { x: fmtSo(chon.size) }) : dangChon ? tS(dangChon.tieu_de) : t("Cảnh báo")}
+        buocXanh={chon.size > 0}
+        vaiTro={coQuyenXuLy ? t("Admin · Kế toán · HCNS") : undefined}
+        moTa={xuLyDuoc ? t("Loại theo dõi: bỏ qua được (có hoàn tác); tick nhiều dòng để bỏ qua hàng loạt") : t("Bấm 1 dòng để mở phiếu / tài sản / vật tư tương ứng")}
+        chinh={chon.size && khoaChon.length ? { label: <><EyeOff size={14} /> {t("Bỏ qua {x} mục", { x: fmtSo(khoaChon.length) })} ›</>, onClick: () => { boQua(khoaChon); setChon(new Set()); }, tat: busy }
+          : xuLyDuoc && laDonGia && deXuatGia.length > 0 ? { label: <><Wand2 size={14} /> {t("Áp dụng đề xuất sửa giá ({x})", { x: fmtSo(deXuatGia.length) })} ›</>, onClick: () => setApDung(new Map(deXuatGia.map((x) => [x.vt_id, true]))), tat: busy } : null}
+        phu={chon.size ? [{ label: t("Bỏ chọn"), onClick: () => setChon(new Set()) }] : []}
+      />
 
       {apDung && (
         <Modal size="lg" title={t("Áp dụng đề xuất sửa giá tham khảo")} onClose={() => setApDung(null)}>

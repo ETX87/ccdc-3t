@@ -154,3 +154,6 @@ html:has(.gd) body{font-family:var(--font)}
 .gd .top .tren-ky{display:flex;align-items:center;gap:6px;max-width:none;overflow:visible}
 .gd .top .tren-ky :is(select,input){width:auto;height:30px;padding:0 8px;font-size:12.5px;max-width:150px}
 .gd .top .tren-ky{margin-right:8px}.gd .top .tren-ky input[type=month]{max-width:140px}
+/* danh sach loai (hep, trai) + bang chi tiet (phai) - Canh bao */
+.luoi-ds{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1180px){.luoi-ds{grid-template-columns:minmax(0,1fr)}}

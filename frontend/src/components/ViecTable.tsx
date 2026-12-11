@@ -9,7 +9,8 @@ import { fmtNgayGio } from "../lib/format";
 import { thongBaoLoi } from "../lib/nhan";
 import { Modal } from "./Modal";
 import { useMoViec } from "./ChiTiet";
-import { PhanTrang, useTrangKhach } from "./PhanTrang";
+import { BangDemo, type CotBang, type Loc } from "../gd/Bang";
+import { MaCopy } from "./MaCopy";
 
 // Bang "viec can xu ly" dung chung (Tong quan: 5 dong, khong cot thao tac; Viec can lam: day du + thao
 // tac nhanh). Du lieu tu /api/dashboard/viec-can-lam (useDuLieuChung) - khong co dong mau.
@@ -36,7 +37,7 @@ function iconCho(r: ViecRow) {
 }
 
 /** Thao tac nhanh 1 cham (khong can nhap gi); con lai mo popup chi tiet de lam. */
-const NHANH: Partial<Record<ViecRow["hanh_dong"], { nhan: string; path: (id: string) => string; tuChoi?: (id: string) => string; lyDoTuChoi?: string }>> = {
+export const NHANH: Partial<Record<ViecRow["hanh_dong"], { nhan: string; path: (id: string) => string; tuChoi?: (id: string) => string; lyDoTuChoi?: string }>> = {
   ke_toan_duyet_ck: {
     nhan: t("Duyệt"),
     path: (id) => `/phieu-chuyen-kho/${id}/ke-toan-duyet`,
@@ -84,14 +85,21 @@ export function TrangThaiViec({ r }: { r: ViecRow }) {
   return <span className="status-badge badge-cyan-solid">{tS(r.trang_thai)}</span>;
 }
 
-export function ViecTable({ rows, coThaoTac = false, trong }: { rows: ViecRow[]; coThaoTac?: boolean; trong: string }) {
-  const tViec = useTrangKhach(rows);
+export const nhanQuaHan = (r: ViecRow) => (r.qua_han ? t("Quá hạn 48 giờ") : t("Trong hạn"));
+
+/**
+ * v1.012: BANG DUNG CHUNG (gd/Bang - loc / sap xep tren tieu de cot, the dien thoai). Tong quan: bang phu gon (lenTren=false);
+ * Viec can lam: bang chinh + tick chon de lam nhanh hang loat o thanh viec day (chon / onChon).
+ */
+export function ViecTable({ rows, coThaoTac = false, trong, id = "viec", tieuDe, lenTren = false, chon, onChon, locBanDau, max }: {
+  rows: ViecRow[]; coThaoTac?: boolean; trong: string; id?: string; tieuDe?: string; lenTren?: boolean;
+  chon?: Set<string | number>; onChon?: (s: Set<string | number>) => void; locBanDau?: Loc; max?: number;
+}) {
   const moViec = useMoViec();
   const { reload } = useDuLieuChung();
   const [busy, setBusy] = useState<string | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   const [tuChoi, setTuChoi] = useState<{ r: ViecRow; lyDo: string } | null>(null);
-
   async function gui(key: string, path: string, ghiChu?: string) {
     setBusy(key);
     setLoi(null);
@@ -107,103 +115,71 @@ export function ViecTable({ rows, coThaoTac = false, trong }: { rows: ViecRow[];
       setBusy(null);
     }
   }
-
+  const cot: CotBang<ViecRow>[] = [
+    {
+      k: "loai", l: t("Loại phiếu"), t: "set", v: (r) => tS(r.loai), m: "badge",
+      r: (r) => { const ic = iconCho(r); const Icon = ic.icon; return <div className="table-type-cell"><span className={`type-icon-dot ${ic.dot}`}><Icon size={10} className={ic.cls} /></span><span>{tS(r.loai)}</span></div>; },
+    },
+    {
+      k: "ma_phieu", l: t("Mã phiếu"), t: "text", v: (r) => r.ma_phieu ?? r.id, m: "title",
+      r: (r) => <MaCopy ma={r.ma_phieu ?? (r.loai_phieu === "tai_san" ? t("{x} tài sản", { x: r.so_luong ?? "" }) : r.id.slice(0, 8))} onMo={() => moViec(r)} />,
+    },
+    { k: "noi_dung", l: t("Nội dung"), t: "text", v: (r) => tS(r.noi_dung), m: "sub" },
+    { k: "don_vi_nguoi_tao", l: t("Đơn vị / Người tạo"), t: "set", v: (r) => tS(r.don_vi_nguoi_tao), m: "sub" },
+    { k: "thoi_gian", l: t("Thời gian"), t: "date", v: (r) => r.thoi_gian?.slice(0, 10), x: (r) => r.thoi_gian, r: (r) => <NgayCho ngay={r.thoi_gian} dangCho />, m: "meta" },
+    { k: "han", l: t("Hạn 48 giờ"), t: "set", v: nhanQuaHan, xls: true },
+    { k: "trang_thai", l: t("Trạng thái"), t: "set", v: (r) => tS(r.trang_thai), r: (r) => <TrangThaiViec r={r} />, m: "badge" },
+    ...(coThaoTac
+      ? [{
+          k: "tac", l: "",
+          r: (r: ViecRow) => {
+            const nhanh = NHANH[r.hanh_dong];
+            const idp = encodeURIComponent(r.id);
+            return (
+              <div className="row-actions">
+                {nhanh ? (
+                  <>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={busy !== null} onClick={() => gui(r.key, nhanh.path(idp))}>
+                      <Check size={13} /> {busy === r.key ? "…" : nhanh.nhan}
+                    </button>
+                    {nhanh.tuChoi && (
+                      <button type="button" className="btn btn-outline btn-sm btn-icon danger-outline" title={t("Từ chối")} aria-label={t("Từ chối")} disabled={busy !== null} onClick={() => setTuChoi({ r, lyDo: "" })}>
+                        <X size={13} />
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => moViec(r)}>
+                    {r.hanh_dong === "hoan_tat_xl" ? t("Hoàn tất") : r.hanh_dong === "xu_ly_hong" ? t("Xử lý") : t("Xem")}
+                  </button>
+                )}
+              </div>
+            );
+          },
+        } as CotBang<ViecRow>]
+      : []),
+  ];
   return (
     <>
       {loi && <div className="alert alert-error">{loi}</div>}
-      <div className="task-table-wrapper">
-        <table className="task-table">
-          <thead>
-            <tr>
-              <th style={{ width: coThaoTac ? "16%" : "17%" }}>{t("Loại phiếu")}</th>
-              <th style={{ width: coThaoTac ? "13%" : "16%" }}>{t("Mã phiếu")}</th>
-              <th style={{ width: "24%" }}>{t("Nội dung")}</th>
-              <th style={{ width: coThaoTac ? "17%" : "20%" }}>{t("Đơn vị / Người tạo")}</th>
-              <th style={{ width: "13%" }}>{t("Thời gian")}</th>
-              <th style={{ width: coThaoTac ? "14%" : "10%", textAlign: coThaoTac ? "center" : "right" }}>{t("Trạng thái")}</th>
-              {coThaoTac && <th style={{ width: "13%", textAlign: "right" }}>{t("Thao tác")}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={coThaoTac ? 7 : 6} className="task-empty">
-                  {trong}
-                </td>
-              </tr>
-            )}
-            {tViec.dongTrang.map((r) => {
-              const ic = iconCho(r);
-              const Icon = ic.icon;
-              const nhanh = NHANH[r.hanh_dong];
-              const id = encodeURIComponent(r.id);
-              return (
-                <tr key={r.key} className={r.qua_han ? "row-overdue" : undefined}>
-                  <td data-label={t("Loại phiếu")}>
-                    <div className="table-type-cell">
-                      <span className={`type-icon-dot ${ic.dot}`}>
-                        <Icon size={10} className={ic.cls} />
-                      </span>
-                      <span>{tS(r.loai)}</span>
-                    </div>
-                  </td>
-                  <td data-label={t("Mã phiếu")}>
-                    <span className="code-link" onClick={() => moViec(r)} role="button" tabIndex={0}>
-                      {r.ma_phieu ?? (r.loai_phieu === "tai_san" ? t("{x} tài sản", { x: r.so_luong ?? "" }) : r.id.slice(0, 8))}
-                    </span>
-                  </td>
-                  <td data-label={t("Nội dung")}>{tS(r.noi_dung)}</td>
-                  <td data-label={t("Đơn vị / Người tạo")} className="text-secondary">
-                    {tS(r.don_vi_nguoi_tao)}
-                  </td>
-                  <td data-label={t("Thời gian")}>
-                    <NgayCho ngay={r.thoi_gian} dangCho />
-                  </td>
-                  <td data-label={t("Trạng thái")} style={{ textAlign: coThaoTac ? "center" : "right" }}>
-                    <TrangThaiViec r={r} />
-                  </td>
-                  {coThaoTac && (
-                    <td data-label={t("Thao tác")} style={{ textAlign: "right" }}>
-                      <div className="row-actions">
-                        {nhanh ? (
-                          <>
-                            <button
-                              type="button"
-                              className="btn btn-primary btn-sm"
-                              disabled={busy !== null}
-                              onClick={() => gui(r.key, nhanh.path(id))}
-                            >
-                              <Check size={13} /> {busy === r.key ? "…" : nhanh.nhan}
-                            </button>
-                            {nhanh.tuChoi && (
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm btn-icon danger-outline"
-                                title={t("Từ chối")}
-                                aria-label={t("Từ chối")}
-                                disabled={busy !== null}
-                                onClick={() => setTuChoi({ r, lyDo: "" })}
-                              >
-                                <X size={13} />
-                              </button>
-                            )}
-                          </>
-                        ) : (
-                          <button type="button" className="btn btn-outline btn-sm" onClick={() => moViec(r)}>
-                            {r.hanh_dong === "hoan_tat_xl" ? t("Hoàn tất") : r.hanh_dong === "xu_ly_hong" ? t("Xử lý") : "Xem"}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <PhanTrang trang={tViec.trang} tong={tViec.tong} onDoi={tViec.setTrang} donVi={t("việc")} />
-
+      <BangDemo<ViecRow>
+        id={id}
+        tieuDe={tieuDe ?? t("Việc cần xử lý")}
+        cot={cot}
+        dong={rows}
+        khoa={(r) => r.key}
+        chon={chon}
+        onChon={onChon}
+        bam={(r) => moViec(r)}
+        trong={trong}
+        lenTren={lenTren}
+        noq={!lenTren}
+        locBanDau={locBanDau}
+        anMacDinh={["han"]}
+        soDongTrang={max ? undefined : [20, 50, 100]}
+        max={max}
+        tenFile="Viec_can_lam"
+      />
       {tuChoi && (
         <Modal title={`${NHANH[tuChoi.r.hanh_dong]?.lyDoTuChoi ?? t("Lý do")} · ${tuChoi.r.ma_phieu ?? ""}`} onClose={() => setTuChoi(null)}>
           <p className="muted small" style={{ marginBottom: 10 }}>

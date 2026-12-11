@@ -529,7 +529,7 @@ export function TongQuanScreen() {
               { key: "khac", label: t("Khác"), count: viec?.tabs.khac ?? 0 },
             ]}
           />
-          <ViecTable rows={viecRows} trong={viec ? t("Không có việc cần xử lý.") : t("Đang tải…")} />
+          <ViecTable id="tq-viec" rows={viecRows} max={8} trong={viec ? t("Không có việc cần xử lý.") : t("Đang tải…")} />
           <div className="table-footer-link-wrap">
             <button type="button" className="card-header-link" onClick={() => navigate("viec-can-lam", { tab: tabViec })}>
               <span>{t("Xem tất cả việc cần xử lý")}</span>

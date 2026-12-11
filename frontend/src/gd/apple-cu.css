@@ -150,3 +150,7 @@ html:has(.gd) body{font-family:var(--font)}
 @media (max-width:1500px){.gd .top .tren-chon{max-width:150px}.gd .top .tren-chon :is(select,.chon-loc){max-width:120px}}
 /* luoi 2 bang canh nhau (Nhom cua toi): luat kit - minmax, KHONG "1fr 1fr" cho bang rong */
 .luoi-bang{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;align-items:start}
+/* chon ky (Kho & ton) tren thanh tren: 2 o nam ngang, khong gian 100% (o nhap cu width:100%) */
+.gd .top .tren-ky{display:flex;align-items:center;gap:6px;max-width:none;overflow:visible}
+.gd .top .tren-ky :is(select,input){width:auto;height:30px;padding:0 8px;font-size:12.5px;max-width:150px}
+.gd .top .tren-ky{margin-right:8px}.gd .top .tren-ky input[type=month]{max-width:140px}

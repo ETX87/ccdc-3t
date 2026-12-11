@@ -13,14 +13,15 @@ import { useKhiThayDoi } from "../lib/suKien";
 import { fmtGiaTri, fmtGiaTriDong, fmtSo } from "../lib/format";
 import { isHcns, LOAI_KHO, thongBaoLoi } from "../lib/nhan";
 import type { LoaiKho } from "../types";
-import { PhanTrang, useTrangKhach } from "../components/PhanTrang";
+import { BangDemo, type CotBang, type Loc } from "../gd/Bang";
+import { useThanhTren } from "../gd/ThanhTren";
+import { ThanhViec } from "../components/ThanhViec";
 import { TruongCongTy } from "../components/ChonCongTy";
 import { congTyMacDinh, hienCongTy, maCongTy } from "../lib/congTy";
 import { SearchSelect } from "../components/SearchSelect";
 import { KhoTag } from "../components/NoiBat";
 import { ChonLoc } from "../components/ChonLoc";
 import { ChonKyNxt, kyMacDinh, khoangKyNxt, nhanKy, NxtKhoModal, SoPhatSinh, type DongNxtKho, type Ky } from "../components/NhapXuatTon";
-import { exportRowsToExcel } from "../lib/exportExcel";
 import { TongTheoCongTyKho } from "../components/TongTheoCongTy";
 
 const LOAI_DOI: LoaiKho[] = ["Mien", "Trung chuyen", "Quan ly"];
@@ -66,9 +67,8 @@ export function KhoScreen() {
   const [tongHop, setTongHop] = useState<{ cap_nhat_luc: string; rows: TongHopKho[] } | null>(null);
   const [dangTai, setDangTai] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  const [loaiLoc, setLoaiLoc] = useState("");
-  const [tim, setTim] = useState("");
-  const [anKhoTrong, setAnKhoTrong] = useState(true);
+  // v1.012 bang kieu Excel: o tim / loai kho / "an kho QL chua co hang" -> loc tren tieu de cot (cot "Số liệu" mac dinh an kho QL trong).
+  const CO_SL = t("Có số liệu"), QL_TRONG = t("Kho quản lý chưa có hàng"), KHO_KHAC = t("Kho khác");
   // Loc bang kho theo 1 cong ty (bam dong cong ty o "Kho tong tat ca cong ty").
   const [ctLoc, setCtLoc] = useState<number | null>(null);
   // Nhap - xuat - ton tieu hao theo ky (ngay / thang / nam) - tai rieng, doi ky khong tai lai tong hop.
@@ -130,14 +130,8 @@ export function KhoScreen() {
     const n = nxt?.get(k.id);
     return !!(k.ts_trong_kho || k.so_mat_hang || k.ton_am || k.cho_nhan || (n && (n.nhap || n.xuat || n.ton_dau)));
   };
-  const hienThi = rows.filter(
-    (k) =>
-      (!loaiLoc || k.loai === loaiLoc) &&
-      (ctLoc == null || k.cong_ty_id === ctLoc) &&
-      (!tim.trim() || k.ten_kho.toLowerCase().includes(tim.trim().toLowerCase())) &&
-      (!anKhoTrong || khoConSoLieu(k) || k.loai !== "Quan ly"),
-  );
-  const tKho = useTrangKhach(hienThi, [loaiLoc, tim, anKhoTrong, ctLoc]);
+  const soLieu = (k: TongHopKho) => (khoConSoLieu(k) ? CO_SL : k.loai === "Quan ly" ? QL_TRONG : KHO_KHAC);
+  const hienThi = rows.filter((k) => ctLoc == null || k.cong_ty_id === ctLoc);
   const tongNxt = hienThi.reduce(
     (a, k) => {
       const n = nxt?.get(k.id);
@@ -145,51 +139,66 @@ export function KhoScreen() {
     },
     { dau: 0, nhap: 0, xuat: 0, cuoi: 0 },
   );
-  function xuatExcelNxt() {
-    const { tu, den } = khoangKyNxt(ky);
-    exportRowsToExcel(
-      hienThi.map((k) => {
-        const n = nxt?.get(k.id);
-        return {
-          kho: k.ten_kho,
-          loai: LOAI_KHO[k.loai],
-          ton_dau: n?.ton_dau ?? 0,
-          gt_dau: n?.gt_dau ?? 0,
-          nhap: n?.nhap ?? 0,
-          gt_nhap: n?.gt_nhap ?? 0,
-          xuat: n?.xuat ?? 0,
-          gt_xuat: n?.gt_xuat ?? 0,
-          ton_cuoi: n?.ton_cuoi ?? 0,
-          gt_cuoi: n?.gt_cuoi ?? 0,
-        };
-      }),
-      `NXT_theo_kho_${tu}_${den}.xlsx`,
-      "NXT",
-      {
-        kho: t("Kho"),
-        loai: t("Loại"),
-        ton_dau: t("Tồn đầu kỳ (SL)"),
-        gt_dau: t("Tồn đầu kỳ (giá trị)"),
-        nhap: t("Nhập (SL)"),
-        gt_nhap: t("Nhập (giá trị)"),
-        xuat: t("Xuất (SL)"),
-        gt_xuat: t("Xuất (giá trị)"),
-        ton_cuoi: t("Tồn cuối kỳ (SL)"),
-        gt_cuoi: t("Tồn cuối kỳ (giá trị)"),
-      },
-    );
-  }
-  const soKhoTrongAn = rows.filter((k) => k.loai === "Quan ly" && !khoConSoLieu(k)).length;
   const coTab = (t: Parameters<typeof duocMoTab>[1]) => !!user && duocMoTab(user, t);
+
+  useThanhTren(
+    { tieuDe: tab === "cau-hinh" ? t("Kho & thủ kho") : t("Kho & tồn"), sau: tab === "ton" ? <span className="tren-chon tren-ky"><ChonKyNxt value={ky} onChange={setKy} /></span> : undefined },
+    [tab, ky],
+  );
+  const nx = (k: TongHopKho) => nxt?.get(k.id);
+  const moNxt = (k: TongHopKho) => setNxtKho({ id: k.id, ten_kho: k.ten_kho });
+  const cot: CotBang<TongHopKho>[] = [
+    {
+      k: "ten_kho", l: t("Kho"), t: "text", x: (k) => k.ten_kho, m: "title",
+      r: (k) => (
+        <>
+          <span className="strong"><KhoTag ten={k.ten_kho} loai={k.loai} /></span>
+          {hienCongTy(user) && <span className="muted small"> · {maCongTy(user, k.cong_ty_id)}</span>}
+          {!k.bat_tat && <span className="muted small"> {t("(đã ngừng)")}</span>}
+        </>
+      ),
+    },
+    { k: "loai", l: t("Loại"), t: "set", v: (k) => LOAI_KHO[k.loai], m: "sub" },
+    { k: "nhan_vien_ten", l: t("Phụ trách"), t: "set", v: (k) => k.nhan_vien_ten ?? "", xls: true },
+    {
+      k: "ts_trong_kho", l: t("TSCĐ trong kho"), t: "num", al: "r", m: "meta",
+      r: (k) => (
+        <>
+          {coTab("tai-san") && k.ts_trong_kho > 0 ? (
+            <button type="button" className="so-link" title={t("Xem tài sản trong kho")} onClick={() => navigate("tai-san", { kho_id: String(k.id), trang_thai: "Trong kho" })}>{fmtSo(k.ts_trong_kho)}</button>
+          ) : <span className="strong">{fmtSo(k.ts_trong_kho)}</span>}
+          {k.gt_ts > 0 && <div className="muted small">{fmtGiaTri(k.gt_ts)}</div>}
+        </>
+      ),
+    },
+    { k: "ton_dau", l: t("Tồn đầu kỳ"), t: "num", al: "r", v: (k) => nx(k)?.ton_dau ?? 0, r: (k) => <><span className="nb-so">{fmtSo(nx(k)?.ton_dau ?? 0, 2)}</span>{!!nx(k)?.gt_dau && <div className="muted small">{fmtGiaTri(nx(k)!.gt_dau)}</div>}</> },
+    { k: "nhap", l: t("SL nhập"), t: "num", al: "r", v: (k) => nx(k)?.nhap ?? 0, r: (k) => <SoPhatSinh so={nx(k)?.nhap ?? 0} gt={nx(k)?.gt_nhap ?? 0} dau="+" onClick={() => moNxt(k)} /> },
+    { k: "xuat", l: t("SL xuất"), t: "num", al: "r", v: (k) => nx(k)?.xuat ?? 0, r: (k) => <SoPhatSinh so={nx(k)?.xuat ?? 0} gt={nx(k)?.gt_xuat ?? 0} dau="-" onClick={() => moNxt(k)} /> },
+    {
+      k: "ton_cuoi", l: t("Tồn cuối kỳ"), t: "num", al: "r", v: (k) => nx(k)?.ton_cuoi ?? 0, m: "amt",
+      r: (k) => { const n = nx(k); return <>{n && (n.ton_dau || n.nhap || n.xuat) ? <button type="button" className="so-link" title={t("Xem chi tiết theo mặt hàng")} onClick={() => moNxt(k)}>{fmtSo(n.ton_cuoi, 2)}</button> : <span className="muted">0</span>}{!!n?.gt_cuoi && <div className="muted small">{fmtGiaTri(n.gt_cuoi)}</div>}</>; },
+    },
+    { k: "gt_cuoi", l: t("Giá trị tồn cuối kỳ"), t: "num", al: "r", v: (k) => nx(k)?.gt_cuoi ?? 0, xls: true },
+    {
+      k: "so_mat_hang", l: t("Mặt hàng còn tồn"), t: "num", al: "r",
+      r: (k) => (
+        <>
+          {coTab("cap-phat") ? <button type="button" className="so-link" title={t("Xem tồn tiêu hao của kho")} onClick={() => navigate("cap-phat", { tab: "ton-kho", kho_id: String(k.id) })}>{fmtSo(k.so_mat_hang)} {t("mặt hàng")}</button>
+            : <span className="strong">{fmtSo(k.so_mat_hang)} {t("mặt hàng")}</span>}
+          {k.gt_tieu_hao > 0 && <div className="muted small">{fmtGiaTri(k.gt_tieu_hao)}</div>}
+        </>
+      ),
+    },
+    { k: "ton_am", l: t("Tồn âm"), t: "num", al: "r", r: (k) => (k.ton_am ? <StatusBadge label={String(k.ton_am)} tone="danger" /> : <span className="muted">0</span>), m: "badge" },
+    {
+      k: "cho_nhan", l: t("Chờ nhận"), t: "num", al: "r", m: "badge",
+      r: (k) => (k.cho_nhan ? <StatusBadge label={`${k.cho_nhan}${k.cho_nhan_qua_han ? t(" ({cho_nhan_qua_han} quá hạn)", { cho_nhan_qua_han: k.cho_nhan_qua_han }) : ""}`} tone={k.cho_nhan_qua_han ? "danger" : "warning"} /> : <span className="muted">0</span>),
+    },
+    { k: "so_lieu", l: t("Số liệu"), t: "set", v: soLieu, xls: true },
+  ];
 
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={tab === "cau-hinh" ? t("Kho & thủ kho") : t("Kho & tồn")}
-        capNhatLuc={tongHop?.cap_nhat_luc}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
       {loi && <div className="alert alert-error">{loi}</div>}
 
       <div className="kpi-grid kpi-grid-4">
@@ -269,171 +278,39 @@ export function KhoScreen() {
         />
       )}
       {tab === "ton" ? (
-        <div className="content-card task-card-full">
-          <div className="card-header">
-            <div className="card-title-wrap">
-              <Store size={18} className="card-title-icon text-teal" />
-              <h2 className="card-title">{t("Tồn theo kho")}</h2>
-              {ctLoc != null && (
-                <button type="button" className="nb-chip nb-blue" onClick={() => setCtLoc(null)} title={t("Bỏ lọc công ty")}>
-                  {maCongTy(user, ctLoc)} ✕
-                </button>
-              )}
+        <div>
+          {ctLoc != null && (
+            <div style={{ marginBottom: 8 }}>
+              <span className="chip">{t("Công ty")}: {maCongTy(user, ctLoc)}<button type="button" aria-label={t("Bỏ lọc công ty")} onClick={() => setCtLoc(null)}>×</button></span>
             </div>
-            <button type="button" className="btn btn-outline btn-sm" onClick={xuatExcelNxt} disabled={!nxt || !hienThi.length}>
-              {t("Xuất Excel")}
-            </button>
-          </div>
-          <div className="filter-bar">
-            <div className="topbar-search filter-search">
-              <Search size={15} className="search-icon" />
-              <input className="search-input" placeholder={t("Tìm tên kho...")} value={tim} onChange={(e) => setTim(e.target.value)} />
-            </div>
-            <label className="header-dropdown select-dropdown">
-              <ChonLoc value={loaiLoc} onChange={(e) => setLoaiLoc(e.target.value)} aria-label={t("Loại kho")}>
-                <option value="">{t("Tất cả loại kho")}</option>
-                <option value="HCNS">{LOAI_KHO.HCNS}</option>
-                <option value="Mien">{LOAI_KHO.Mien}</option>
-                <option value="Trung chuyen">{LOAI_KHO["Trung chuyen"]}</option>
-                <option value="Quan ly">{LOAI_KHO["Quan ly"]}</option>
-              </ChonLoc>
-              <ChevronDown size={13} className="dropdown-arrow" />
-            </label>
-            <ChonKyNxt value={ky} onChange={setKy} />
-            <span className="muted small">{t("Nhập / xuất tiêu hao kỳ {ky}", { ky: nhanKy(ky) })}</span>
-            {soKhoTrongAn > 0 && (
-              <label className="check-label">
-                <input type="checkbox" checked={anKhoTrong} onChange={(e) => setAnKhoTrong(e.target.checked)} />
-                {t("Ẩn")} {soKhoTrongAn} {t("kho quản lý chưa có hàng")}
-              </label>
-            )}
-          </div>
-          <div className="task-table-wrapper">
-            <table className="task-table">
-              <thead>
-                <tr>
-                  <th style={{ width: "21%" }}>{t("Kho")}</th>
-                  <th style={{ width: "9%", textAlign: "right" }}>{t("TSCĐ trong kho")}</th>
-                  <th style={{ width: "10%", textAlign: "right" }}>{t("Tồn đầu kỳ")}</th>
-                  <th style={{ width: "10%", textAlign: "right" }}>{t("SL nhập")}</th>
-                  <th style={{ width: "10%", textAlign: "right" }}>{t("SL xuất")}</th>
-                  <th style={{ width: "11%", textAlign: "right" }}>{t("Tồn cuối kỳ")}</th>
-                  <th style={{ width: "10%", textAlign: "right" }}>{t("Mặt hàng còn tồn")}</th>
-                  <th style={{ width: "8%", textAlign: "center" }}>{t("Tồn âm")}</th>
-                  <th style={{ width: "11%", textAlign: "center" }}>{t("Chờ nhận")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {!tongHop && (
-                  <tr>
-                    <td colSpan={9} className="task-empty">
-                      {t("Đang tải…")}
-                    </td>
-                  </tr>
-                )}
-                {tongHop && hienThi.length === 0 && (
-                  <tr>
-                    <td colSpan={9} className="task-empty">
-                      {t("Không có kho khớp bộ lọc.")}
-                    </td>
-                  </tr>
-                )}
-                {tKho.dongTrang.map((k) => (
-                  <tr key={k.id} className={k.ton_am || k.cho_nhan_qua_han ? "row-canh-bao" : undefined}>
-                    <td data-label={t("Kho")}>
-                      <span className="strong">
-                        <KhoTag ten={k.ten_kho} loai={k.loai} />
-                      </span>
-                      {hienCongTy(user) && <span className="muted small"> · {maCongTy(user, k.cong_ty_id)}</span>}
-                      {!k.bat_tat && <span className="muted small"> {t("(đã ngừng)")}</span>}
-                      <div className="muted small">{LOAI_KHO[k.loai]}</div>
-                    </td>
-                    <td data-label={t("TSCĐ trong kho")} style={{ textAlign: "right" }}>
-                      {coTab("tai-san") && k.ts_trong_kho > 0 ? (
-                        <button type="button" className="so-link" title={t("Xem tài sản trong kho")} onClick={() => navigate("tai-san", { kho_id: String(k.id), trang_thai: "Trong kho" })}>
-                          {fmtSo(k.ts_trong_kho)}
-                        </button>
-                      ) : (
-                        <div className="strong">{fmtSo(k.ts_trong_kho)}</div>
-                      )}
-                      {k.gt_ts > 0 && <div className="muted small">{fmtGiaTri(k.gt_ts)}</div>}
-                    </td>
-                    {(() => {
-                      const n = nxt?.get(k.id);
-                      if (!nxt)
-                        return (
-                          <td colSpan={4} className="muted small" style={{ textAlign: "center" }}>
-                            {t("Đang tải…")}
-                          </td>
-                        );
-                      const mo = () => setNxtKho({ id: k.id, ten_kho: k.ten_kho });
-                      return (
-                        <>
-                          <td data-label={t("Tồn đầu kỳ")} style={{ textAlign: "right" }}>
-                            <span className="nb-so">{fmtSo(n?.ton_dau ?? 0, 2)}</span>
-                            {!!n?.gt_dau && <div className="muted small">{fmtGiaTri(n.gt_dau)}</div>}
-                          </td>
-                          <td data-label={t("SL nhập")} style={{ textAlign: "right" }}>
-                            <SoPhatSinh so={n?.nhap ?? 0} gt={n?.gt_nhap ?? 0} dau="+" onClick={mo} />
-                          </td>
-                          <td data-label={t("SL xuất")} style={{ textAlign: "right" }}>
-                            <SoPhatSinh so={n?.xuat ?? 0} gt={n?.gt_xuat ?? 0} dau="-" onClick={mo} />
-                          </td>
-                          <td data-label={t("Tồn cuối kỳ")} style={{ textAlign: "right" }}>
-                            {n && (n.ton_dau || n.nhap || n.xuat) ? (
-                              <button type="button" className="so-link" title={t("Xem chi tiết theo mặt hàng")} onClick={mo}>
-                                {fmtSo(n.ton_cuoi, 2)}
-                              </button>
-                            ) : (
-                              <span className="muted">0</span>
-                            )}
-                            {!!n?.gt_cuoi && <div className="muted small">{fmtGiaTri(n.gt_cuoi)}</div>}
-                          </td>
-                        </>
-                      );
-                    })()}
-                    <td data-label={t("Mặt hàng còn tồn")} style={{ textAlign: "right" }}>
-                      {coTab("cap-phat") ? (
-                        <button type="button" className="so-link" title={t("Xem tồn tiêu hao của kho")} onClick={() => navigate("cap-phat", { tab: "ton-kho", kho_id: String(k.id) })}>
-                          {fmtSo(k.so_mat_hang)} {t("mặt hàng")}
-                        </button>
-                      ) : (
-                        <div className="strong">{fmtSo(k.so_mat_hang)} {t("mặt hàng")}</div>
-                      )}
-                      {k.gt_tieu_hao > 0 && <div className="muted small">{fmtGiaTri(k.gt_tieu_hao)}</div>}
-                    </td>
-                    <td data-label={t("Tồn âm")} style={{ textAlign: "center" }}>
-                      {k.ton_am ? <StatusBadge label={String(k.ton_am)} tone="danger" /> : <span className="muted">0</span>}
-                    </td>
-                    <td data-label={t("Chờ nhận")} style={{ textAlign: "center" }}>
-                      {k.cho_nhan ? (
-                        <StatusBadge label={`${k.cho_nhan}${k.cho_nhan_qua_han ? t(" ({cho_nhan_qua_han} quá hạn)", { cho_nhan_qua_han: k.cho_nhan_qua_han }) : ""}`} tone={k.cho_nhan_qua_han ? "danger" : "warning"} />
-                      ) : (
-                        <span className="muted">0</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              {nxt && hienThi.length > 0 && (
-                <tfoot>
-                  <tr className="nb-tong">
-                    <td colSpan={2}>{t("Tổng giá trị tiêu hao ({n} kho)", { n: hienThi.length })}</td>
-                    <td style={{ textAlign: "right" }}>{fmtGiaTri(tongNxt.dau)}</td>
-                    <td style={{ textAlign: "right" }} className="nb-nhap">{fmtGiaTri(tongNxt.nhap)}</td>
-                    <td style={{ textAlign: "right" }} className="nb-xuat">{fmtGiaTri(tongNxt.xuat)}</td>
-                    <td style={{ textAlign: "right" }}>{fmtGiaTri(tongNxt.cuoi)}</td>
-                    <td colSpan={3} />
-                  </tr>
-                </tfoot>
-              )}
-            </table>
-          </div>
-          <PhanTrang trang={tKho.trang} tong={tKho.tong} onDoi={tKho.setTrang} donVi={t("kho")} />
-          <div className="field-hint">
+          )}
+          <BangDemo<TongHopKho>
+            id="kho-ton"
+            tieuDe={t("Tồn theo kho")}
+            cot={cot}
+            dong={hienThi}
+            trong={!tongHop ? t("Đang tải…") : t("Không có kho khớp bộ lọc.")}
+            locBanDau={{ so_lieu: [CO_SL, KHO_KHAC] } as Loc}
+            anMacDinh={["so_lieu", "nhan_vien_ten", "gt_cuoi"]}
+            chanCot={(rs) => ({
+              ton_dau: fmtGiaTri(rs.reduce((s, k) => s + (nx(k)?.gt_dau ?? 0), 0)),
+              nhap: <span className="nb-nhap">{fmtGiaTri(rs.reduce((s, k) => s + (nx(k)?.gt_nhap ?? 0), 0))}</span>,
+              xuat: <span className="nb-xuat">{fmtGiaTri(rs.reduce((s, k) => s + (nx(k)?.gt_xuat ?? 0), 0))}</span>,
+              ton_cuoi: fmtGiaTri(rs.reduce((s, k) => s + (nx(k)?.gt_cuoi ?? 0), 0)),
+            })}
+            tenFile={`Ton_theo_kho_${khoangKyNxt(ky).tu}_${khoangKyNxt(ky).den}`}
+          />
+          <div className="field-hint" style={{ marginTop: 8 }}>
             {t("SL nhập / xuất / tồn là tổng số lượng tiêu hao mọi mặt hàng (khác đơn vị tính) — bấm vào số để xem từng mặt hàng. Kỳ kết thúc hôm nay thì tồn cuối kỳ = tồn hiện tại. Giá trị theo giá tham khảo.")}
           </div>
           {nxtKho && <NxtKhoModal kho={nxtKho} ky={ky} onClose={() => setNxtKho(null)} />}
+          <ThanhViec
+            buoc={t("Kho & tồn")}
+            vaiTro={quanTriKho ? t("HCNS · Admin") : t("Thủ kho")}
+            moTa={t("Nhập / xuất tiêu hao kỳ {ky}", { ky: nhanKy(ky) })}
+            chinh={coTab("cap-phat") ? { label: <>{t("Tồn kho tiêu hao")} ›</>, onClick: () => navigate("cap-phat", { tab: "ton-kho" }) } : null}
+            phu={[{ label: <><Truck size={14} /> {t("Phiếu chờ nhận")}</>, onClick: () => navigate("viec-can-lam", { tab: "ban-giao" }) }]}
+          />
         </div>
       ) : (
         <CauHinhKho />
@@ -465,7 +342,6 @@ function CauHinhKho() {
   }, [canChonNv, dsNv.length]);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [showQl, setShowQl] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -492,139 +368,79 @@ function CauHinhKho() {
     }
   }
 
-  const soKhoQl = (rows ?? []).filter((k) => k.loai === "Quan ly").length;
-  const hienThi = (rows ?? []).filter((k) => showQl || k.loai !== "Quan ly");
-  const tDsKho = useTrangKhach(hienThi, [showQl]);
+  const cotCh: CotBang<KhoRow>[] = [
+    { k: "ten_kho", l: t("Tên kho"), t: "text", m: "title", r: (k) => <span className="strong">{k.ten_kho}{nhieuCt && <span className="muted small"> · {maCongTy(user, k.cong_ty_id)}</span>}</span>, x: (k) => k.ten_kho },
+    { k: "loai", l: t("Loại kho"), t: "set", v: (k) => LOAI_KHO[k.loai], r: (k) => <span className="status-badge badge-cyan-solid">{LOAI_KHO[k.loai]}</span>, m: "badge" },
+    {
+      k: "thu_kho", l: t("Thủ kho phụ trách"), t: "text", v: (k) => [k.nhan_vien_ten ?? "", ...k.thu_kho].join(", "), m: "sub",
+      r: (k) => (
+        <div className="cell-stack">
+          {k.loai === "Quan ly" && k.nhan_vien_ten && <div className="muted small">{t("Quản lý chủ kho:")} {k.nhan_vien_ten}</div>}
+          {(k.loai === "Mien" || k.loai === "Trung chuyen") && k.nhan_vien_ten && <div className="muted small">{t("Người phụ trách:")} {k.nhan_vien_ten}</div>}
+          {k.loai === "HCNS" && <div className="muted small">{t("Mọi tài khoản HCNS / Admin")}</div>}
+          {k.loai === "Mua hang" && <div className="muted small">{t("Kho nguồn ảo - chỉ dùng cho phiếu nhập mua")}</div>}
+          {k.loai === "Tieu hao" && <div className="muted small">{t("Điểm tiêu dùng văn phòng - xuất vào là tiêu hao hết, không tính tồn")}</div>}
+          {k.thu_kho.length > 0 && (
+            <div className="chip-list">
+              {k.thu_kho.map((e) => (
+                <span key={e} className="chip">{e}<button type="button" title={t("Bỏ quyền thủ kho")} onClick={() => setXoa({ kho: k, email: e })}><X size={11} /></button></span>
+              ))}
+            </div>
+          )}
+          {k.loai !== "Mua hang" && (
+            <form className="inline-form" onSubmit={(ev) => {
+              ev.preventDefault();
+              const email = emailThuKho[k.id]?.trim();
+              if (email) run(async () => { await api.post(`/kho/${k.id}/thu-kho`, { email }); setEmailThuKho({ ...emailThuKho, [k.id]: "" }); }, t("Đã gán {email} làm thủ kho {ten_kho}.", { email, ten_kho: k.ten_kho }));
+            }}>
+              <input type="email" placeholder={t("Email thủ kho…")} value={emailThuKho[k.id] ?? ""} onChange={(e) => setEmailThuKho({ ...emailThuKho, [k.id]: e.target.value })} />
+              <button type="submit" className="btn btn-outline btn-sm" disabled={!emailThuKho[k.id]?.trim()}><UserPlus size={12} /> {t("Gán")}</button>
+            </form>
+          )}
+        </div>
+      ),
+    },
+    { k: "trang_thai", l: t("Trạng thái"), t: "set", v: (k) => (k.bat_tat ? t("Hoạt động") : t("Ngừng")), r: (k) => <StatusBadge label={k.bat_tat ? t("Hoạt động") : t("Ngừng")} tone={k.bat_tat ? "success" : "neutral"} />, m: "badge" },
+    {
+      k: "tac", l: "",
+      r: (k) => (
+        <div className="row-actions">
+          {LOAI_DOI.includes(k.loai) && <button className="btn btn-outline btn-sm" onClick={() => setDoiLoai({ kho: k, ten: k.ten_goc, loai: LOAI_DOI.find((l) => l !== k.loai)!, nv: "" })}>{t("Đổi loại kho")}</button>}
+          {k.id > 2 && (
+            <button className={`btn btn-outline btn-sm ${k.bat_tat ? "danger-outline" : ""}`}
+              onClick={() => run(() => api.put(`/kho/${k.id}`, { ten_kho: k.ten_goc, ghi_chu: k.ghi_chu, bat_tat: !k.bat_tat }), `${k.bat_tat ? t("Đã ngừng") : t("Đã kích hoạt")} ${k.ten_kho}.`)}>
+              {k.bat_tat ? t("Ngừng") : t("Kích hoạt")}
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="content-card task-card-full">
-      <div className="card-header">
-        <div className="card-title-wrap">
-          <Store size={18} className="card-title-icon text-teal" />
-          <h2 className="card-title">{t("Danh sách kho & phân quyền thủ kho")}</h2>
-        </div>
-        <div className="row-actions">
-          <label className="check-label">
-            <input type="checkbox" checked={showQl} onChange={(e) => setShowQl(e.target.checked)} />
-            {t("Hiện")} {soKhoQl} {t("kho quản lý")}
-          </label>
-          <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
-            <Plus size={15} /> {t("Thêm kho mới")}
-          </button>
-        </div>
-      </div>
+    <div>
       <div className="alert alert-info">
         {t("Chuỗi điều chuyển: Kho mua hàng →")} <b>{t("Kho HCNS")}</b> → <b>{t("Kho miền")}</b> → <b>{t("Kho quản lý")}</b> {t("→ Nhân viên. Kho quản lý tự tạo khi gán quản lý trực tiếp ở")}
         {t("màn Nhân viên; thủ kho được phân quyền theo email đăng nhập.")}
       </div>
       {error && <div className="alert alert-error">{error}</div>}
       {msg && <div className="alert alert-success">{msg}</div>}
-      <div className="task-table-wrapper">
-        <table className="task-table">
-          <thead>
-            <tr>
-              <th style={{ width: "22%" }}>{t("Tên kho")}</th>
-              <th style={{ width: "14%" }}>{t("Loại kho")}</th>
-              <th style={{ width: "40%" }}>{t("Thủ kho phụ trách")}</th>
-              <th style={{ width: "12%", textAlign: "center" }}>{t("Trạng thái")}</th>
-              <th style={{ width: "12%", textAlign: "right" }}>{t("Thao tác")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows === null && (
-              <tr>
-                <td colSpan={5} className="task-empty">
-                  {t("Đang tải…")}
-                </td>
-              </tr>
-            )}
-            {tDsKho.dongTrang.map((k) => (
-              <tr key={k.id}>
-                <td data-label={t("Tên kho")} className="strong">
-                  {k.ten_kho}
-                  {nhieuCt && <span className="muted small"> · {maCongTy(user, k.cong_ty_id)}</span>}
-                </td>
-                <td data-label={t("Loại kho")}>
-                  <span className="status-badge badge-cyan-solid">{LOAI_KHO[k.loai]}</span>
-                </td>
-                <td data-label={t("Thủ kho")}>
-                  <div className="cell-stack">
-                    {k.loai === "Quan ly" && k.nhan_vien_ten && <div className="muted small">{t("Quản lý chủ kho:")} {k.nhan_vien_ten}</div>}
-                    {(k.loai === "Mien" || k.loai === "Trung chuyen") && k.nhan_vien_ten && <div className="muted small">{t("Người phụ trách:")} {k.nhan_vien_ten}</div>}
-                    {k.loai === "HCNS" && <div className="muted small">{t("Mọi tài khoản HCNS / Admin")}</div>}
-                    {k.loai === "Mua hang" && <div className="muted small">{t("Kho nguồn ảo - chỉ dùng cho phiếu nhập mua")}</div>}
-                    {k.loai === "Tieu hao" && <div className="muted small">{t("Điểm tiêu dùng văn phòng - xuất vào là tiêu hao hết, không tính tồn")}</div>}
-                    {k.thu_kho.length > 0 && (
-                      <div className="chip-list">
-                        {k.thu_kho.map((e) => (
-                          <span key={e} className="chip">
-                            {e}
-                            <button type="button" className="chip-remove" title={t("Bỏ quyền thủ kho")} onClick={() => setXoa({ kho: k, email: e })}>
-                              <X size={11} />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {k.loai !== "Mua hang" && (
-                      <form
-                        className="inline-form"
-                        onSubmit={(ev) => {
-                          ev.preventDefault();
-                          const email = emailThuKho[k.id]?.trim();
-                          if (email)
-                            run(async () => {
-                              await api.post(`/kho/${k.id}/thu-kho`, { email });
-                              setEmailThuKho({ ...emailThuKho, [k.id]: "" });
-                            }, t("Đã gán {email} làm thủ kho {ten_kho}.", { email, ten_kho: k.ten_kho }));
-                        }}
-                      >
-                        <input
-                          type="email"
-                          placeholder={t("Email thủ kho…")}
-                          value={emailThuKho[k.id] ?? ""}
-                          onChange={(e) => setEmailThuKho({ ...emailThuKho, [k.id]: e.target.value })}
-                        />
-                        <button type="submit" className="btn btn-outline btn-sm" disabled={!emailThuKho[k.id]?.trim()}>
-                          <UserPlus size={12} /> {t("Gán")}
-                        </button>
-                      </form>
-                    )}
-                  </div>
-                </td>
-                <td data-label={t("Trạng thái")} style={{ textAlign: "center" }}>
-                  <StatusBadge label={k.bat_tat ? t("Hoạt động") : t("Ngừng")} tone={k.bat_tat ? "success" : "neutral"} />
-                </td>
-                <td data-label={t("Thao tác")} style={{ textAlign: "right" }}>
-                  {LOAI_DOI.includes(k.loai) && (
-                    <button
-                      className="btn btn-outline btn-sm"
-                      style={{ marginRight: 6 }}
-                      onClick={() => setDoiLoai({ kho: k, ten: k.ten_goc, loai: LOAI_DOI.find((l) => l !== k.loai)!, nv: "" })}
-                    >
-                      {t("Đổi loại kho")}
-                    </button>
-                  )}
-                  {k.id > 2 && (
-                    <button
-                      className={`btn btn-outline btn-sm ${k.bat_tat ? "danger-outline" : ""}`}
-                      onClick={() =>
-                        run(
-                          () => api.put(`/kho/${k.id}`, { ten_kho: k.ten_goc, ghi_chu: k.ghi_chu, bat_tat: !k.bat_tat }),
-                          `${k.bat_tat ? t("Đã ngừng") : t("Đã kích hoạt")} ${k.ten_kho}.`,
-                        )
-                      }
-                    >
-                      {k.bat_tat ? t("Ngừng") : t("Kích hoạt")}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <PhanTrang trang={tDsKho.trang} tong={tDsKho.tong} onDoi={tDsKho.setTrang} donVi="kho" />
+      <BangDemo<KhoRow>
+        id="kho-cau-hinh"
+        tieuDe={t("Danh sách kho & phân quyền thủ kho")}
+        cot={cotCh}
+        dong={rows ?? []}
+        trong={rows === null ? t("Đang tải…") : t("Không có kho khớp bộ lọc.")}
+        locBanDau={{ loai: Object.entries(LOAI_KHO).filter(([k]) => k !== "Quan ly").map(([, v]) => v) } as Loc}
+        soDongTrang={[20, 50, 100]}
+        tenFile="Kho_va_thu_kho"
+      />
+      <ThanhViec
+        buoc={t("Kho & thủ kho")}
+        vaiTro={t("HCNS · Admin")}
+        moTa={t("Đổi loại kho QL ↔ Miền ↔ Trung chuyển giữ nguyên tồn và lịch sử; kho quản lý mặc định ẩn (lọc cột Loại kho)")}
+        chinh={{ label: <><Plus size={14} /> {t("Thêm kho mới")} ›</>, onClick: () => setShowAdd(true) }}
+      />
 
       {showAdd && (
         <Modal title={t("Thêm kho mới")} onClose={() => setShowAdd(false)}>

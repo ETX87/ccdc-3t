@@ -1941,4 +1941,12 @@ export const ID: Record<string, string> = {
   "Hỏng thì bấm vào tài sản để báo hỏng; quét tem QR để tra tài sản": "Jika rusak, klik aset untuk melapor; pindai label QR untuk mencari aset",
   "Mở phiếu chờ nhận": "Buka slip menunggu penerimaan",
   "{x} phiếu chờ bạn xác nhận — mở phiếu, kiểm đủ rồi bấm Đã nhận": "{x} slip menunggu konfirmasi — buka, periksa lalu klik Diterima",
+  "Có số liệu": "Ada data",
+  "Giá trị tồn cuối kỳ": "Nilai stok akhir",
+  "HCNS · Admin": "HR-Admin · Admin",
+  "Kho quản lý chưa có hàng": "Gudang manajer tanpa barang",
+  "Phiếu chờ nhận": "Slip menunggu penerimaan",
+  "Phụ trách": "Penanggung jawab",
+  "Số liệu": "Data",
+  "Đổi loại kho QL ↔ Miền ↔ Trung chuyển giữ nguyên tồn và lịch sử; kho quản lý mặc định ẩn (lọc cột Loại kho)": "Mengubah Manajer ↔ Regional ↔ Transit mempertahankan stok dan riwayat; gudang manajer disembunyikan bawaan (filter Jenis gudang)",
 };

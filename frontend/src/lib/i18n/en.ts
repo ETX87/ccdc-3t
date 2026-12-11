@@ -1941,4 +1941,12 @@ export const EN: Record<string, string> = {
   "Hỏng thì bấm vào tài sản để báo hỏng; quét tem QR để tra tài sản": "If damaged, click the asset to report it; scan a QR label to look an asset up",
   "Mở phiếu chờ nhận": "Open slip awaiting receipt",
   "{x} phiếu chờ bạn xác nhận — mở phiếu, kiểm đủ rồi bấm Đã nhận": "{x} slips await your confirmation — open, check, then click Received",
+  "Có số liệu": "Has data",
+  "Giá trị tồn cuối kỳ": "Closing stock value",
+  "HCNS · Admin": "HR-Admin · Admin",
+  "Kho quản lý chưa có hàng": "Manager warehouse without goods",
+  "Phiếu chờ nhận": "Slips awaiting receipt",
+  "Phụ trách": "In charge",
+  "Số liệu": "Data",
+  "Đổi loại kho QL ↔ Miền ↔ Trung chuyển giữ nguyên tồn và lịch sử; kho quản lý mặc định ẩn (lọc cột Loại kho)": "Switching Manager ↔ Regional ↔ Transit keeps stock and history; manager warehouses are hidden by default (Warehouse type filter)",
 };

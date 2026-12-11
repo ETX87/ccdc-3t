@@ -144,3 +144,7 @@ html:has(.gd) body{font-family:var(--font)}
 .gd .top .tabs button{flex:none}
 /* thanh tren co tab chu + man < 1700px: an o chon cong ty (van con trong tam Tai khoan) de du cho tab + cong cu bang tren 1 dong */
 @media (max-width:1700px){.gd .top:has(.tabs) .tren-cty{display:none}.gd .top:has(.tabs) .topbar-search{width:150px}}
+/* o chon che do / kho dat tren thanh tren (useThanhTren sau) - gioi han be ngang, cat "…" */
+.gd .top .tren-chon{max-width:200px;min-width:0;flex:0 1 auto;overflow:hidden}
+.gd .top .tren-chon :is(select,.chon-loc){max-width:170px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+@media (max-width:1500px){.gd .top .tren-chon{max-width:150px}.gd .top .tren-chon :is(select,.chon-loc){max-width:120px}}

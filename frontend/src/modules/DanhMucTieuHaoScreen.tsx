@@ -8,9 +8,11 @@ import { KpiCard } from "../components/KpiCard";
 import { useAuth } from "../auth/AuthContext";
 import { useNav } from "../lib/navigation";
 import { baoThayDoi, useKhiThayDoi } from "../lib/suKien";
-import { fmtSo } from "../lib/format";
+import { fmtSo, homNayVN } from "../lib/format";
 import { isHcns, thongBaoLoi } from "../lib/nhan";
-import { PhanTrang, useTrangKhach } from "../components/PhanTrang";
+import { BangDemo, type CotBang, type Loc } from "../gd/Bang";
+import { ThanhViec } from "../components/ThanhViec";
+import { MaCopy } from "../components/MaCopy";
 import { TruongCongTy } from "../components/ChonCongTy";
 import { congTyMacDinh, hienCongTy, maCongTy } from "../lib/congTy";
 import { ChonLoc } from "../components/ChonLoc";
@@ -62,11 +64,12 @@ export function DanhMucTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
   const [nhomAll, setNhomAll] = useState<NhomCcdc[]>([]);
   const [showNhom, setShowNhom] = useState(false);
   const [rows, setRows] = useState<VtRow[] | null>(null);
-  const [tim, setTim] = useState("");
-  const [nhomLoc, setNhomLoc] = useState("");
-  const [chiThieuGia, setChiThieuGia] = useState(false);
+  // v1.012 bang kieu Excel: o tim / nhom / "chi chua co gia" / ton toi thieu -> loc tren tieu de cot; bam KPI dat lai bo loc.
+  const MUC_NHAN: Record<string, string> = { het: t("Hết"), duoi: t("Dưới tối thiểu"), sap: t("Sắp chạm"), du: t("Đảm bảo"), khong: t("Chưa cài") };
+  const CHUA_NHOM = t("Chưa phân nhóm"), CHUA_GIA = t("Chưa có");
+  const [locBd, setLocBd] = useState<{ key: number; F: Loc }>({ key: 0, F: {} });
+  const datLoc = (F: Loc) => setLocBd((x) => ({ key: x.key + 1, F }));
   // Loc ton toi thieu: "" tat ca | "can" het/duoi/sap | "co" da cai | "chua" chua cai.
-  const [locMin, setLocMin] = useState("");
   const [showNhapMin, setShowNhapMin] = useState(false);
   // Sua nhanh ton toi thieu 1 vat tu (o "Ton / Toi thieu").
   const [suaMin, setSuaMin] = useState<VtRow | null>(null);
@@ -101,15 +104,6 @@ export function DanhMucTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
   }, [loadRows]);
   useKhiThayDoi(loadRows);
 
-  const tu = tim.trim().toLowerCase();
-  const hienThi = (rows ?? []).filter(
-    (r) =>
-      (!tu || r.id.toLowerCase().includes(tu) || r.ten_vt.toLowerCase().includes(tu)) &&
-      (!nhomLoc || (nhomLoc === "none" ? r.nhom_id == null : String(r.nhom_id) === nhomLoc)) &&
-      (!chiThieuGia || !r.don_gia_tham_khao) &&
-      (!locMin || (locMin === "can" ? r.muc === "het" || r.muc === "duoi" || r.muc === "sap" : locMin === "co" ? r.muc !== "khong" : r.muc === "khong")),
-  );
-  const tVt = useTrangKhach(hienThi, [tu, nhomLoc, chiThieuGia, locMin]);
   const tk = useMemo(() => {
     const all = rows ?? [];
     return {
@@ -198,30 +192,53 @@ export function DanhMucTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
     }
   }
 
+  const cot: CotBang<VtRow>[] = [
+    { k: "id", l: t("Mã"), t: "text", r: (r) => <MaCopy ma={r.id} onMo={() => moVatTu(r.id)} />, m: "title" },
+    {
+      k: "ten_vt", l: t("Tên vật tư"), t: "text", x: (r) => r.ten_vt, m: "sub",
+      r: (r) => <><button type="button" className="so-link" title={t("Xem tồn từng kho, lịch sử phiếu")} onClick={() => moVatTu(r.id)}>{r.ten_vt}</button>{nhieuCt && <span className="muted small"> · {maCongTy(user, r.cong_ty_id)}</span>}</>,
+    },
+    { k: "ten_nhom", l: t("Nhóm"), t: "set", v: (r) => r.ten_nhom ?? CHUA_NHOM, m: "sub" },
+    { k: "don_vi_tinh", l: t("ĐVT"), t: "set", v: (r) => r.don_vi_tinh ?? "" },
+    { k: "don_gia_tham_khao", l: t("Giá tham khảo"), t: "num", al: "r", v: (r) => r.don_gia_tham_khao ?? 0, r: (r) => (r.don_gia_tham_khao != null ? fmtSo(r.don_gia_tham_khao) : <span className="text-orange">{CHUA_GIA}</span>), m: "amt" },
+    { k: "gia", l: t("Có giá"), t: "set", v: (r) => (r.don_gia_tham_khao ? t("Có giá") : CHUA_GIA), xls: true },
+    { k: "ton", l: t("Tồn"), t: "num", al: "r", r: (r) => <button type="button" className="so-link" onClick={() => navigate("cap-phat", { tab: "ton-kho", q: r.id })}>{fmtSo(r.ton, 2)}</button>, m: "meta" },
+    {
+      k: "ton_toi_thieu", l: t("Tối thiểu"), t: "num", al: "r", v: (r) => r.ton_toi_thieu ?? "", m: "meta",
+      r: (r) => (canEdit ? (
+        <button type="button" className="so-link" title={t("Sửa tồn tối thiểu")} onClick={() => setSuaMin(r)}>
+          {r.ton_toi_thieu != null ? fmtSo(r.ton_toi_thieu, 2) : t("Cài")}<Edit size={11} style={{ marginLeft: 3, verticalAlign: "-1px" }} />
+        </button>
+      ) : r.ton_toi_thieu != null ? fmtSo(r.ton_toi_thieu, 2) : <span className="muted">-</span>),
+    },
+    {
+      k: "muc", l: t("Đánh giá"), t: "set", v: (r) => MUC_NHAN[r.muc] ?? r.muc, m: "badge",
+      r: (r) => (r.muc === "khong" ? <span className="muted small">{t("Chưa cài")}</span> : (
+        <>
+          <MucTonBadge muc={r.muc} danhGia={r.danh_gia} />
+          {r.muc !== "du" && <div className="muted small" title={r.thoi_gian_dat_hang ?? undefined}>{tS(r.de_xuat)}{r.thieu > 0 ? ` · ${t("thiếu {x}", { x: fmtSo(r.thieu, 2) })}` : ""}</div>}
+        </>
+      )),
+    },
+    {
+      k: "tac", l: "",
+      r: (r) => (
+        <div className="row-actions">
+          <button className="btn btn-outline btn-sm" onClick={() => navigate("cap-phat", { tab: "ton-kho", q: r.id })}>{t("Tồn")}</button>
+          {canEdit && (
+            <>
+              <button className="btn btn-outline btn-sm btn-icon" title={t("Sửa")} aria-label={t("Sửa")} onClick={() => openEdit(r)}><Edit size={12} /></button>
+              <button className="btn btn-outline btn-sm btn-icon danger-outline" title={t("Vô hiệu hoá")} aria-label={t("Vô hiệu hoá")} onClick={() => setXoa(r)}><Trash2 size={12} /></button>
+            </>
+          )}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Danh mục vật tư tiêu hao")}
-        filters={tabs}
-        actions={
-          canEdit && (
-            <>
-              <button className="btn btn-outline" onClick={() => setShowNhom(true)}>
-                <FolderPlus size={14} /> {t("Quản lý nhóm")}
-              </button>
-              <button className="btn btn-outline" onClick={() => setShowNhapMin(true)}>
-                <FileSpreadsheet size={14} /> {t("Nhập tồn tối thiểu")}
-              </button>
-              <button className="btn btn-primary" onClick={openAdd}>
-                <Plus size={15} /> {t("Thêm vật tư")}
-              </button>
-            </>
-          )
-        }
-        capNhatLuc={capNhatLuc}
-        onRefresh={loadRows}
-        dangTai={dangTai}
-      />
+      <PageHeader title={t("Danh mục vật tư tiêu hao")} filters={tabs} />
 
       <div className="kpi-grid kpi-grid-4">
         <KpiCard
@@ -231,7 +248,7 @@ export function DanhMucTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
           label={t("Vật tư đang dùng")}
           value={fmtSo(tk.tong)}
           trend={<div className="kpi-trend"><span className="trend-sub">{t("Đang hoạt động trong danh mục")}</span></div>}
-          onClick={() => (setNhomLoc(""), setChiThieuGia(false), setLocMin(""))}
+          onClick={() => datLoc({})}
         />
         <KpiCard
           tone="purple"
@@ -240,7 +257,7 @@ export function DanhMucTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
           label={t("Nhóm vật tư")}
           value={fmtSo(tk.soNhom)}
           trend={<div className="kpi-trend"><span className="trend-sub">{fmtSo(tk.chuaNhom)} {t("vật tư chưa phân nhóm")}</span></div>}
-          onClick={() => setNhomLoc("none")}
+          onClick={() => datLoc({ ten_nhom: [CHUA_NHOM] })}
         />
         <KpiCard
           tone={tk.thieuGia ? "yellow" : "blue-light"}
@@ -250,7 +267,7 @@ export function DanhMucTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
           value={fmtSo(tk.thieuGia)}
           tangLaXau
           trend={<div className={`kpi-trend ${tk.thieuGia ? "trend-warning" : "trend-up"}`}><span className="trend-sub">{t("Cần để tính giá trị tồn / cảnh báo đơn giá")}</span></div>}
-          onClick={() => setChiThieuGia(true)}
+          onClick={() => datLoc({ gia: [CHUA_GIA] })}
         />
         <KpiCard
           tone={tk.duoiMin ? "red" : tk.sapMin ? "yellow" : "blue"}
@@ -264,148 +281,39 @@ export function DanhMucTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
               <span className="trend-sub">{t("{s} sắp chạm · {c} mặt hàng có cài", { s: fmtSo(tk.sapMin), c: fmtSo(tk.coMin) })}</span>
             </div>
           }
-          onClick={() => setLocMin("can")}
+          onClick={() => datLoc({ muc: [MUC_NHAN.het, MUC_NHAN.duoi, MUC_NHAN.sap] })}
         />
       </div>
 
       {msg && <div className="alert alert-success">{msg}</div>}
       {loi && <div className="alert alert-error">{loi}</div>}
 
-      <div className="content-card task-card-full">
-        <div className="filter-bar">
-          <div className="topbar-search filter-search">
-            <Search size={15} className="search-icon" />
-            <input className="search-input" placeholder={t("Tìm mã, tên vật tư...")} value={tim} onChange={(e) => setTim(e.target.value)} />
-          </div>
-          <label className="header-dropdown select-dropdown">
-            <ChonLoc value={nhomLoc} onChange={(e) => setNhomLoc(e.target.value)} aria-label={t("Nhóm")}>
-              <option value="">{t("Tất cả nhóm")}</option>
-              <option value="none">{t("Chưa phân nhóm")}</option>
-              {nhoms.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.ten_nhom}
-                </option>
-              ))}
-            </ChonLoc>
-            <ChevronDown size={13} className="dropdown-arrow" />
-          </label>
-          <label className="header-dropdown select-dropdown">
-            <ChonLoc value={locMin} onChange={(e) => setLocMin(e.target.value)} aria-label={t("Tồn tối thiểu")}>
-              <option value="">{t("Tồn tối thiểu: tất cả")}</option>
-              <option value="can">{t("Dưới / sắp chạm tối thiểu")}</option>
-              <option value="co">{t("Đã cài tồn tối thiểu")}</option>
-              <option value="chua">{t("Chưa cài tồn tối thiểu")}</option>
-            </ChonLoc>
-            <ChevronDown size={13} className="dropdown-arrow" />
-          </label>
-          <label className="check-label">
-            <input type="checkbox" checked={chiThieuGia} onChange={(e) => setChiThieuGia(e.target.checked)} />
-            {t("Chỉ vật tư chưa có giá")}
-          </label>
-          <span className="muted small">
-            {fmtSo(hienThi.length)}/{fmtSo(tk.tong)} {t("vật tư")}
-          </span>
-        </div>
-        <div className="task-table-wrapper">
-          <table className="task-table">
-            <thead>
-              <tr>
-                <th style={{ width: "12%" }}>{t("Mã")}</th>
-                <th>{t("Tên vật tư")}</th>
-                <th style={{ width: "13%" }}>{t("Nhóm")}</th>
-                <th style={{ width: "7%" }}>{t("ĐVT")}</th>
-                <th style={{ width: "10%", textAlign: "right" }}>{t("Giá tham khảo")}</th>
-                <th style={{ width: "11%", textAlign: "right" }}>{t("Tồn / Tối thiểu")}</th>
-                <th style={{ width: "14%" }}>{t("Đánh giá")}</th>
-                <th style={{ width: "12%", textAlign: "right" }}>{t("Thao tác")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows === null && (
-                <tr>
-                  <td colSpan={8} className="task-empty">
-                    {t("Đang tải…")}
-                  </td>
-                </tr>
-              )}
-              {rows !== null && hienThi.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="task-empty">
-                    {t("Không có vật tư khớp bộ lọc.")}
-                  </td>
-                </tr>
-              )}
-              {tVt.dongTrang.map((r) => (
-                <tr key={r.id} className={lopDongTon(r.muc)}>
-                  <td data-label={t("Mã")}>{r.id}</td>
-                  <td data-label={t("Tên vật tư")} className="strong">
-                    <button type="button" className="so-link" title={t("Xem tồn từng kho, lịch sử phiếu")} onClick={() => moVatTu(r.id)}>
-                      {r.ten_vt}
-                    </button>
-                    {nhieuCt && <span className="muted small"> · {maCongTy(user, r.cong_ty_id)}</span>}
-                  </td>
-                  <td data-label={t("Nhóm")} className="text-secondary">
-                    {r.ten_nhom ?? "-"}
-                  </td>
-                  <td data-label={t("ĐVT")}>{r.don_vi_tinh ?? "-"}</td>
-                  <td data-label={t("Giá tham khảo")} style={{ textAlign: "right" }}>
-                    {r.don_gia_tham_khao != null ? fmtSo(r.don_gia_tham_khao) : <span className="text-orange">{t("Chưa có")}</span>}
-                  </td>
-                  <td data-label={t("Tồn / Tối thiểu")} style={{ textAlign: "right" }}>
-                    <button type="button" className="so-link" onClick={() => navigate("cap-phat", { tab: "ton-kho", q: r.id })}>
-                      {fmtSo(r.ton, 2)}
-                    </button>
-                    {" / "}
-                    {canEdit ? (
-                      <button type="button" className="so-link" title={t("Sửa tồn tối thiểu")} onClick={() => setSuaMin(r)}>
-                        {r.ton_toi_thieu != null ? fmtSo(r.ton_toi_thieu, 2) : t("Cài")}
-                        <Edit size={11} style={{ marginLeft: 3, verticalAlign: "-1px" }} />
-                      </button>
-                    ) : r.ton_toi_thieu != null ? (
-                      fmtSo(r.ton_toi_thieu, 2)
-                    ) : (
-                      <span className="muted">-</span>
-                    )}
-                  </td>
-                  <td data-label={t("Đánh giá")}>
-                    {r.muc === "khong" ? (
-                      <span className="muted small">{t("Chưa cài")}</span>
-                    ) : (
-                      <>
-                        <MucTonBadge muc={r.muc} danhGia={r.danh_gia} />
-                        {r.muc !== "du" && (
-                          <div className="muted small" title={r.thoi_gian_dat_hang ?? undefined}>
-                            {tS(r.de_xuat)}
-                            {r.thieu > 0 ? ` · ${t("thiếu {x}", { x: fmtSo(r.thieu, 2) })}` : ""}
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </td>
-                  <td data-label={t("Thao tác")} style={{ textAlign: "right" }}>
-                    <div className="row-actions">
-                      <button className="btn btn-outline btn-sm" onClick={() => navigate("cap-phat", { tab: "ton-kho", q: r.id })}>
-                        {t("Tồn")}
-                      </button>
-                      {canEdit && (
-                        <>
-                          <button className="btn btn-outline btn-sm btn-icon" title={t("Sửa")} aria-label={t("Sửa")} onClick={() => openEdit(r)}>
-                            <Edit size={12} />
-                          </button>
-                          <button className="btn btn-outline btn-sm btn-icon danger-outline" title={t("Vô hiệu hoá")} aria-label={t("Vô hiệu hoá")} onClick={() => setXoa(r)}>
-                            <Trash2 size={12} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <PhanTrang trang={tVt.trang} tong={tVt.tong} onDoi={tVt.setTrang} donVi={t("vật tư")} />
+      <div>
+        <BangDemo<VtRow>
+          key={locBd.key}
+          id="danh-muc-vat-tu"
+          tieuDe={t("Danh mục vật tư")}
+          cot={cot}
+          dong={rows ?? []}
+          trong={rows === null ? t("Đang tải…") : t("Không có vật tư khớp bộ lọc.")}
+          bam={(r) => moVatTu(r.id)}
+          locBanDau={locBd.F}
+          anMacDinh={["gia"]}
+          soDongTrang={[20, 50, 100, 200]}
+          tenFile={`Danh_muc_vat_tu_${homNayVN()}`}
+        />
       </div>
+
+      <ThanhViec
+        buoc={t("Danh mục vật tư")}
+        vaiTro={canEdit ? "HCNS" : undefined}
+        moTa={t("Mỗi công ty một danh mục riêng; tồn tối thiểu so với tổng tồn công ty")}
+        chinh={canEdit ? { label: <><Plus size={14} /> {t("Thêm vật tư")} ›</>, onClick: openAdd } : null}
+        phu={canEdit ? [
+          { label: <><FileSpreadsheet size={14} /> {t("Nhập tồn tối thiểu")}</>, onClick: () => setShowNhapMin(true) },
+          { label: <><FolderPlus size={14} /> {t("Quản lý nhóm")}</>, onClick: () => setShowNhom(true) },
+        ] : []}
+      />
 
       {showForm && (
         <Modal title={editingId ? t("Sửa vật tư {editingId}", { editingId }) : t("Thêm vật tư")} onClose={() => setShowForm(false)}>

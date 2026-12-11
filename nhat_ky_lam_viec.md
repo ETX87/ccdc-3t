@@ -5,7 +5,9 @@
 
 ## 11/12/2026 — v1.013 (tiếp): Giao diện Apple — GĐ5 (so ảnh với demo, sửa 4 chỗ lệch, ảnh hướng dẫn mới)
 
-**Chưa deploy** · vẫn v1.013 (chưa lên bản thật) · không có migration.
+**Đã lên bản thật 11:03 11/12/2026 (giờ VN)** · v1.013 · commit 671d3a6 · Worker version c6e2f36d (gồm cả đợt "sửa giao diện 2" 175c391) · không có migration · kèm 4 PDF hướng dẫn (chỉ tải khi đã đăng nhập).
+
+**Kiểm bản thật:** trang chủ 200, `/api/health` 200, bundle mới `index-B4YwmiUr.js`, `/huong-dan/*.pdf` chưa đăng nhập → 401.
 
 **Yêu cầu (nguyên văn):** "Chờ làm xong GĐ5" → (sau báo cáo so ảnh) "Sửa cả 4 chỗ".
 
@@ -29,7 +31,7 @@ Kịch bản chụp chạy trên bản sao local `state_hd` (có ghi dữ liệu
 
 ## 11/12/2026 — v1.013: Giao diện Apple — giai đoạn sửa giao diện 2 (bảng con trong popup, ma trận tồn, báo cáo tiêu hao NV)
 
-**Chưa deploy** · v1.013 · không có migration, backend không đổi.
+**Đã lên bản thật 11:03 11/12/2026** cùng đợt GĐ5 (xem mục trên) · v1.013 · không có migration.
 
 **Yêu cầu (nguyên văn):** "tiếp tục giai đoạn sửa giao diện 2" (phần còn lại sau v1.012: bảng con trong popup / modal, ma trận tồn theo kho, báo cáo tiêu hao cấp NV).
 

@@ -1961,4 +1961,7 @@ export const ID: Record<string, string> = {
   "Việc của tôi": "Tugas saya",
   "{x} việc làm nhanh được (duyệt / nhận / xác nhận); việc cần nhập lý do / thông tin thì mở phiếu": "{x} tugas bisa diproses cepat (setujui / terima / konfirmasi); buka slip untuk tugas yang perlu alasan / data",
   "Áp dụng đề xuất sửa giá ({x})": "Terapkan usulan perbaikan harga ({x})",
+  "Admin · HCNS": "Admin · HR-Admin",
+  "Gán quản lý trực tiếp sẽ tự tạo kho quản lý cho người đó": "Menetapkan atasan langsung otomatis membuat gudang manajer untuk orang tersebut",
+  "Đồng bộ 1 chiều từ ETX hằng ngày 0h; 1 nhân sự = 1 tài khoản (gộp hồ sơ trùng bằng Đổi mã / gộp)": "Sinkron satu arah dari ETX tiap hari jam 0; 1 karyawan = 1 akun (gabungkan duplikat dengan Ubah kode / gabung)",
 };

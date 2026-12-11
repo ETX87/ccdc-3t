@@ -1961,4 +1961,7 @@ export const EN: Record<string, string> = {
   "Việc của tôi": "My tasks",
   "{x} việc làm nhanh được (duyệt / nhận / xác nhận); việc cần nhập lý do / thông tin thì mở phiếu": "{x} tasks can be quick-done (approve / receive / confirm); open the slip for tasks needing a reason / input",
   "Áp dụng đề xuất sửa giá ({x})": "Apply price fix suggestions ({x})",
+  "Admin · HCNS": "Admin · HR-Admin",
+  "Gán quản lý trực tiếp sẽ tự tạo kho quản lý cho người đó": "Assigning a direct manager auto-creates a manager warehouse for that person",
+  "Đồng bộ 1 chiều từ ETX hằng ngày 0h; 1 nhân sự = 1 tài khoản (gộp hồ sơ trùng bằng Đổi mã / gộp)": "One-way sync from ETX daily at 0h; 1 person = 1 account (merge duplicates with Change code / merge)",
 };

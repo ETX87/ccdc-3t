@@ -60,6 +60,15 @@ function dkTrangThai(tt: string | undefined) {
   return tt === "tat-ca" ? "1=1" : tt === "nghi" ? "n.dang_lam_viec = 0" : "n.dang_lam_viec = 1";
 }
 
+// Sap xep theo cot bang (chi cot cho phep).
+const COT_SAP_NV: Record<string, string> = {
+  ma_nv: "n.ma_nv", ten_nv: "n.ten_nv", bo_phan: "n.bo_phan", chuc_vu: "n.chuc_vu", quan_ly_ten: "quan_ly_ten", so_cap_duoi: "so_cap_duoi", so_ts_dang_giu: "so_ts_dang_giu",
+};
+function thuTuNv(sap?: string, chieu?: string) {
+  const cot = sap ? COT_SAP_NV[sap] : undefined;
+  return cot ? `${cot} ${chieu === "desc" ? "DESC" : "ASC"}, n.ten_nv` : "n.ten_nv";
+}
+
 // GET /?trang_thai=nghi|tat-ca&search=&bo_phan=&loc=quan-ly|chua-co-ql|giu-ts&quan_ly_id=&page=&gon=1
 // Mac dinh chi NV dang lam viec. ?page=N -> 1 trang { rows, total } (bang man Nhan vien - truoc day tai
 // ca ~1.800 ho so, moi dong 2 truy van con dem). ?gon=1 -> chi ma + ten (o chon nhan vien trong form).
@@ -75,9 +84,13 @@ nhanVien.get("/", async (c) => {
     conditions.push(`(${cot.map((x) => `LOWER(${x}) LIKE LOWER(?)`).join(" OR ")})`);
     binds.push(...cot.map(() => `%${search}%`));
   }
-  if (q("bo_phan")) {
-    conditions.push("n.bo_phan = ?");
-    binds.push(q("bo_phan"));
+  // v1.012 bang kieu Excel loc phia server: bo_phan / chuc_vu nhan nhieu gia tri noi "|" (loc IN; giu tuong thich link 1 gia tri).
+  for (const [k, cot] of [["bo_phan", "n.bo_phan"], ["chuc_vu", "n.chuc_vu"]] as const) {
+    const ds = (q(k) ?? "").split("|").map((x) => x.trim()).filter(Boolean);
+    if (ds.length) {
+      conditions.push(`${cot} IN (SELECT value FROM json_each(?))`);
+      binds.push(JSON.stringify(ds));
+    }
   }
   if (q("quan_ly_id")) {
     conditions.push("n.quan_ly_id = ?");
@@ -108,7 +121,7 @@ nhanVien.get("/", async (c) => {
                AND c.trang_thai_hien_tai NOT IN ('Da thanh ly', 'Da tieu huy')) AS so_ts_dang_giu,
             n.updated_at
      FROM nhan_vien n LEFT JOIN nhan_vien ql ON ql.ma_nv = n.quan_ly_id
-     WHERE ${where} ORDER BY n.ten_nv`;
+     WHERE ${where} ORDER BY ${thuTuNv(q("sap"), q("chieu"))}`;
   const trang = docTrang(c);
   if (trang) return c.json(await layTrang(c.env.DB, trang, { sql: `SELECT COUNT(*) AS n FROM nhan_vien n WHERE ${where}`, binds }, { sql, binds }));
   const { results } = await c.env.DB.prepare(sql)
@@ -122,7 +135,7 @@ nhanVien.get("/", async (c) => {
 nhanVien.get("/thong-ke", async (c) => {
   // Cong ty dang xem: chen thang danh sach id (so nguyen tu loadUser, khong phai du lieu client).
   const dk = `${dkTrangThai(c.req.query("trang_thai"))} AND n.ma_nv IN (SELECT ma_nv FROM v_nv_cong_ty WHERE cong_ty_id IN (${c.get("user").cong_ty_xem.map(Number).join(",") || "0"}))`;
-  const [tk, bp] = await c.env.DB.batch([
+  const [tk, bp, cv] = await c.env.DB.batch([
     c.env.DB.prepare(
       `SELECT COUNT(*) AS tong,
               SUM(CASE WHEN EXISTS (${CAP_DUOI}) THEN 1 ELSE 0 END) AS quan_ly,
@@ -134,6 +147,7 @@ nhanVien.get("/thong-ke", async (c) => {
        FROM nhan_vien n WHERE ${dk}`,
     ),
     c.env.DB.prepare(`SELECT DISTINCT n.bo_phan FROM nhan_vien n WHERE ${dk} AND n.bo_phan IS NOT NULL AND n.bo_phan != '' ORDER BY n.bo_phan`),
+    c.env.DB.prepare(`SELECT DISTINCT n.chuc_vu FROM nhan_vien n WHERE ${dk} AND n.chuc_vu IS NOT NULL AND n.chuc_vu != '' ORDER BY n.chuc_vu`),
   ]);
   const r = (tk.results[0] ?? {}) as Record<string, number | null>;
   return c.json({
@@ -144,6 +158,7 @@ nhanVien.get("/thong-ke", async (c) => {
     co_tk: r.co_tk ?? 0,
     so_ts_giu: r.so_ts_giu ?? 0,
     bo_phan: (bp.results as { bo_phan: string }[]).map((x) => x.bo_phan),
+    chuc_vu: (cv.results as { chuc_vu: string }[]).map((x) => x.chuc_vu),
   });
 });
 

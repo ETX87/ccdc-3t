@@ -8,8 +8,10 @@ import { SearchSelect } from "../components/SearchSelect";
 import { PageHeader } from "../components/PageHeader";
 import { KpiCard } from "../components/KpiCard";
 import { FilterTabs } from "../components/FilterTabs";
-import { PhanTrang, useTrangServer } from "../components/PhanTrang";
-import { exportRowsToExcel } from "../lib/exportExcel";
+import { BangDemo, type CotBang, type Loc as LocBang, type SapXep } from "../gd/Bang";
+import { useThanhTren, useTimKiem } from "../gd/ThanhTren";
+import { ThanhViec } from "../components/ThanhViec";
+import { MaCopy } from "../components/MaCopy";
 import { fmtNgayGio, fmtSo, homNayVN } from "../lib/format";
 import { useNav } from "../lib/navigation";
 import { GoiYNvCongTyKhac } from "../components/GoiYNvCongTyKhac";
@@ -65,6 +67,7 @@ interface ThongKeNv {
   co_tk: number;
   so_ts_giu: number;
   bo_phan: string[];
+  chuc_vu?: string[];
 }
 
 function emptyForm(congTyId: number | null = null) {
@@ -96,11 +99,12 @@ export function NhanVienScreen() {
 
   const [rows, setRows] = useState<NhanVienRow[] | null>(null);
   const [trangThai, setTrangThai] = useState<"dang-lam" | "nghi">("dang-lam");
-  const [tim, setTim] = useState(params.q ?? "");
-  const [boPhan, setBoPhan] = useState("");
+  // v1.012 bang kieu Excel loc PHIA SERVER: cot chu -> search, bo phan / chuc vu chon nhieu, sap xep theo cot (API /nhan-vien).
+  const qTren = useTimKiem();
+  const [locBang, setLocBang] = useState<{ F: LocBang; S: SapXep }>({ F: params.q ? { ten_nv: params.q } : {}, S: { k: null, d: 1 } });
+  const [trang, setTrang] = useState(1);
   const [loc, setLoc] = useState<Loc>("tat-ca");
   const [capDuoiCua, setCapDuoiCua] = useState<NhanVienRow | null>(null);
-  const [tuKhoa, setTuKhoa] = useState(params.q ?? ""); // `tim` sau debounce - moi goi API
   const [tong, setTong] = useState(0);
   const [thongKe, setThongKe] = useState<ThongKeNv | null>(null);
   const [dsQuanLy, setDsQuanLy] = useState<{ ma_nv: string; ten_nv: string }[]>([]);
@@ -122,19 +126,19 @@ export function NhanVienScreen() {
 
   // Bang phan trang o SERVER (50 NV/trang, loc + tim o server); KPI / so dem tab / bo phan lay tu
   // /nhan-vien/thong-ke thay vi tai ca ~1.800 ho so ve trinh duyet.
-  useEffect(() => {
-    const t = window.setTimeout(() => setTuKhoa(tim.trim()), 300);
-    return () => window.clearTimeout(t);
-  }, [tim]);
   const qsLoc = useMemo(() => {
     const p = new URLSearchParams({ trang_thai: trangThai === "nghi" ? "nghi" : "" });
-    if (tuKhoa) p.set("search", tuKhoa);
-    if (boPhan) p.set("bo_phan", boPhan);
+    const F = locBang.F;
+    const chu = [qTren, ...["ma_nv", "ten_nv"].map((k) => (typeof F[k] === "string" ? (F[k] as string) : ""))].find((x) => x.trim());
+    if (chu) p.set("search", chu.trim());
+    for (const k of ["bo_phan", "chuc_vu"]) if (Array.isArray(F[k]) && F[k].length) p.set(k, (F[k] as string[]).join("|"));
     if (loc !== "tat-ca") p.set("loc", loc);
     if (capDuoiCua) p.set("quan_ly_id", capDuoiCua.ma_nv);
+    if (locBang.S.k) { p.set("sap", locBang.S.k); p.set("chieu", locBang.S.d > 0 ? "asc" : "desc"); }
     return p.toString();
-  }, [trangThai, tuKhoa, boPhan, loc, capDuoiCua]);
-  const { trang, setTrang } = useTrangServer(qsLoc);
+  }, [trangThai, qTren, locBang, loc, capDuoiCua]);
+  useEffect(() => setTrang(1), [qsLoc]);
+  const tuKhoa = qTren || (typeof locBang.F.ten_nv === "string" ? locBang.F.ten_nv : "");
 
   const loadTrang = useCallback(async () => {
     setDangTai(true);
@@ -274,67 +278,86 @@ export function NhanVienScreen() {
     }
   }
 
-  async function xuatExcel() {
-    let tatCa: NhanVienRow[];
-    try {
-      tatCa = (await api.get<{ rows: NhanVienRow[] }>(`/nhan-vien?${qsLoc}`)).rows;
-    } catch (e) {
-      return setLoi(thongBaoLoi(e, t("Không tải được dữ liệu xuất Excel.")));
-    }
-    await exportRowsToExcel(
-      tatCa.map((r) => ({
-        ma_nv: r.ma_nv,
-        ten_nv: r.ten_nv,
-        bo_phan: r.bo_phan ?? "",
-        chuc_vu: r.chuc_vu ?? "",
-        sdt: r.sdt ?? "",
-        email: r.email_dang_nhap ?? "",
-        quan_ly: r.quan_ly_ten ?? "",
-        cap_duoi: r.so_cap_duoi,
-        ts: r.so_ts_dang_giu,
-      })),
-      `Nhan_vien_${homNayVN()}.xlsx`,
-      "Nhan vien",
-      { ma_nv: t("Mã NV"), ten_nv: t("Họ tên"), bo_phan: t("Bộ phận"), chuc_vu: t("Chức vụ"), sdt: t("SĐT"), email: t("Email đăng nhập"), quan_ly: t("Quản lý trực tiếp"), cap_duoi: t("Số cấp dưới"), ts: t("TS đang giữ") },
-    );
-  }
-
   const etxLoi = etx?.last_status === "error";
+  useThanhTren(
+    {
+      tieuDe: t("Nhân viên & sơ đồ quản lý"),
+      tabs: [
+        { k: "tat-ca", l: t("Tất cả"), c: tk.tong },
+        { k: "quan-ly", l: t("Quản lý"), c: tk.quan_ly },
+        { k: "chua-co-ql", l: t("Chưa có quản lý"), c: tk.chua_co_ql },
+        { k: "giu-ts", l: t("Đang giữ tài sản"), c: tk.giu_ts },
+      ],
+      tab: loc,
+      onTab: (k) => setLoc(k as Loc),
+      sau: (
+        <label className="header-dropdown select-dropdown tren-chon">
+          <ChonLoc value={trangThai} onChange={(e) => setTrangThai(e.target.value as "dang-lam" | "nghi")} aria-label={t("Trạng thái")}>
+            <option value="dang-lam">{t("Đang làm việc")}</option>
+            <option value="nghi">{t("Đã nghỉ việc")}</option>
+          </ChonLoc>
+          <ChevronDown size={13} className="dropdown-arrow" />
+        </label>
+      ),
+    },
+    [loc, trangThai, tk.tong, tk.quan_ly, tk.chua_co_ql, tk.giu_ts],
+  );
+  const cot: CotBang<NhanVienRow>[] = [
+    {
+      k: "ma_nv", l: t("Mã NV"), t: "text", m: "title",
+      r: (r) => (
+        <div className="cell-stack">
+          <MaCopy ma={r.ma_nv} onMo={() => moNhanVien(r.ma_nv)} />
+          {r.ma_etx && r.ma_etx !== r.ma_nv && <span className="small text-secondary">ETX {r.ma_etx}</span>}
+          {!r.ma_etx && <span className="small muted">{t("Chưa có mã ETX")}</span>}
+        </div>
+      ),
+    },
+    {
+      k: "ten_nv", l: t("Họ tên"), t: "text", m: "sub",
+      r: (r) => (
+        <div className="cell-stack">
+          <button type="button" className="so-link strong" title={t("Mở hồ sơ: tài sản, tiêu hao, lịch sử")} onClick={() => moNhanVien(r.ma_nv)}>{r.ten_nv}</button>
+          {nhieuCt && (
+            <span className="muted small">
+              {" "}· {maCongTy(user, r.cong_ty_id)}
+              {congTyPhu(r).map((ct) => <span key={ct} className="nb-chip nb-cyan" title={t("Kiêm nhiệm")} style={{ marginLeft: 4 }}>+ {maCongTy(user, ct) || ct}</span>)}
+            </span>
+          )}
+          {r.email_dang_nhap && <span className="small text-secondary">{r.email_dang_nhap}</span>}
+        </div>
+      ),
+    },
+    { k: "bo_phan", l: t("Bộ phận"), t: "set", v: (r) => r.bo_phan ?? "", m: "sub" },
+    { k: "chuc_vu", l: t("Chức vụ"), t: "set", v: (r) => r.chuc_vu ?? "", m: "meta" },
+    { k: "sdt", l: t("SĐT"), xls: true, v: (r) => r.sdt ?? "" },
+    { k: "email_dang_nhap", l: t("Email đăng nhập"), xls: true, v: (r) => r.email_dang_nhap ?? "" },
+    {
+      k: "quan_ly_ten", l: t("Quản lý trực tiếp"), v: (r) => r.quan_ly_ten ?? "", m: "meta",
+      r: (r) => (r.quan_ly_id ? (
+        <span className="code-link" title={t("Xem nhóm của quản lý này")} onClick={() => { const ql = rows?.find((x) => x.ma_nv === r.quan_ly_id); setCapDuoiCua(ql ?? { ...r, ma_nv: r.quan_ly_id!, ten_nv: r.quan_ly_ten ?? r.quan_ly_id! }); setLoc("tat-ca"); }}>
+          {r.quan_ly_ten ?? r.quan_ly_id}
+        </span>
+      ) : <span className="muted">-</span>),
+    },
+    { k: "so_cap_duoi", l: t("Cấp dưới"), al: "r", v: (r) => r.so_cap_duoi, r: (r) => (r.so_cap_duoi ? <span className="code-link" onClick={() => { setCapDuoiCua(r); setLoc("tat-ca"); }}>{fmtSo(r.so_cap_duoi)}</span> : "-"), m: "meta" },
+    { k: "so_ts_dang_giu", l: t("TS giữ"), al: "r", v: (r) => r.so_ts_dang_giu, r: (r) => (r.so_ts_dang_giu ? <span className="code-link" onClick={() => navigate("tai-san", { nguoi_dang_giu: r.ma_nv, ten: r.ten_nv })}>{fmtSo(r.so_ts_dang_giu)}</span> : "-"), m: "amt" },
+    ...(canEdit && trangThai === "dang-lam"
+      ? [{
+          k: "tac", l: "",
+          r: (r: NhanVienRow) => (
+            <div className="row-actions">
+              <button className="btn btn-outline btn-sm" onClick={() => openEdit(r)}>{t("Sửa")}</button>
+              <button className="btn btn-outline btn-sm" onClick={() => setDoiMa(r)}>{t("Đổi mã / gộp")}</button>
+              <button className="btn btn-outline btn-sm danger-outline" onClick={() => { setNghiLoi(null); setNghi(r); }}>{t("Nghỉ việc")}</button>
+            </div>
+          ),
+        } as CotBang<NhanVienRow>]
+      : []),
+  ];
 
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Nhân viên & sơ đồ quản lý")}
-        filters={
-          <label className="header-dropdown select-dropdown">
-            <ChonLoc value={trangThai} onChange={(e) => setTrangThai(e.target.value as "dang-lam" | "nghi")} aria-label={t("Trạng thái")}>
-              <option value="dang-lam">{t("Đang làm việc")}</option>
-              <option value="nghi">{t("Đã nghỉ việc")}</option>
-            </ChonLoc>
-            <ChevronDown size={13} className="dropdown-arrow" />
-          </label>
-        }
-        actions={
-          <>
-            <button className="btn btn-outline" onClick={xuatExcel} disabled={!tong}>
-              <Download size={14} /> {t("Xuất Excel")}
-            </button>
-            {canEdit && (
-              <>
-                <button className="btn btn-outline" disabled={dongBo} onClick={chayDongBo}>
-                  <RefreshCw size={14} className={dongBo ? "spin" : undefined} /> {dongBo ? t("Đang đồng bộ...") : t("Đồng bộ ETX")}
-                </button>
-                <button className="btn btn-primary" onClick={openAdd}>
-                  <Plus size={15} /> {t("Thêm nhân viên")}
-                </button>
-              </>
-            )}
-          </>
-        }
-        capNhatLuc={capNhatLuc}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
       {loi && <div className="alert alert-error">{loi}</div>}
       {msg && <div className="alert alert-success">{msg}</div>}
 
@@ -397,185 +420,40 @@ export function NhanVienScreen() {
         )}
       </div>
 
-      <div className="content-card task-card-full">
-        <div className="card-header">
-          <FilterTabs<Loc>
-            value={loc}
-            onChange={setLoc}
-            tabs={[
-              { key: "tat-ca", label: t("Tất cả"), count: tk.tong },
-              { key: "quan-ly", label: t("Quản lý"), count: tk.quan_ly },
-              { key: "chua-co-ql", label: t("Chưa có quản lý"), count: tk.chua_co_ql },
-              { key: "giu-ts", label: t("Đang giữ tài sản"), count: tk.giu_ts },
-            ]}
-          />
-          <div className="icon-text">
-            {capDuoiCua && (
-              <span className="chip">
-                {t("Cấp dưới của")} {capDuoiCua.ten_nv}
-                <button type="button" className="chip-remove" aria-label={t("Bỏ lọc")} onClick={() => setCapDuoiCua(null)}>
-                  ×
-                </button>
-              </span>
-            )}
-            <label className="header-dropdown select-dropdown">
-              <ChonLoc value={boPhan} onChange={(e) => setBoPhan(e.target.value)} aria-label={t("Bộ phận")}>
-                <option value="">{t("Tất cả bộ phận")}</option>
-                {dsBoPhan.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </ChonLoc>
-              <ChevronDown size={13} className="dropdown-arrow" />
-            </label>
-            <div className="topbar-search filter-search">
-              <Search size={15} className="search-icon" />
-              <input className="search-input" placeholder={t("Tìm mã, tên, bộ phận, email...")} value={tim} onChange={(e) => setTim(e.target.value)} />
-            </div>
-          </div>
-        </div>
-        <div className="task-table-wrapper">
-          <table className="task-table">
-            <thead>
-              <tr>
-                <th style={{ width: "11%" }}>{t("Mã NV")}</th>
-                <th>{t("Họ tên")}</th>
-                <th style={{ width: "17%" }}>{t("Bộ phận")}</th>
-                <th style={{ width: "9%" }}>{t("Chức vụ")}</th>
-                <th style={{ width: "16%" }}>{t("Quản lý trực tiếp")}</th>
-                <th style={{ width: "8%", textAlign: "right" }}>{t("Cấp dưới")}</th>
-                <th style={{ width: "8%", textAlign: "right" }}>{t("TS giữ")}</th>
-                {canEdit && trangThai === "dang-lam" && <th style={{ width: "13%", textAlign: "right" }}>{t("Thao tác")}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {rows === null && (
-                <tr>
-                  <td colSpan={8} className="task-empty">
-                    {t("Đang tải…")}
-                  </td>
-                </tr>
-              )}
-              {rows !== null && rows.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="task-empty">
-                    {t("Không có nhân viên phù hợp.")}
-                    {tuKhoa && (
-                      <div style={{ textAlign: "left", maxWidth: 760, margin: "0 auto" }}>
-                        <GoiYNvCongTyKhac search={tuKhoa} />
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              )}
-              {rows?.map((r) => (
-                <tr key={r.ma_nv}>
-                  <td data-label={t("Mã NV")}>
-                    <div className="cell-stack">
-                      <span className="code-text">{r.ma_nv}</span>
-                      {r.ma_etx && r.ma_etx !== r.ma_nv && <span className="small text-secondary">ETX {r.ma_etx}</span>}
-                      {!r.ma_etx && <span className="small muted">{t("Chưa có mã ETX")}</span>}
-                    </div>
-                  </td>
-                  <td data-label={t("Họ tên")}>
-                    <div className="cell-stack">
-                      <button type="button" className="so-link strong" title={t("Mở hồ sơ: tài sản, tiêu hao, lịch sử")} onClick={() => moNhanVien(r.ma_nv)}>
-                        {r.ten_nv}
-                      </button>
-                      {nhieuCt && (
-                        <span className="muted small">
-                          {" "}
-                          · {maCongTy(user, r.cong_ty_id)}
-                          {congTyPhu(r).map((ct) => (
-                            <span key={ct} className="nb-chip nb-cyan" title={t("Kiêm nhiệm")} style={{ marginLeft: 4 }}>
-                              + {maCongTy(user, ct) || ct}
-                            </span>
-                          ))}
-                        </span>
-                      )}
-                      {r.email_dang_nhap && <span className="small text-secondary">{r.email_dang_nhap}</span>}
-                    </div>
-                  </td>
-                  <td data-label={t("Bộ phận")} className="text-secondary">
-                    {r.bo_phan ?? "-"}
-                  </td>
-                  <td data-label={t("Chức vụ")}>{r.chuc_vu ?? "-"}</td>
-                  <td data-label={t("Quản lý")}>
-                    {r.quan_ly_id ? (
-                      <span
-                        className="code-link"
-                        title={t("Xem nhóm của quản lý này")}
-                        onClick={() => {
-                          const ql = rows?.find((x) => x.ma_nv === r.quan_ly_id);
-                          setCapDuoiCua(ql ?? { ...r, ma_nv: r.quan_ly_id!, ten_nv: r.quan_ly_ten ?? r.quan_ly_id! });
-                          setLoc("tat-ca");
-                        }}
-                      >
-                        {r.quan_ly_ten ?? r.quan_ly_id}
-                      </span>
-                    ) : (
-                      <span className="muted">-</span>
-                    )}
-                  </td>
-                  <td data-label={t("Cấp dưới")} style={{ textAlign: "right" }}>
-                    {r.so_cap_duoi ? (
-                      <span
-                        className="code-link"
-                        onClick={() => {
-                          setCapDuoiCua(r);
-                          setLoc("tat-ca");
-                        }}
-                      >
-                        {fmtSo(r.so_cap_duoi)}
-                      </span>
-                    ) : (
-                      "-"
-                    )}
-                  </td>
-                  <td data-label={t("TS giữ")} style={{ textAlign: "right" }}>
-                    {r.so_ts_dang_giu ? (
-                      <span className="code-link" onClick={() => navigate("tai-san", { nguoi_dang_giu: r.ma_nv, ten: r.ten_nv })}>
-                        {fmtSo(r.so_ts_dang_giu)}
-                      </span>
-                    ) : (
-                      "-"
-                    )}
-                  </td>
-                  {canEdit && trangThai === "dang-lam" && (
-                    <td data-label={t("Thao tác")} style={{ textAlign: "right" }}>
-                      <div className="row-actions">
-                        <button className="btn btn-outline btn-sm" onClick={() => openEdit(r)}>
-                          {t("Sửa")}
-                        </button>
-                        <button className="btn btn-outline btn-sm" onClick={() => setDoiMa(r)}>
-                          {t("Đổi mã / gộp")}
-                        </button>
-                        <button
-                          className="btn btn-outline btn-sm danger-outline"
-                          onClick={() => {
-                            setNghiLoi(null);
-                            setNghi(r);
-                          }}
-                        >
-                          {t("Nghỉ việc")}
-                        </button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <PhanTrang
-          trang={trang}
-          tong={tong}
-          onDoi={setTrang}
-          donVi={t("nhân viên")}
-          ghiChu={trangThai === "dang-lam" ? t(" · Gán quản lý trực tiếp sẽ tự tạo kho quản lý cho người đó") : null}
+      {capDuoiCua && (
+        <div><span className="chip">{t("Cấp dưới của")} {capDuoiCua.ten_nv}<button type="button" aria-label={t("Bỏ lọc")} onClick={() => setCapDuoiCua(null)}>×</button></span></div>
+      )}
+      <div>
+        <BangDemo<NhanVienRow>
+          id="nhan-vien"
+          tieuDe={t("Nhân viên")}
+          cot={cot}
+          dong={rows ?? []}
+          khoa={(r) => r.ma_nv}
+          bam={(r) => moNhanVien(r.ma_nv)}
+          noq
+          locBanDau={locBang.F}
+          anMacDinh={["sdt", "email_dang_nhap"]}
+          trong={rows === null ? t("Đang tải…") : t("Không có nhân viên phù hợp.")}
+          tenFile={`Nhan_vien_${homNayVN()}`}
+          ngoai={{
+            tong, trang, coTrang: 50, onTrang: setTrang, dangTai,
+            onLoc: (F, S) => setLocBang({ F, S }),
+            giaTri: { bo_phan: dsBoPhan, chuc_vu: thongKe?.chuc_vu ?? [] },
+            xuat: async () => (await api.get<{ rows: NhanVienRow[] }>(`/nhan-vien?${qsLoc}`)).rows,
+          }}
         />
+        {rows !== null && rows.length === 0 && tuKhoa && <div style={{ marginTop: 10 }}><GoiYNvCongTyKhac search={tuKhoa} /></div>}
+        {trangThai === "dang-lam" && <div className="field-hint" style={{ marginTop: 8 }}>{t("Gán quản lý trực tiếp sẽ tự tạo kho quản lý cho người đó")}</div>}
       </div>
+
+      <ThanhViec
+        buoc={t("Nhân viên")}
+        vaiTro={canEdit ? t("Admin · HCNS") : undefined}
+        moTa={t("Đồng bộ 1 chiều từ ETX hằng ngày 0h; 1 nhân sự = 1 tài khoản (gộp hồ sơ trùng bằng Đổi mã / gộp)")}
+        chinh={canEdit ? { label: <><Plus size={14} /> {t("Thêm nhân viên")} ›</>, onClick: openAdd } : null}
+        phu={canEdit ? [{ label: <><RefreshCw size={14} className={dongBo ? "spin" : undefined} /> {dongBo ? t("Đang đồng bộ...") : t("Đồng bộ ETX")}</>, onClick: chayDongBo }] : []}
+      />
 
       {showForm && (
         <Modal title={editingMaNv ? t("Sửa nhân viên") : t("Thêm nhân viên")} onClose={() => setShowForm(false)}>

@@ -157,3 +157,28 @@ html:has(.gd) body{font-family:var(--font)}
 /* danh sach loai (hep, trai) + bang chi tiet (phai) - Canh bao */
 .luoi-ds{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:1180px){.luoi-ds{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- luong moc ngang (components/LuongNgang - moi popup chi tiet) -> moc kieu Apple (skill giao-dien-apple: Luong quy trinh) ----------
+   da qua = xanh la dac + ✓; dang xu ly = cam dac 34px + vong pulse; chua toi = trang vien #d1d1d6; bo qua = vien dut net nen xam; loi = do. Duong noi 3px. */
+.luong-ngang-khung{background:#fff;border:0;border-radius:20px;box-shadow:var(--shadow);padding:16px 18px 12px}
+.luong-moc::before{top:15px;height:3px;background:var(--rail,#e3e3e8)}
+.luong-moc.luong-xong::before,.luong-moc.luong-loi::before{background:var(--teal-500)}
+.luong-moc.luong-dang::before{background:linear-gradient(90deg,var(--teal-500) 50%,var(--rail,#e3e3e8) 50%)}
+.luong-moc.luong-bo-qua::before{background:repeating-linear-gradient(90deg,#c7c7cc 0 5px,transparent 5px 9px)}
+.luong-cham{width:28px;height:28px;margin-top:2px;border:2px solid #d1d1d6;background:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.luong-xong .luong-cham{background:var(--teal-500);border-color:var(--teal-500)}
+.luong-xong .luong-cham::after{content:"✓"}
+.luong-dang .luong-cham{width:34px;height:34px;margin-top:0;background:var(--amber-500);border-color:var(--amber-500);box-shadow:none;animation:pulse 2s infinite}
+.luong-loi .luong-cham{background:var(--coral-500);border-color:var(--coral-500);box-shadow:none}
+.luong-loi .luong-cham::after{content:"!"}
+.luong-bo-qua .luong-cham{border-style:dashed;background:#f2f2f5}
+.luong-nhan{font-size:12px;font-weight:500;color:var(--ink4);margin-top:4px}
+.luong-xong .luong-nhan{color:var(--ink6)}
+.luong-dang .luong-nhan{color:var(--amber-600);font-weight:650}
+.luong-loi .luong-nhan{color:var(--coral-600);font-weight:650}
+.luong-bo-qua .luong-nhan{text-decoration:none;color:var(--ink4)}
+.luong-gio{font-size:10.5px;color:var(--ink4);font-variant-numeric:tabular-nums}
+.luong-dang .luong-gio{color:var(--amber-600)}
+.luong-nut{border:0;background:none!important;color:var(--brand-dk)!important;font-weight:600}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,149,0,.45)}70%{box-shadow:0 0 0 10px rgba(255,149,0,0)}100%{box-shadow:0 0 0 0 rgba(255,149,0,0)}}
+@media (prefers-reduced-motion:reduce){.luong-dang .luong-cham{animation:none}}

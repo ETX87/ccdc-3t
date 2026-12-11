@@ -34,7 +34,10 @@ tự tạo từ ETX.
 - Giao diện phong cách Apple khung 3 cột (sếp duyệt 11/12/2026, bản gốc `docs/demo-apple/demo-ccdc-apple.html`): cột icon teal theo nhóm menu, cột menu con có số việc,
   thanh trên chứa tiêu đề + tab + công cụ tìm / lọc / Excel (1 dòng), nút tác động ở thanh đáy cố định, mọi mã có nút sao chép; điện thoại < 980px: thanh teal + lưới menu, bảng thành thẻ.
 
-- Mọi bảng phân trang 50 dòng (bảng lớn phân trang ở server); bảng mới dùng bảng kiểu Excel `BangLoc` (lọc + sắp xếp trên tiêu đề).
+- Mọi bảng danh sách dùng bảng dùng chung `gd/Bang` (`BangDemo`): lọc + sắp xếp trên tiêu đề cột (chữ tìm không dấu, giá trị chọn nhiều, ngày / số
+  theo khoảng), chip đang lọc + ×, "x / y dòng", ☆ bộ lọc lưu trên máy, Cột ▾, Excel mọi cột đúng dòng đang lọc, điện thoại thành thẻ.
+  Danh sách lớn (phiếu tiêu hao, nhân viên) lọc / sắp xếp / phân trang PHÍA SERVER (50 dòng / trang); còn lại tải đủ rồi lọc trên trình duyệt.
+- Nút tác động / xác nhận ở thanh việc đáy (1 nút chính + nút phụ / ⋯); tick nhiều dòng → thao tác hàng loạt (in tem, làm nhanh việc, bỏ qua cảnh báo).
 - Không dùng hộp thoại trình duyệt (`prompt/alert/confirm`), dùng Modal.
 - Đa ngôn ngữ VI / EN / ID; PWA cài được lên điện thoại; quét QR cần HTTPS, luôn có ô nhập mã tay.
 - Mọi thời gian theo giờ Việt Nam; nút Back đóng popup trước rồi mới về màn trước.

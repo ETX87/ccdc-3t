@@ -66,7 +66,11 @@
 - Tồn tối thiểu so với **tổng tồn công ty** (vật tư theo mặt hàng, TSCĐ theo dòng hàng): hết / dưới / sắp chạm (≤ 120%) / đảm bảo.
 - Cảnh báo: quá hạn 48 giờ (bàn giao / nhận / KT duyệt), tồn âm, đơn giá bất thường (so giá đa số các lần nhập), sắp hết bảo
   hành, dưới tồn tối thiểu. Loại "theo dõi" bỏ qua được (có hoàn tác); loại cần hành động thì không.
+  Bỏ qua được nhiều mục một lần (tick trong bảng chi tiết) — mỗi mục vẫn ghi khoá bỏ qua riêng, hoàn tác được.
 - Việc cần làm theo người: nhận hàng (theo kho được nhận), KT duyệt (bỏ phiếu chính mình lập), phiếu bị từ chối cần xử lý.
+- Làm nhanh hàng loạt (màn Việc cần làm, tick nhiều dòng): chỉ các việc 1 chạm (KT duyệt, nhận hàng, xác nhận cấp phát / giao nhận) — gọi đúng
+  API từng phiếu như bấm tay, server kiểm quyền từng phiếu; dừng ở phiếu lỗi đầu tiên. Từ chối luôn nhập lý do từng phiếu; việc cần nhập
+  thông tin (hoàn tất xử lý, xử lý hỏng, kiểm kê) phải mở phiếu.
 
 ## 7. Nhân sự từ ETX
 

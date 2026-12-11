@@ -3,7 +3,7 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
-## 11/12/2026 — v1.012 (đang làm): Giao diện Apple — giai đoạn 3–4 (bảng dùng chung + thanh việc đáy)
+## 11/12/2026 — v1.012: Giao diện Apple — giai đoạn 3–4 (bảng dùng chung + thanh việc đáy)
 
 **Yêu cầu:** "Chờ xong GĐ 3–4" (deploy một lần sau khi xong giai đoạn 3–4).
 
@@ -23,7 +23,16 @@
 - Màn **Báo cáo** (9 báo cáo): bảng dùng chung cho mọi bảng (bỏ ô tìm riêng — lọc trên tiêu đề cột), bộ lọc riêng từng báo cáo (kho, số ngày, năm, kỳ, tháng, đợt) lên thanh trên; bấm bộ phận → báo cáo Theo nhân viên lọc sẵn bộ phận; "NV đã nghỉ còn giữ TS" → lọc Tình trạng = Đã nghỉ; dòng tổng theo các dòng đang lọc; "Xuất Excel báo cáo" (toàn bộ) ở thanh đáy.
 - Trùng tên class cũ `.tabs` (flex-wrap) làm tab thanh trên rớt dòng → chặn trong `gd/apple-cu.css`; màn có tab và < 1700px ẩn ô chọn công ty khỏi thanh trên (vẫn trong tấm Tài khoản) để giữ 1 dòng.
 
-**Kiểm thử:** typecheck xanh; local bản sao dữ liệu: mở từ menu có số đỏ → tự lọc "Chờ KT duyệt" (3 phiếu); bỏ lọc → 13.567 phiếu phân trang; sắp xếp Giá trị giảm gửi `sap=tong_tien&chieu=desc`; lọc 2 loại gửi `loai=Chuyen kho|Nhap mua` → 3.298 phiếu.
+- Luồng mốc ngang trong popup chi tiết (`LuongNgang`) đổi sang mốc kiểu Apple (đã qua ✓ xanh lá, đang xử lý cam nhấp nháy, bỏ qua nét đứt).
+
+**Kiểm thử tổng (local, bản sao dữ liệu production):** build + typecheck xanh, bản dịch EN / ID thiếu 0; script bấm lần lượt 27 mục menu ở 1440px:
+thanh trên cao 68px ở mọi màn (1 dòng), không tràn ngang, 0 lỗi JS; ở 390px: không màn nào tràn ngang, bảng thành thẻ, thanh đáy luôn sát đáy (đo = chiều cao màn), 0 lỗi JS.
+Không bấm thử các nút ghi dữ liệu thật (duyệt / nhận / làm nhanh hàng loạt / bỏ qua cảnh báo) — chỉ kiểm hiển thị và tham số gửi server.
+
+**Còn lại (làm tiếp sau khi deploy):** bảng con trong popup / modal và ma trận tồn theo kho, báo cáo tiêu hao cấp NV vẫn là bảng cũ (đã kiểu Apple, chưa lọc trên tiêu đề cột);
+so ảnh với demo; ảnh hướng dẫn sử dụng theo giao diện mới.
+
+**Kiểm thử từng bước:** typecheck xanh; local bản sao dữ liệu: mở từ menu có số đỏ → tự lọc "Chờ KT duyệt" (3 phiếu); bỏ lọc → 13.567 phiếu phân trang; sắp xếp Giá trị giảm gửi `sap=tong_tien&chieu=desc`; lọc 2 loại gửi `loai=Chuyen kho|Nhap mua` → 3.298 phiếu.
 
 ## 11/12/2026 — v1.011: Giao diện Apple — giai đoạn 0–2 (demo, CSS, khung 3 cột)
 

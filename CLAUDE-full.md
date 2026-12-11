@@ -420,6 +420,20 @@ hiện trên bundle production đã build.
 - `PageHeader` đẩy tiêu đề (chữ thuần) lên thanh trên bằng `useThanhTren`; hàng bộ lọc + nút tác vụ cũ tạm còn trong trang (giai đoạn 4 chuyển xuống thanh đáy).
 - Kit chép từ skill: `gd/ThanhTren.tsx`, `gd/Bang.tsx`, `gd/Khoi.tsx`, `gd/BoLoc.tsx`, `components/ThanhViec.tsx`, `lib/exportXlsx.ts` (chỉ cần react + xlsx — KHÔNG thêm react-router / react-query).
 
+**Giai đoạn 3–4 (v1.012):**
+- `gd/Bang.tsx` (`BangDemo`) thêm: `ngoai` = chế độ PHÍA SERVER (bảng không tự lọc; `onLoc(F,S)` báo lên màn → màn dựng query; `giaTri` = danh sách giá trị
+  cho cột "set" (server không trả hết dòng, số đếm ẩn); `xuat()` lấy toàn bộ dòng khớp lọc cho Excel; phân trang `trang/coTrang/onTrang`) và `locBanDau`
+  (bấm KPI / link đặt bộ lọc — màn đổi `key` của bảng để áp dụng). Chuỗi đã bọc `t()`. `components/MaCopy.tsx` = mã + nút ⧉ (luật 08/12/2026).
+- Lọc phía server: `GET /phieu-chuyen-kho` (loai / trang_thai / kho_id / tu_kho_id / tu_kho_ten / nguoi_lap nối "|", q, tu_ngay / den_ngay, sap / chieu theo
+  `COT_SAP`), `GET /nhan-vien` (bo_phan / chuc_vu nối "|", sap / chieu theo `COT_SAP_NV`; `/thong-ke` trả thêm `chuc_vu`). Màn còn lại tải đủ (≤ vài nghìn dòng).
+- Khuôn mỗi màn: KPI gọn giữ; `PageHeader` chỉ còn tiêu đề (hoặc `useThanhTren` trực tiếp khi có tab / ô chế độ — KHÔNG dùng cả hai cùng màn: 2 effect ghi đè nhau);
+  tab cũ (`FilterTabs`) → tab thanh trên; ô chọn kho / kỳ / năm / đợt (chế độ xem, chọn 1) → `sau` của thanh trên trong `.tren-chon` (`.tren-ky` khi 2 ô);
+  nút tác vụ trong trang → `ThanhViec` (tick dòng → đổi thành thao tác hàng loạt). Bảng phụ đặt `lenTren={false}`; 2 bảng cạnh nhau dùng `.luoi-bang`, danh sách + chi tiết `.luoi-ds`.
+- `ViecTable` (Tổng quan + Việc cần làm) dùng `BangDemo`, xuất `NHANH` để màn Việc cần làm "Làm nhanh n việc" (chỉ việc 1 chạm). Cảnh báo: tick → "Bỏ qua n mục".
+- `LuongNgang` (popup chi tiết) đổi vẻ ngoài sang mốc Apple trong `apple-cu.css` (không đổi component / dữ liệu).
+- CÒN bảng cũ (vẫn kiểu Apple qua lớp phủ, chưa lọc trên tiêu đề): bảng con trong popup / modal (`ChiTiet`, `ChiTietVatTu`, `ChiTietNhanVien`, `TheKho`,
+  `NhapXuatTon`, `TonToiThieu`, `QuanLyNhomModal`, `NhapExcelPhieuCk`, `SuaPhieuCk`, `DoiMaNhanVienModal`), ma trận `TonTheoKho`, `TongTheoCongTy`, báo cáo `BaoCaoTieuHaoNv`.
+
 **Kiểm thử v1.011:** build xanh; local dữ liệu bản sao production: Tổng quan / Danh mục tài sản / popup Nhập tài sản đúng kiểu, không lỗi console;
 390px không tràn ngang (đo `scrollWidth`).
 

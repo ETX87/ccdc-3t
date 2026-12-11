@@ -148,3 +148,5 @@ html:has(.gd) body{font-family:var(--font)}
 .gd .top .tren-chon{max-width:200px;min-width:0;flex:0 1 auto;overflow:hidden}
 .gd .top .tren-chon :is(select,.chon-loc){max-width:170px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 @media (max-width:1500px){.gd .top .tren-chon{max-width:150px}.gd .top .tren-chon :is(select,.chon-loc){max-width:120px}}
+/* luoi 2 bang canh nhau (Nhom cua toi): luat kit - minmax, KHONG "1fr 1fr" cho bang rong */
+.luoi-bang{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;align-items:start}

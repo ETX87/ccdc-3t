@@ -1937,4 +1937,8 @@ export const ID: Record<string, string> = {
   "Tồn tính tại thời điểm xem; bấm vật tư để xem thẻ kho, lịch sử": "Stok dihitung saat dilihat; klik barang untuk kartu stok dan riwayat",
   "{x} vật tư tồn âm — kiểm kê rồi lập phiếu điều chỉnh (Kế toán duyệt)": "{x} barang stok negatif — hitung lalu buat slip penyesuaian (Akuntan menyetujui)",
   "Đảm bảo": "Cukup",
+  "Chọn thành viên để xem tài sản; điều chuyển trong nhóm, cấp tiêu hao từ kho quản lý": "Pilih anggota untuk melihat asetnya; pindahkan dalam tim, keluarkan barang habis pakai dari gudang manajer",
+  "Hỏng thì bấm vào tài sản để báo hỏng; quét tem QR để tra tài sản": "Jika rusak, klik aset untuk melapor; pindai label QR untuk mencari aset",
+  "Mở phiếu chờ nhận": "Buka slip menunggu penerimaan",
+  "{x} phiếu chờ bạn xác nhận — mở phiếu, kiểm đủ rồi bấm Đã nhận": "{x} slip menunggu konfirmasi — buka, periksa lalu klik Diterima",
 };

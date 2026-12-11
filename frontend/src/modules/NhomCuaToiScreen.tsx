@@ -12,7 +12,9 @@ import { fmtGiaTri, fmtSo } from "../lib/format";
 import { useNav } from "../lib/navigation";
 import { baoThayDoi, useKhiThayDoi } from "../lib/suKien";
 import { TRANG_THAI_TS, thongBaoLoi } from "../lib/nhan";
-import { PhanTrang, useTrangKhach } from "../components/PhanTrang";
+import { BangDemo, type CotBang } from "../gd/Bang";
+import { ThanhViec } from "../components/ThanhViec";
+import { MaCopy } from "../components/MaCopy";
 import { ChonLoc } from "../components/ChonLoc";
 
 interface CapDuoiRow {
@@ -53,7 +55,6 @@ export function NhomCuaToiScreen() {
   const [ton, setTon] = useState<TonRow[]>([]);
   const [chon, setChon] = useState<string | null>(user?.ma_nv ?? null);
   const [ts, setTs] = useState<CcdcRow[] | null>(null);
-  const [tim, setTim] = useState("");
   const [chuyen, setChuyen] = useState<CcdcRow | null>(null);
   const [den, setDen] = useState("");
   const [ghiChu, setGhiChu] = useState("");
@@ -117,10 +118,6 @@ export function NhomCuaToiScreen() {
     [user, ds, soTsToi],
   );
 
-  const tuKhoa = tim.trim().toLowerCase();
-  const dsHien = nhom.filter((n) => !tuKhoa || `${n.ma_nv} ${n.ten_nv} ${n.bo_phan ?? ""}`.toLowerCase().includes(tuKhoa));
-  const tNhom = useTrangKhach(dsHien, [tuKhoa]);
-  const tTsNv = useTrangKhach(ts, [chon]);
 
   if (!user) return null;
 
@@ -128,6 +125,39 @@ export function NhomCuaToiScreen() {
   const chuaTk = (ds ?? []).filter((d) => !d.email_dang_nhap);
   const conTon = ton.filter((r) => r.ton > 0);
   const nguoiChon = nhom.find((n) => n.ma_nv === chon);
+
+  const cotNv: CotBang<ThanhVien>[] = [
+    {
+      k: "ten_nv", l: t("Nhân viên"), t: "text", v: (n) => `${n.ten_nv} ${n.ma_nv}`, x: (n) => n.ten_nv, m: "title",
+      r: (n) => (
+        <div className="cell-stack">
+          <span className="strong">{n.ten_nv}{n.la_toi && t(" (tôi)")}</span>
+          <span className="small text-secondary">{n.ma_nv}{n.bo_phan && ` · ${n.bo_phan}`}{!n.email_dang_nhap && t(" · chưa có tài khoản")}</span>
+        </div>
+      ),
+    },
+    { k: "bo_phan", l: t("Bộ phận"), t: "set", v: (n) => n.bo_phan ?? "", xls: true },
+    { k: "ma_nv", l: t("Mã NV"), t: "text", xls: true },
+    { k: "so_ts_dang_giu", l: t("TS giữ"), t: "num", al: "r", m: "amt" },
+  ];
+  const ttTs = (c: CcdcRow) => TRANG_THAI_TS[c.trang_thai_hien_tai]?.label ?? c.trang_thai_hien_tai;
+  const cotTs: CotBang<CcdcRow>[] = [
+    { k: "id", l: t("Mã tài sản"), t: "text", r: (c) => <MaCopy ma={c.id} onMo={() => moTaiSan(c.id)} />, m: "title" },
+    { k: "ten_ccdc", l: t("Tên tài sản"), t: "text", m: "sub" },
+    { k: "ten_nhom", l: t("Nhóm"), t: "set", v: (c) => c.ten_nhom ?? "", xls: true },
+    { k: "nguyen_gia", l: t("Nguyên giá"), t: "num", al: "r", v: (c) => c.nguyen_gia ?? 0, r: (c) => (c.nguyen_gia ? fmtGiaTri(c.nguyen_gia) : "-"), m: "amt" },
+    { k: "trang_thai", l: t("Trạng thái"), t: "set", v: ttTs, r: (c) => <StatusBadge label={ttTs(c)} tone={TRANG_THAI_TS[c.trang_thai_hien_tai]?.tone} />, m: "badge" },
+    {
+      k: "tac", l: "",
+      r: (c) => c.trang_thai_hien_tai === "Dang cap phat" && (
+        <div className="row-actions">
+          <button className="btn btn-outline btn-sm" disabled={nhom.length < 2} title={nhom.length < 2 ? t("Nhóm chưa có người khác để nhận") : undefined}
+            onClick={() => { setChuyen(c); setDen(""); setGhiChu(""); setLoiChuyen(null); }}>{t("Điều chuyển")}</button>
+          <button className="btn btn-outline btn-sm danger-outline" onClick={() => moTaiSan(c.id)}>{t("Báo hỏng")}</button>
+        </div>
+      ),
+    },
+  ];
 
   async function xacNhanChuyen() {
     if (!chuyen || !den || !chon) return;
@@ -154,25 +184,7 @@ export function NhomCuaToiScreen() {
 
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Nhóm của tôi")}
-        filters={khoQl ? <span className="muted small">{t("Thủ kho:")} {khoQl.ten_kho}</span> : undefined}
-        actions={
-          khoQl && (
-            <>
-              <button className="btn btn-outline" onClick={() => navigate("cap-phat", { tab: "ton-kho", kho_id: String(khoQl.id) })}>
-                <Archive size={14} /> {t("Tồn kho nhóm")}
-              </button>
-              <button className="btn btn-primary" onClick={() => navigate("cap-phat", { tab: "phieu" })}>
-                <ArrowRightLeft size={14} /> {t("Cấp phát tiêu hao")}
-              </button>
-            </>
-          )
-        }
-        capNhatLuc={capNhatLuc}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
+      <PageHeader title={t("Nhóm của tôi")} filters={khoQl ? <span className="muted small">{t("Thủ kho:")} {khoQl.ten_kho}</span> : undefined} />
       {!user.ma_nv && <div className="alert alert-error">{t("Tài khoản chưa liên kết hồ sơ nhân viên - nhờ HCNS liên kết ở màn Nhân viên.")}</div>}
       {msg && <div className="alert alert-success">{msg}</div>}
       {loi && <div className="alert alert-error">{loi}</div>}
@@ -213,152 +225,45 @@ export function NhomCuaToiScreen() {
         />
       </div>
 
-      <div className="split-grid">
-        <div className="content-card">
-          <div className="card-header">
-            <div className="card-title-wrap">
-              <Users size={17} className="card-title-icon text-teal" />
-              <h2 className="card-title">{t("Thành viên nhóm")}</h2>
-            </div>
-            <div className="topbar-search filter-search">
-              <Search size={15} className="search-icon" />
-              <input className="search-input" placeholder={t("Tìm tên, mã NV...")} value={tim} onChange={(e) => setTim(e.target.value)} />
-            </div>
-          </div>
-          <div className="task-table-wrapper table-scroll-y">
-            <table className="task-table">
-              <thead>
-                <tr>
-                  <th>{t("Nhân viên")}</th>
-                  <th style={{ width: 70, textAlign: "right" }}>{t("TS giữ")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ds === null && (
-                  <tr>
-                    <td colSpan={2} className="task-empty">
-                      {t("Đang tải…")}
-                    </td>
-                  </tr>
-                )}
-                {ds !== null && dsHien.length === 0 && (
-                  <tr>
-                    <td colSpan={2} className="task-empty">
-                      {nhom.length ? t("Không tìm thấy thành viên.") : t("Bạn chưa có cấp dưới trực tiếp nào.")}
-                    </td>
-                  </tr>
-                )}
-                {tNhom.dongTrang.map((n) => (
-                  <tr key={n.ma_nv} className={`row-clickable${chon === n.ma_nv ? " row-selected" : ""}`} onClick={() => setChon(n.ma_nv)}>
-                    <td data-label={t("Nhân viên")}>
-                      <div className="cell-stack">
-                        <span className="strong">
-                          {n.ten_nv}
-                          {n.la_toi && t(" (tôi)")}
-                        </span>
-                        <span className="small text-secondary">
-                          {n.ma_nv}
-                          {n.bo_phan && ` · ${n.bo_phan}`}
-                          {!n.email_dang_nhap && t(" · chưa có tài khoản")}
-                        </span>
-                      </div>
-                    </td>
-                    <td data-label={t("TS giữ")} style={{ textAlign: "right" }} className="strong">
-                      {fmtSo(n.so_ts_dang_giu)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <PhanTrang trang={tNhom.trang} tong={tNhom.tong} onDoi={tNhom.setTrang} donVi={t("nhân viên")} />
+      <div className="luoi-bang">
+        <div style={{ minWidth: 0 }}>
+          <BangDemo<ThanhVien>
+            id="nhom-thanh-vien"
+            tieuDe={t("Thành viên nhóm")}
+            cot={cotNv}
+            dong={nhom}
+            khoa={(n) => n.ma_nv}
+            chon={chon ? new Set([chon]) : undefined}
+            bam={(n) => setChon(n.ma_nv)}
+            anMacDinh={["bo_phan", "ma_nv"]}
+            trong={ds === null ? t("Đang tải…") : t("Bạn chưa có cấp dưới trực tiếp nào.")}
+            tenFile="Thanh_vien_nhom"
+          />
         </div>
-
-        <div className="content-card">
-          <div className="card-header">
-            <div className="card-title-wrap">
-              <Package size={17} className="card-title-icon text-teal" />
-              <h2 className="card-title">{nguoiChon ? t("Tài sản của {x}", { x: nguoiChon.la_toi ? t("tôi") : nguoiChon.ten_nv }) : t("Tài sản đang giữ")}</h2>
-            </div>
-          </div>
-          <div className="task-table-wrapper table-scroll-y">
-            <table className="task-table">
-              <thead>
-                <tr>
-                  <th style={{ width: "26%" }}>{t("Mã tài sản")}</th>
-                  <th>{t("Tên tài sản")}</th>
-                  <th style={{ width: "18%", textAlign: "center" }}>{t("Trạng thái")}</th>
-                  <th style={{ width: "24%", textAlign: "right" }}>{t("Thao tác")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {!chon && (
-                  <tr>
-                    <td colSpan={4} className="task-empty">
-                      {t("Chọn 1 thành viên để xem tài sản đang giữ.")}
-                    </td>
-                  </tr>
-                )}
-                {chon && ts === null && (
-                  <tr>
-                    <td colSpan={4} className="task-empty">
-                      {t("Đang tải…")}
-                    </td>
-                  </tr>
-                )}
-                {chon && ts?.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="task-empty">
-                      {t("Không giữ tài sản cố định nào.")}
-                    </td>
-                  </tr>
-                )}
-                {tTsNv.dongTrang.map((c) => (
-                  <tr key={c.id}>
-                    <td data-label={t("Mã tài sản")}>
-                      <span className="code-link" onClick={() => moTaiSan(c.id)}>
-                        {c.id}
-                      </span>
-                    </td>
-                    <td data-label={t("Tên tài sản")}>
-                      <div className="cell-stack">
-                        <span>{c.ten_ccdc}</span>
-                        {c.nguyen_gia ? <span className="small text-secondary">{fmtGiaTri(c.nguyen_gia)}</span> : null}
-                      </div>
-                    </td>
-                    <td data-label={t("Trạng thái")} style={{ textAlign: "center" }}>
-                      <StatusBadge label={TRANG_THAI_TS[c.trang_thai_hien_tai]?.label ?? c.trang_thai_hien_tai} tone={TRANG_THAI_TS[c.trang_thai_hien_tai]?.tone} />
-                    </td>
-                    <td data-label={t("Thao tác")} style={{ textAlign: "right" }}>
-                      {c.trang_thai_hien_tai === "Dang cap phat" && (
-                        <div className="row-actions">
-                          <button
-                            className="btn btn-outline btn-sm"
-                            disabled={nhom.length < 2}
-                            title={nhom.length < 2 ? t("Nhóm chưa có người khác để nhận") : undefined}
-                            onClick={() => {
-                              setChuyen(c);
-                              setDen("");
-                              setGhiChu("");
-                              setLoiChuyen(null);
-                            }}
-                          >
-                            {t("Điều chuyển")}
-                          </button>
-                          <button className="btn btn-outline btn-sm danger-outline" onClick={() => moTaiSan(c.id)}>
-                            {t("Báo hỏng")}
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <PhanTrang trang={tTsNv.trang} tong={tTsNv.tong} onDoi={tTsNv.setTrang} donVi={t("tài sản")} />
+        <div style={{ minWidth: 0 }}>
+          <BangDemo<CcdcRow>
+            key={chon ?? ""}
+            id="nhom-tai-san"
+            lenTren={false}
+            tieuDe={nguoiChon ? t("Tài sản của {x}", { x: nguoiChon.la_toi ? t("tôi") : nguoiChon.ten_nv }) : t("Tài sản đang giữ")}
+            cot={cotTs}
+            dong={ts ?? []}
+            khoa={(c) => c.id}
+            bam={(c) => moTaiSan(c.id)}
+            noq
+            trong={!chon ? t("Chọn 1 thành viên để xem tài sản đang giữ.") : ts === null ? t("Đang tải…") : t("Không giữ tài sản cố định nào.")}
+            tenFile="Tai_san_thanh_vien"
+          />
         </div>
       </div>
+
+      <ThanhViec
+        buoc={t("Nhóm của tôi")}
+        vaiTro={t("Quản lý")}
+        moTa={t("Chọn thành viên để xem tài sản; điều chuyển trong nhóm, cấp tiêu hao từ kho quản lý")}
+        chinh={khoQl ? { label: <><ArrowRightLeft size={14} /> {t("Cấp phát tiêu hao")} ›</>, onClick: () => navigate("cap-phat", { tab: "phieu" }) } : null}
+        phu={khoQl ? [{ label: <><Archive size={14} /> {t("Tồn kho nhóm")}</>, onClick: () => navigate("cap-phat", { tab: "ton-kho", kho_id: String(khoQl.id) }) }] : []}
+      />
 
       {chuyen && nguoiChon && (
         <Modal title={t("Điều chuyển tài sản trong nhóm")} onClose={() => setChuyen(null)}>

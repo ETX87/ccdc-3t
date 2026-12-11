@@ -1937,4 +1937,8 @@ export const EN: Record<string, string> = {
   "Tồn tính tại thời điểm xem; bấm vật tư để xem thẻ kho, lịch sử": "Stock is computed at view time; click an item for its stock card and history",
   "{x} vật tư tồn âm — kiểm kê rồi lập phiếu điều chỉnh (Kế toán duyệt)": "{x} items with negative stock — count, then create an adjustment slip (Accountant approves)",
   "Đảm bảo": "Sufficient",
+  "Chọn thành viên để xem tài sản; điều chuyển trong nhóm, cấp tiêu hao từ kho quản lý": "Pick a member to see their assets; reassign within the team, issue consumables from the manager warehouse",
+  "Hỏng thì bấm vào tài sản để báo hỏng; quét tem QR để tra tài sản": "If damaged, click the asset to report it; scan a QR label to look an asset up",
+  "Mở phiếu chờ nhận": "Open slip awaiting receipt",
+  "{x} phiếu chờ bạn xác nhận — mở phiếu, kiểm đủ rồi bấm Đã nhận": "{x} slips await your confirmation — open, check, then click Received",
 };

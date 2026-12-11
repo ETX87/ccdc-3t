@@ -1974,4 +1974,6 @@ export const EN: Record<string, string> = {
   "Tự gửi 20h tối thứ 5 (kỳ 7 ngày gần nhất); gửi thử cho riêng bạn trước khi gửi ngay": "Auto-sent Thursdays 8 pm (last 7 days); send a test to yourself before sending now",
   "Xem tài khoản chờ duyệt": "View accounts awaiting approval",
   "{x} tài khoản chờ duyệt — mỗi thay đổi quyền đều hỏi xác nhận": "{x} accounts await approval — every permission change asks for confirmation",
+  "Lọc / sắp xếp trên tiêu đề cột; Excel trên thanh trên xuất mọi cột đúng các dòng đang lọc": "Filter / sort on column headers; Excel in the top bar exports all columns for the filtered rows",
+  "Xuất Excel báo cáo": "Export report to Excel",
 };

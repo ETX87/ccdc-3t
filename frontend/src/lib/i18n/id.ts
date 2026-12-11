@@ -1974,4 +1974,6 @@ export const ID: Record<string, string> = {
   "Tự gửi 20h tối thứ 5 (kỳ 7 ngày gần nhất); gửi thử cho riêng bạn trước khi gửi ngay": "Terkirim otomatis Kamis 20.00 (7 hari terakhir); kirim uji ke diri sendiri sebelum kirim sekarang",
   "Xem tài khoản chờ duyệt": "Lihat akun menunggu persetujuan",
   "{x} tài khoản chờ duyệt — mỗi thay đổi quyền đều hỏi xác nhận": "{x} akun menunggu persetujuan — setiap perubahan izin meminta konfirmasi",
+  "Lọc / sắp xếp trên tiêu đề cột; Excel trên thanh trên xuất mọi cột đúng các dòng đang lọc": "Filter / urutkan di judul kolom; Excel di bilah atas mengekspor semua kolom untuk baris tersaring",
+  "Xuất Excel báo cáo": "Ekspor laporan ke Excel",
 };

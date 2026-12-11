@@ -13,7 +13,10 @@ import { fmtGiaTri, fmtGiaTriDong, fmtNgay, fmtNgayGio, fmtSo, homNayVN } from "
 import { useNav } from "../lib/navigation";
 import { useKhiThayDoi } from "../lib/suKien";
 import { thongBaoLoi, TINH_TRANG_KIEM_KE, TRANG_THAI_TS } from "../lib/nhan";
-import { PhanTrang, useTrangKhach } from "../components/PhanTrang";
+import { BangDemo, type CotBang, type Loc } from "../gd/Bang";
+import { useThanhTren } from "../gd/ThanhTren";
+import { ThanhViec } from "../components/ThanhViec";
+import { MaCopy } from "../components/MaCopy";
 import { useAuth } from "../auth/AuthContext";
 import { laQuanTri } from "../lib/menu";
 import { setCongTy } from "../lib/congTy";
@@ -192,14 +195,14 @@ export function BaoCaoScreen() {
   const subTabs = SUB_TABS.filter((x) => x.key !== "theo-cong-ty" || (!!user && laQuanTri(user) && user.cong_ty.length > 1));
   const [tab, setTab] = useState<SubTab>(subTabs.some((x) => x.key === params.tab) ? (params.tab as SubTab) : "tong-quan");
   const [khoId, setKhoId] = useState(params.kho_id ?? "");
-  const [tim, setTim] = useState(params.q ?? "");
+  // v1.012: bo loc cot (bang dung chung) thay o tim rieng; locNv = bo loc dat san cho bang Theo nhan vien (bam bo phan / NV da nghi).
+  const [locNv, setLocNv] = useState<{ key: number; F: Loc }>({ key: 0, F: params.q ? { ten_nv: params.q } : {} });
   const [soNgay, setSoNgay] = useState("30");
   const [nam, setNam] = useState("");
   const [dotId, setDotId] = useState("");
   const [thangTd, setThangTd] = useState(homNayVN().slice(0, 7)); // tieu-dung: thang xem
   const [kyTh, setKyTh] = useState(params.ky ?? "3"); // tieu-hao-nv: ky xem (khoangKy)
   const [cheDoTh, setCheDoTh] = useState<CheDoTh>("bo-phan");
-  const [chiNghi, setChiNghi] = useState(false); // theo-nhan-vien: chi NV da nghi con giu TS
   const [dots, setDots] = useState<DotOpt[]>([]);
   const [data, setData] = useState<DuLieu | null>(null);
   const [dangTai, setDangTai] = useState(false);
@@ -260,8 +263,6 @@ export function BaoCaoScreen() {
 
   function doiTab(k: SubTab) {
     setTab(k);
-    setTim("");
-    setChiNghi(false);
     setData(null);
   }
 
@@ -287,7 +288,7 @@ export function BaoCaoScreen() {
       await xuatExcelTieuHaoNv(d.res, cheDoTh, khoangKy(kyTh).soThang);
     } else if (d.tab === "tieu-dung") {
       await exportRowsToExcel(
-        dsTd.map((r) => ({ kho: r.ten_kho, ma: r.vt_id, ten: r.ten_vt, nhom: r.ten_nhom ?? "", dvt: r.don_vi_tinh ?? "", so_luong: r.so_luong, gia_tri: r.gia_tri, so_phieu: r.so_phieu })),
+        d.rows.map((r) => ({ kho: r.ten_kho, ma: r.vt_id, ten: r.ten_vt, nhom: r.ten_nhom ?? "", dvt: r.don_vi_tinh ?? "", so_luong: r.so_luong, gia_tri: r.gia_tri, so_phieu: r.so_phieu })),
         `Bao_cao_tieu_dung_VP_${thangTd}.xlsx`,
         "Tieu dung VP",
         { kho: t("Kho tiêu hao"), ma: t("Mã vật tư"), ten: t("Tên vật tư"), nhom: t("Nhóm"), dvt: t("ĐVT"), so_luong: t("Số lượng"), gia_tri: t("Giá trị (đ)"), so_phieu: t("Số phiếu") },
@@ -327,28 +328,28 @@ export function BaoCaoScreen() {
       );
     } else if (d.tab === "theo-nhan-vien") {
       await exportRowsToExcel(
-        dsNv.map((r) => ({ ma_nv: r.ma_nv, ten_nv: r.ten_nv, bo_phan: r.bo_phan ?? "", so_luong: r.so_luong_ccdc, gia_tri: r.gia_tri, so_hong: r.so_hong })),
+        d.rows.map((r) => ({ ma_nv: r.ma_nv, ten_nv: r.ten_nv, bo_phan: r.bo_phan ?? "", so_luong: r.so_luong_ccdc, gia_tri: r.gia_tri, so_hong: r.so_hong })),
         `Bao_cao_theo_nhan_vien_${ngay}.xlsx`,
         "Theo nhan vien",
         { ma_nv: t("Mã NV"), ten_nv: t("Họ tên"), bo_phan: t("Bộ phận"), so_luong: t("Số TS đang giữ"), gia_tri: t("Nguyên giá (đ)"), so_hong: t("Số TS hỏng") },
       );
     } else if (d.tab === "theo-bo-phan") {
       await exportRowsToExcel(
-        dsBp.map((r) => ({ bo_phan: r.bo_phan, so_nv: r.so_nhan_vien, so_luong: r.so_luong_ccdc, gia_tri: r.gia_tri })),
+        d.rows.map((r) => ({ bo_phan: r.bo_phan, so_nv: r.so_nhan_vien, so_luong: r.so_luong_ccdc, gia_tri: r.gia_tri })),
         `Bao_cao_theo_bo_phan_${ngay}.xlsx`,
         "Theo bo phan",
         { bo_phan: t("Bộ phận"), so_nv: t("Số NV giữ TS"), so_luong: t("Số TS"), gia_tri: t("Nguyên giá (đ)") },
       );
     } else if (d.tab === "sap-het-bao-hanh") {
       await exportRowsToExcel(
-        dsBh.map((r) => ({ ma: r.id, ten: r.ten_ccdc, han: r.han_bao_hanh, con_lai: r.con_lai, ncc: r.nha_cung_cap ?? "", vi_tri: r.nguoi_dang_giu_ten ?? r.ten_kho ?? "" })),
+        d.res.rows.map((r) => ({ ma: r.id, ten: r.ten_ccdc, han: r.han_bao_hanh, con_lai: r.con_lai, ncc: r.nha_cung_cap ?? "", vi_tri: r.nguoi_dang_giu_ten ?? r.ten_kho ?? "" })),
         `Bao_cao_sap_het_bao_hanh_${ngay}.xlsx`,
         "Sap het BH",
         { ma: t("Mã TS"), ten: t("Tên tài sản"), han: t("Hạn bảo hành"), con_lai: t("Còn (ngày)"), ncc: t("Nhà cung cấp"), vi_tri: t("Người giữ / kho") },
       );
     } else if (d.tab === "kiem-ke-chenh-lech") {
       await exportRowsToExcel(
-        dsCl.map((r) => ({
+        d.rows.map((r) => ({
           dot: r.ma_dot ?? r.ten_dot,
           ma: r.ccdc_id,
           ten: r.ten_ccdc,
@@ -365,7 +366,7 @@ export function BaoCaoScreen() {
       );
     } else {
       await exportRowsToExcel(
-        dsTl.map((r) => ({
+        d.rows.map((r) => ({
           ma: r.ma_phieu ?? r.id,
           loai: r.loai === "Tieu huy" ? t("Tiêu hủy") : t("Thanh lý"),
           ngay: r.ngay_de_xuat,
@@ -383,18 +384,7 @@ export function BaoCaoScreen() {
   }
 
   // ---------------------------------------------------------------- Danh sach da loc (tim kiem)
-  const dsNv = useMemo(() => (d?.tab === "theo-nhan-vien" ? d.rows.filter((r) => (!chiNghi || !r.dang_lam_viec) && coChua(tim, r.ma_nv, r.ten_nv, r.bo_phan)) : []), [d, tim, chiNghi]);
-  const dsTd = useMemo(() => (d?.tab === "tieu-dung" ? d.rows.filter((r) => coChua(tim, r.ten_kho, r.vt_id, r.ten_vt, r.ten_nhom)) : []), [d, tim]);
-  const tTd = useTrangKhach(dsTd, [tim]);
-  const dsBp = useMemo(() => (d?.tab === "theo-bo-phan" ? d.rows.filter((r) => coChua(tim, r.bo_phan)) : []), [d, tim]);
-  const dsBh = useMemo(() => (d?.tab === "sap-het-bao-hanh" ? d.res.rows.filter((r) => coChua(tim, r.id, r.ten_ccdc, r.nha_cung_cap)) : []), [d, tim]);
-  const dsCl = useMemo(() => (d?.tab === "kiem-ke-chenh-lech" ? d.rows.filter((r) => coChua(tim, r.ccdc_id, r.ten_ccdc)) : []), [d, tim]);
-  const dsTl = useMemo(() => (d?.tab === "da-thanh-ly" ? d.rows.filter((r) => coChua(tim, r.ma_phieu, r.tom_tat, r.ly_do)) : []), [d, tim]);
-  const tNv = useTrangKhach(dsNv, [tim, chiNghi]);
-  const tBp = useTrangKhach(dsBp, [tim]);
-  const tBh = useTrangKhach(dsBh, [tim]);
-  const tCl = useTrangKhach(dsCl, [tim]);
-  const tTl = useTrangKhach(dsTl, [tim]);
+
 
   // ---------------------------------------------------------------- Bo loc rieng tung bao cao
   const locRieng =
@@ -462,25 +452,22 @@ export function BaoCaoScreen() {
       </label>
     ) : null;
 
+  useThanhTren(
+    {
+      tieuDe: subTabs.find((x) => x.key === tab)?.label ?? t("Báo cáo"),
+      sau: (
+        <span className="tren-chon tren-ky">
+          {tab !== "theo-cong-ty" && tab !== "tieu-dung" && <KhoFilter value={khoId} onChange={setKhoId} />}
+          {locRieng}
+        </span>
+      ),
+    },
+    [tab, khoId, soNgay, nam, dotId, thangTd, kyTh, dots.length],
+  );
+  const nvLink = (ma: string, ten: string) => navigate("tai-san", { nguoi_dang_giu: ma, ten });
+
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={subTabs.find((x) => x.key === tab)?.label ?? t("Báo cáo")}
-        filters={
-          <>
-            {tab !== "theo-cong-ty" && tab !== "tieu-dung" && <KhoFilter value={khoId} onChange={setKhoId} />}
-            {locRieng}
-          </>
-        }
-        actions={
-          <button className="btn btn-outline" onClick={xuatExcel} disabled={!d}>
-            <Download size={14} /> {t("Xuất Excel")}
-          </button>
-        }
-        capNhatLuc={capNhatLuc}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
       {loi && <div className="alert alert-error">{loi}</div>}
 
 
@@ -550,84 +537,41 @@ export function BaoCaoScreen() {
                 />
               </div>
 
-              <div className="split-grid">
-                <div className="content-card">
-                  <div className="card-header">
-                    <div className="card-title-wrap">
-                      <BarChart2 size={17} className="card-title-icon text-teal" />
-                      <h2 className="card-title">{t("Tài sản theo trạng thái")}</h2>
-                    </div>
-                  </div>
-                  <div className="task-table-wrapper">
-                    <table className="task-table">
-                      <thead>
-                        <tr>
-                          <th>{t("Trạng thái")}</th>
-                          <th style={{ textAlign: "right" }}>{t("Số lượng")}</th>
-                          <th style={{ width: "30%" }}>{t("Tỷ lệ")}</th>
-                          <th style={{ textAlign: "right" }}>{t("Nguyên giá")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {d.tq.theo_trang_thai.length === 0 && <Rong cot={4}>{t("Không có tài sản trong phạm vi.")}</Rong>}
-                        {d.tq.theo_trang_thai.map((r) => (
-                          <tr key={r.trang_thai} className="row-clickable" onClick={() => navigate("tai-san", { trang_thai: r.trang_thai, ...(khoId ? { kho_id: khoId } : {}) })}>
-                            <td data-label={t("Trạng thái")}>
-                              <StatusBadge label={TRANG_THAI_TS[r.trang_thai]?.label ?? r.trang_thai} tone={TRANG_THAI_TS[r.trang_thai]?.tone ?? "neutral"} />
-                            </td>
-                            <td data-label={t("Số lượng")} style={{ textAlign: "right" }} className="strong">
-                              {fmtSo(r.so_luong)}
-                            </td>
-                            <td data-label={t("Tỷ lệ")}>
-                              <TyLe phan={r.so_luong} tong={tongSl} />
-                            </td>
-                            <td data-label={t("Nguyên giá")} style={{ textAlign: "right" }}>
-                              {fmtGiaTri(r.gia_tri)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+              <div className="luoi-bang">
+                <div style={{ minWidth: 0 }}>
+                  <BangDemo<TongQuan["theo_trang_thai"][number]>
+                    id="bc-tq-trang-thai"
+                    tieuDe={t("Tài sản theo trạng thái")}
+                    cot={[
+                      { k: "trang_thai", l: t("Trạng thái"), t: "set", v: (r) => TRANG_THAI_TS[r.trang_thai]?.label ?? r.trang_thai, r: (r) => <StatusBadge label={TRANG_THAI_TS[r.trang_thai]?.label ?? r.trang_thai} tone={TRANG_THAI_TS[r.trang_thai]?.tone ?? "neutral"} />, m: "title" },
+                      { k: "so_luong", l: t("Số lượng"), t: "num", al: "r", m: "amt" },
+                      { k: "ty_le", l: t("Tỷ lệ"), v: (r) => (tongSl ? Math.round((r.so_luong / tongSl) * 1000) / 10 : 0), r: (r) => <TyLe phan={r.so_luong} tong={tongSl} /> },
+                      { k: "gia_tri", l: t("Nguyên giá"), t: "num", al: "r", r: (r) => fmtGiaTri(r.gia_tri), m: "meta" },
+                    ]}
+                    dong={d.tq.theo_trang_thai}
+                    khoa={(r) => r.trang_thai}
+                    bam={(r) => navigate("tai-san", { trang_thai: r.trang_thai, ...(khoId ? { kho_id: khoId } : {}) })}
+                    trong={t("Không có tài sản trong phạm vi.")}
+                    tenFile="Bao_cao_TS_theo_trang_thai"
+                  />
                 </div>
-                <div className="content-card">
-                  <div className="card-header">
-                    <div className="card-title-wrap">
-                      <Building2 size={17} className="card-title-icon text-teal" />
-                      <h2 className="card-title">{t("Tài sản đang nằm tại kho")}</h2>
-                    </div>
-                  </div>
-                  <div className="task-table-wrapper">
-                    <table className="task-table">
-                      <thead>
-                        <tr>
-                          <th>{t("Kho")}</th>
-                          <th style={{ textAlign: "right" }}>{t("Số TS")}</th>
-                          <th style={{ textAlign: "right" }}>{t("Hỏng")}</th>
-                          <th style={{ textAlign: "right" }}>{t("Nguyên giá")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {d.kho.length === 0 && <Rong cot={4}>{t("Không có tài sản nằm tại kho trong phạm vi.")}</Rong>}
-                        {d.kho.map((r) => (
-                          <tr key={r.id} className="row-clickable" onClick={() => navigate("tai-san", { kho_id: String(r.id) })}>
-                            <td data-label={t("Kho")} className="strong">
-                              {r.ten_kho}
-                            </td>
-                            <td data-label={t("Số TS")} style={{ textAlign: "right" }}>
-                              {fmtSo(r.so_luong)}
-                            </td>
-                            <td data-label={t("Hỏng")} style={{ textAlign: "right" }} className={r.so_hong ? "text-danger" : undefined}>
-                              {fmtSo(r.so_hong)}
-                            </td>
-                            <td data-label={t("Nguyên giá")} style={{ textAlign: "right" }}>
-                              {fmtGiaTri(r.gia_tri)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                <div style={{ minWidth: 0 }}>
+                  <BangDemo<TheoKhoRow>
+                    id="bc-tq-kho"
+                    lenTren={false}
+                    tieuDe={t("Tài sản đang nằm tại kho")}
+                    cot={[
+                      { k: "ten_kho", l: t("Kho"), t: "text", m: "title" },
+                      { k: "so_luong", l: t("Số TS"), t: "num", al: "r", m: "amt" },
+                      { k: "so_hong", l: t("Hỏng"), t: "num", al: "r", r: (r) => <span className={r.so_hong ? "text-danger" : undefined}>{fmtSo(r.so_hong)}</span>, m: "meta" },
+                      { k: "gia_tri", l: t("Nguyên giá"), t: "num", al: "r", r: (r) => fmtGiaTri(r.gia_tri), m: "meta" },
+                    ]}
+                    dong={d.kho}
+                    bam={(r) => navigate("tai-san", { kho_id: String(r.id) })}
+                    noq
+                    trong={t("Không có tài sản nằm tại kho trong phạm vi.")}
+                    tenFile="Bao_cao_TS_tai_kho"
+                  />
                   <p className="chart-note">{t("Tài sản đang cấp phát cho nhân viên không tính vào kho - xem báo cáo “Theo nhân viên”.")}</p>
                 </div>
               </div>
@@ -675,68 +619,33 @@ export function BaoCaoScreen() {
                       <span className="trend-sub">{fmtSo(nghi.reduce((s, r) => s + r.so_luong_ccdc, 0))} {t("tài sản cần thu hồi")}</span>
                     </div>
                   }
-                  onClick={nghi.length ? () => setChiNghi(!chiNghi) : undefined}
+                  onClick={nghi.length ? () => setLocNv((x) => ({ key: x.key + 1, F: { lam_viec: [t("Đã nghỉ")] } })) : undefined}
                 />
               </div>
-              <div className="content-card task-card-full">
-                <div className="card-header">
-                  <div className="card-title-wrap">
-                    <Users size={17} className="card-title-icon text-teal" />
-                    <h2 className="card-title">{t("Tài sản theo nhân viên")}</h2>
-                  </div>
-                  <div className="icon-text">
-                    {chiNghi && (
-                      <span className="chip">
-                        {t("Chỉ NV đã nghỉ")}
-                        <button type="button" className="chip-remove" aria-label={t("Bỏ lọc")} onClick={() => setChiNghi(false)}>
-                          ×
-                        </button>
-                      </span>
-                    )}
-                    <TimKiem value={tim} onChange={setTim} placeholder={t("Tìm mã NV, họ tên, bộ phận...")} />
-                  </div>
-                </div>
-                <div className="task-table-wrapper">
-                  <table className="task-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: "13%" }}>{t("Mã NV")}</th>
-                        <th>{t("Họ tên")}</th>
-                        <th style={{ width: "22%" }}>{t("Bộ phận")}</th>
-                        <th style={{ width: "10%", textAlign: "right" }}>{t("Số TS")}</th>
-                        <th style={{ width: "8%", textAlign: "right" }}>{t("Hỏng")}</th>
-                        <th style={{ width: "14%", textAlign: "right" }}>{t("Nguyên giá")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dsNv.length === 0 && <Rong cot={6}>{tim ? t("Không tìm thấy nhân viên phù hợp.") : t("Không có nhân viên nào đang giữ tài sản trong phạm vi.")}</Rong>}
-                      {tNv.dongTrang.map((r) => (
-                        <tr key={r.ma_nv} className="row-clickable" onClick={() => navigate("tai-san", { nguoi_dang_giu: r.ma_nv, ten: r.ten_nv })}>
-                          <td data-label={t("Mã NV")} className="code-text">
-                            {r.ma_nv}
-                          </td>
-                          <td data-label={t("Họ tên")} className="strong">
-                            <NvLink ma={r.ma_nv} ten={r.ten_nv} />
-                            {!r.dang_lam_viec && <StatusBadge label={t("Đã nghỉ")} tone="danger" />}
-                          </td>
-                          <td data-label={t("Bộ phận")} className="text-secondary">
-                            {tS(r.bo_phan) || "-"}
-                          </td>
-                          <td data-label={t("Số TS")} style={{ textAlign: "right" }} className="strong">
-                            {fmtSo(r.so_luong_ccdc)}
-                          </td>
-                          <td data-label={t("Hỏng")} style={{ textAlign: "right" }} className={r.so_hong ? "text-danger" : undefined}>
-                            {fmtSo(r.so_hong)}
-                          </td>
-                          <td data-label={t("Nguyên giá")} style={{ textAlign: "right" }}>
-                            {fmtGiaTri(r.gia_tri)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <PhanTrang trang={tNv.trang} tong={tNv.tong} onDoi={tNv.setTrang} donVi={t("nhân viên")} />
+              <div>
+                <BangDemo<TheoNhanVienRow>
+                  key={locNv.key}
+                  id="bc-theo-nhan-vien"
+                  tieuDe={t("Tài sản theo nhân viên")}
+                  cot={[
+                    { k: "ma_nv", l: t("Mã NV"), t: "text", r: (r) => <MaCopy ma={r.ma_nv} />, m: "title" },
+                    { k: "ten_nv", l: t("Họ tên"), t: "text", r: (r) => <span className="strong"><NvLink ma={r.ma_nv} ten={r.ten_nv} />{!r.dang_lam_viec && <StatusBadge label={t("Đã nghỉ")} tone="danger" />}</span>, x: (r) => r.ten_nv, m: "sub" },
+                    { k: "bo_phan", l: t("Bộ phận"), t: "set", v: (r) => tS(r.bo_phan) || "", m: "sub" },
+                    { k: "chuc_vu", l: t("Chức vụ"), t: "set", v: (r) => r.chuc_vu ?? "", xls: true },
+                    { k: "lam_viec", l: t("Tình trạng"), t: "set", v: (r) => (r.dang_lam_viec ? t("Đang làm") : t("Đã nghỉ")), xls: true },
+                    { k: "so_luong_ccdc", l: t("Số TS"), t: "num", al: "r", m: "amt" },
+                    { k: "so_hong", l: t("Hỏng"), t: "num", al: "r", r: (r) => <span className={r.so_hong ? "text-danger" : undefined}>{fmtSo(r.so_hong)}</span>, m: "meta" },
+                    { k: "gia_tri", l: t("Nguyên giá"), t: "num", al: "r", r: (r) => fmtGiaTri(r.gia_tri), m: "meta" },
+                  ]}
+                  dong={d.rows}
+                  khoa={(r) => r.ma_nv}
+                  bam={(r) => nvLink(r.ma_nv, r.ten_nv)}
+                  locBanDau={locNv.F}
+                  anMacDinh={["chuc_vu", "lam_viec"]}
+                  soDongTrang={[20, 50, 100, 200]}
+                  trong={t("Không có nhân viên nào đang giữ tài sản trong phạm vi.")}
+                  tenFile="Bao_cao_TS_theo_nhan_vien"
+                />
               </div>
             </>
           );
@@ -767,54 +676,28 @@ export function BaoCaoScreen() {
                   trend={<div className="kpi-trend"><span className="trend-sub">{top?.[0] ?? "-"}</span></div>}
                 />
               </div>
-              <div className="content-card task-card-full">
-                <div className="card-header">
-                  <div className="card-title-wrap">
-                    <Building2 size={17} className="card-title-icon text-teal" />
-                    <h2 className="card-title">{t("Vật tư đã xuất vào kho tiêu hao văn phòng")}</h2>
-                  </div>
-                  <TimKiem value={tim} onChange={setTim} placeholder={t("Tìm văn phòng, vật tư...")} />
-                </div>
-                <div className="task-table-wrapper">
-                  <table className="task-table">
-                    <thead>
-                      <tr>
-                        <th>{t("Kho tiêu hao")}</th>
-                        <th>{t("Vật tư")}</th>
-                        <th>{t("Nhóm")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Số lượng")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Giá trị")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Số phiếu")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dsTd.length === 0 && <Rong cot={6}>{t("Chưa có xuất tiêu dùng trong tháng.")}</Rong>}
-                      {tTd.dongTrang.map((r) => (
-                        <tr key={`${r.kho_id}-${r.vt_id}`}>
-                          <td data-label={t("Kho tiêu hao")} className="strong">
-                            {r.ten_kho}
-                          </td>
-                          <td data-label={t("Vật tư")}>
-                            {r.ten_vt} <span className="muted small">({r.vt_id})</span>
-                          </td>
-                          <td data-label={t("Nhóm")} className="text-secondary">
-                            {r.ten_nhom ?? "-"}
-                          </td>
-                          <td data-label={t("Số lượng")} style={{ textAlign: "right" }}>
-                            {fmtSo(Number(r.so_luong), 2)} {r.don_vi_tinh ?? ""}
-                          </td>
-                          <td data-label={t("Giá trị")} style={{ textAlign: "right" }}>
-                            {fmtGiaTri(Number(r.gia_tri))}
-                          </td>
-                          <td data-label={t("Số phiếu")} style={{ textAlign: "right" }}>
-                            {fmtSo(r.so_phieu)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <PhanTrang trang={tTd.trang} tong={tTd.tong} onDoi={tTd.setTrang} donVi={t("dòng")} />
+              <div>
+                <BangDemo<TieuDungRow>
+                  id="bc-tieu-dung"
+                  tieuDe={t("Vật tư đã xuất vào kho tiêu hao văn phòng")}
+                  cot={[
+                    { k: "ten_kho", l: t("Kho tiêu hao"), t: "set", m: "title" },
+                    { k: "vt_id", l: t("Mã vật tư"), t: "text", r: (r) => <MaCopy ma={r.vt_id} />, m: "meta" },
+                    { k: "ten_vt", l: t("Vật tư"), t: "text", m: "sub" },
+                    { k: "ten_nhom", l: t("Nhóm"), t: "set", v: (r) => r.ten_nhom ?? "", m: "sub" },
+                    { k: "so_luong", l: t("Số lượng"), t: "num", al: "r", v: (r) => Number(r.so_luong), r: (r) => <>{fmtSo(Number(r.so_luong), 2)} {r.don_vi_tinh ?? ""}</>, m: "meta" },
+                    { k: "don_vi_tinh", l: t("ĐVT"), xls: true, v: (r) => r.don_vi_tinh ?? "" },
+                    { k: "gia_tri", l: t("Giá trị"), t: "num", al: "r", v: (r) => Number(r.gia_tri), r: (r) => fmtGiaTri(Number(r.gia_tri)), m: "amt" },
+                    { k: "so_phieu", l: t("Số phiếu"), t: "num", al: "r" },
+                  ]}
+                  dong={d.rows}
+                  khoa={(r) => `${r.kho_id}-${r.vt_id}`}
+                  anMacDinh={["don_vi_tinh"]}
+                  soDongTrang={[20, 50, 100]}
+                  chanCot={(rs) => ({ gia_tri: fmtGiaTri(rs.reduce((s, r) => s + Number(r.gia_tri), 0)) })}
+                  trong={t("Chưa có xuất tiêu dùng trong tháng.")}
+                  tenFile={`Tieu_dung_van_phong_${thangTd}`}
+                />
               </div>
             </>
           );
@@ -845,73 +728,33 @@ export function BaoCaoScreen() {
                   value={fmtSo(cong("cho_kt"))}
                 />
               </div>
-              <div className="content-card task-card-full">
-                <div className="card-header">
-                  <div className="card-title-wrap">
-                    <Building2 size={17} className="card-title-icon text-teal" />
-                    <h2 className="card-title">{t("So sánh theo công ty")}</h2>
-                  </div>
-                  <span className="small muted">{t("Bấm 1 công ty để xem riêng số liệu công ty đó")}</span>
-                </div>
-                <div className="task-table-wrapper">
-                  <table className="task-table">
-                    <thead>
-                      <tr>
-                        <th>{t("Công ty")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Số kho")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Số NV")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Số TS")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Nguyên giá")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Trong kho")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Đang cấp phát")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Hỏng")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Tồn tiêu hao")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Tồn âm")}</th>
-                        <th style={{ textAlign: "right" }}>{t("Chờ KT duyệt")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {d.rows.length === 0 && <Rong cot={11}>{t("Không có dữ liệu.")}</Rong>}
-                      {d.rows.map((r) => (
-                        <tr key={r.id} className="row-clickable" title={t("Xem riêng công ty {x}", { x: r.ma })} onClick={() => setCongTy(String(r.id))}>
-                          <td data-label={t("Công ty")}>
-                            <div className="cell-stack">
-                              <span className="strong">{r.ma}</span>
-                              <span className="small text-secondary">{r.ten}</span>
-                            </div>
-                          </td>
-                          <td data-label={t("Số kho")} style={{ textAlign: "right" }}>{fmtSo(r.so_kho)}</td>
-                          <td data-label={t("Số NV")} style={{ textAlign: "right" }}>{fmtSo(r.so_nv)}</td>
-                          <td data-label={t("Số TS")} style={{ textAlign: "right" }} className="strong">{fmtSo(r.so_ts)}</td>
-                          <td data-label={t("Nguyên giá")} style={{ textAlign: "right" }}>{fmtGiaTri(r.gt_ts)}</td>
-                          <td data-label={t("Trong kho")} style={{ textAlign: "right" }}>{fmtSo(r.ts_trong_kho)}</td>
-                          <td data-label={t("Đang cấp phát")} style={{ textAlign: "right" }}>{fmtSo(r.ts_dang_dung)}</td>
-                          <td data-label={t("Hỏng")} style={{ textAlign: "right" }} className={r.ts_hong ? "text-red" : ""}>{fmtSo(r.ts_hong)}</td>
-                          <td data-label={t("Tồn tiêu hao")} style={{ textAlign: "right" }}>{fmtGiaTri(r.gt_tieu_hao)}</td>
-                          <td data-label={t("Tồn âm")} style={{ textAlign: "right" }} className={r.ton_am ? "text-red" : ""}>{fmtSo(r.ton_am)}</td>
-                          <td data-label={t("Chờ KT duyệt")} style={{ textAlign: "right" }}>
-                            {r.cho_kt ? <StatusBadge label={fmtSo(r.cho_kt)} tone="warning" /> : "0"}
-                          </td>
-                        </tr>
-                      ))}
-                      {d.rows.length > 1 && (
-                        <tr>
-                          <td className="strong">{t("Tổng cộng")}</td>
-                          <td style={{ textAlign: "right" }} className="strong">{fmtSo(cong("so_kho"))}</td>
-                          <td style={{ textAlign: "right" }} className="strong">{fmtSo(cong("so_nv"))}</td>
-                          <td style={{ textAlign: "right" }} className="strong">{fmtSo(cong("so_ts"))}</td>
-                          <td style={{ textAlign: "right" }} className="strong">{fmtGiaTri(cong("gt_ts"))}</td>
-                          <td style={{ textAlign: "right" }} className="strong">{fmtSo(cong("ts_trong_kho"))}</td>
-                          <td style={{ textAlign: "right" }} className="strong">{fmtSo(cong("ts_dang_dung"))}</td>
-                          <td style={{ textAlign: "right" }} className="strong">{fmtSo(cong("ts_hong"))}</td>
-                          <td style={{ textAlign: "right" }} className="strong">{fmtGiaTri(cong("gt_tieu_hao"))}</td>
-                          <td style={{ textAlign: "right" }} className="strong">{fmtSo(cong("ton_am"))}</td>
-                          <td style={{ textAlign: "right" }} className="strong">{fmtSo(cong("cho_kt"))}</td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+              <div>
+                <BangDemo<TheoCongTyRow>
+                  id="bc-theo-cong-ty"
+                  tieuDe={t("So sánh theo công ty")}
+                  cot={[
+                    { k: "ma", l: t("Công ty"), t: "text", v: (r) => `${r.ma} ${r.ten}`, x: (r) => r.ma, r: (r) => <div className="cell-stack"><span className="strong">{r.ma}</span><span className="small text-secondary">{r.ten}</span></div>, m: "title" },
+                    { k: "so_kho", l: t("Số kho"), t: "num", al: "r" },
+                    { k: "so_nv", l: t("Số NV"), t: "num", al: "r" },
+                    { k: "so_ts", l: t("Số TS"), t: "num", al: "r", m: "amt" },
+                    { k: "gt_ts", l: t("Nguyên giá"), t: "num", al: "r", r: (r) => fmtGiaTri(r.gt_ts), m: "meta" },
+                    { k: "ts_trong_kho", l: t("Trong kho"), t: "num", al: "r" },
+                    { k: "ts_dang_dung", l: t("Đang cấp phát"), t: "num", al: "r" },
+                    { k: "ts_hong", l: t("Hỏng"), t: "num", al: "r", r: (r) => <span className={r.ts_hong ? "text-red" : ""}>{fmtSo(r.ts_hong)}</span> },
+                    { k: "gt_tieu_hao", l: t("Tồn tiêu hao"), t: "num", al: "r", r: (r) => fmtGiaTri(r.gt_tieu_hao), m: "meta" },
+                    { k: "ton_am", l: t("Tồn âm"), t: "num", al: "r", r: (r) => <span className={r.ton_am ? "text-red" : ""}>{fmtSo(r.ton_am)}</span> },
+                    { k: "cho_kt", l: t("Chờ KT duyệt"), t: "num", al: "r", r: (r) => (r.cho_kt ? <StatusBadge label={fmtSo(r.cho_kt)} tone="warning" /> : "0"), m: "badge" },
+                  ]}
+                  dong={d.rows}
+                  bam={(r) => setCongTy(String(r.id))}
+                  chanCot={(rs) => {
+                    const c = (k: keyof TheoCongTyRow) => rs.reduce((s, r) => s + Number(r[k] ?? 0), 0);
+                    return { so_kho: fmtSo(c("so_kho")), so_nv: fmtSo(c("so_nv")), so_ts: fmtSo(c("so_ts")), gt_ts: fmtGiaTri(c("gt_ts")), ts_trong_kho: fmtSo(c("ts_trong_kho")), ts_dang_dung: fmtSo(c("ts_dang_dung")), ts_hong: fmtSo(c("ts_hong")), gt_tieu_hao: fmtGiaTri(c("gt_tieu_hao")), ton_am: fmtSo(c("ton_am")), cho_kt: fmtSo(c("cho_kt")) };
+                  }}
+                  trong={t("Không có dữ liệu.")}
+                  tenFile="Bao_cao_theo_cong_ty"
+                />
+                <p className="chart-note">{t("Bấm 1 công ty để xem riêng số liệu công ty đó")}</p>
               </div>
             </>
           );
@@ -953,58 +796,24 @@ export function BaoCaoScreen() {
                   trend={<div className="kpi-trend"><span className="trend-sub">{chuaRo ? t("{x} NV chưa có bộ phận (đồng bộ ETX)", { x: fmtSo(chuaRo.so_nhan_vien) }) : t("Dữ liệu bộ phận đầy đủ")}</span></div>}
                 />
               </div>
-              <div className="content-card task-card-full">
-                <div className="card-header">
-                  <div className="card-title-wrap">
-                    <Building2 size={17} className="card-title-icon text-teal" />
-                    <h2 className="card-title">{t("Tài sản theo bộ phận")}</h2>
-                  </div>
-                  <TimKiem value={tim} onChange={setTim} placeholder={t("Tìm bộ phận...")} />
-                </div>
-                <div className="task-table-wrapper">
-                  <table className="task-table">
-                    <thead>
-                      <tr>
-                        <th>{t("Bộ phận")}</th>
-                        <th style={{ width: "12%", textAlign: "right" }}>{t("Số NV")}</th>
-                        <th style={{ width: "12%", textAlign: "right" }}>{t("Số TS")}</th>
-                        <th style={{ width: "24%" }}>{t("Tỷ lệ")}</th>
-                        <th style={{ width: "14%", textAlign: "right" }}>{t("Nguyên giá")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dsBp.length === 0 && <Rong cot={5}>{t("Không có dữ liệu.")}</Rong>}
-                      {tBp.dongTrang.map((r) => (
-                        <tr
-                          key={r.bo_phan}
-                          className="row-clickable"
-                          title={t("Xem nhân viên của bộ phận")}
-                          onClick={() => {
-                            doiTab("theo-nhan-vien");
-                            setTim(r.bo_phan === "Chưa rõ bộ phận" ? "" : r.bo_phan);
-                          }}
-                        >
-                          <td data-label={t("Bộ phận")} className="strong">
-                            {tS(r.bo_phan)}
-                          </td>
-                          <td data-label={t("Số NV")} style={{ textAlign: "right" }}>
-                            {fmtSo(r.so_nhan_vien)}
-                          </td>
-                          <td data-label={t("Số TS")} style={{ textAlign: "right" }} className="strong">
-                            {fmtSo(r.so_luong_ccdc)}
-                          </td>
-                          <td data-label={t("Tỷ lệ")}>
-                            <TyLe phan={r.so_luong_ccdc} tong={tongTs} />
-                          </td>
-                          <td data-label={t("Nguyên giá")} style={{ textAlign: "right" }}>
-                            {fmtGiaTri(r.gia_tri)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <PhanTrang trang={tBp.trang} tong={tBp.tong} onDoi={tBp.setTrang} donVi={t("bộ phận")} />
+              <div>
+                <BangDemo<TheoBoPhanRow>
+                  id="bc-theo-bo-phan"
+                  tieuDe={t("Tài sản theo bộ phận")}
+                  cot={[
+                    { k: "bo_phan", l: t("Bộ phận"), t: "text", v: (r) => tS(r.bo_phan), m: "title" },
+                    { k: "so_nhan_vien", l: t("Số NV"), t: "num", al: "r", m: "meta" },
+                    { k: "so_luong_ccdc", l: t("Số TS"), t: "num", al: "r", m: "amt" },
+                    { k: "ty_le", l: t("Tỷ lệ"), v: (r) => (tongTs ? Math.round((r.so_luong_ccdc / tongTs) * 1000) / 10 : 0), r: (r) => <TyLe phan={r.so_luong_ccdc} tong={tongTs} /> },
+                    { k: "gia_tri", l: t("Nguyên giá"), t: "num", al: "r", r: (r) => fmtGiaTri(r.gia_tri), m: "meta" },
+                  ]}
+                  dong={d.rows}
+                  khoa={(r) => r.bo_phan}
+                  bam={(r) => { doiTab("theo-nhan-vien"); setLocNv((x) => ({ key: x.key + 1, F: (r.bo_phan === "Chưa rõ bộ phận" ? {} : { bo_phan: [tS(r.bo_phan)] }) as Loc })); }}
+                  soDongTrang={[20, 50, 100]}
+                  trong={t("Không có dữ liệu.")}
+                  tenFile="Bao_cao_theo_bo_phan"
+                />
               </div>
             </>
           );
@@ -1057,56 +866,26 @@ export function BaoCaoScreen() {
                   onClick={() => navigate("tai-san")}
                 />
               </div>
-              <div className="content-card task-card-full">
-                <div className="card-header">
-                  <div className="card-title-wrap">
-                    <ShieldCheck size={17} className="card-title-icon text-teal" />
-                    <h2 className="card-title">{t("Tài sản sắp hết bảo hành")}</h2>
-                  </div>
-                  <TimKiem value={tim} onChange={setTim} placeholder={t("Tìm mã, tên, nhà cung cấp...")} />
-                </div>
-                <div className="task-table-wrapper">
-                  <table className="task-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: "15%" }}>{t("Mã tài sản")}</th>
-                        <th>{t("Tên tài sản")}</th>
-                        <th style={{ width: "13%" }}>{t("Hạn bảo hành")}</th>
-                        <th style={{ width: "10%", textAlign: "right" }}>{t("Còn lại")}</th>
-                        <th style={{ width: "16%" }}>{t("Nhà cung cấp")}</th>
-                        <th style={{ width: "18%" }}>{t("Người giữ / kho")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dsBh.length === 0 && (
-                        <Rong cot={6}>
-                          {tk.co_han === 0
-                            ? t("Chưa có tài sản nào được nhập hạn bảo hành - báo cáo sẽ có số liệu khi cập nhật hạn bảo hành trong Danh mục tài sản.")
-                            : t("Không có tài sản nào hết bảo hành trong {so_ngay} ngày tới.", { so_ngay: d.res.so_ngay })}
-                        </Rong>
-                      )}
-                      {tBh.dongTrang.map((r) => (
-                        <tr key={r.id} className={r.con_lai <= 7 ? "row-overdue" : undefined}>
-                          <td data-label={t("Mã tài sản")}>
-                            <span className="code-link" onClick={() => moTaiSan(r.id)}>
-                              {r.id}
-                            </span>
-                          </td>
-                          <td data-label={t("Tên tài sản")}>{r.ten_ccdc}</td>
-                          <td data-label={t("Hạn bảo hành")}>{fmtNgay(r.han_bao_hanh)}</td>
-                          <td data-label={t("Còn lại")} style={{ textAlign: "right" }} className={r.con_lai <= 7 ? "text-danger strong" : undefined}>
-                            {fmtSo(r.con_lai)} {t("ngày")}
-                          </td>
-                          <td data-label={t("Nhà cung cấp")} className="text-secondary">
-                            {r.nha_cung_cap ?? "-"}
-                          </td>
-                          <td data-label={t("Người giữ / kho")}>{r.nguoi_dang_giu_ten ?? r.ten_kho ?? "-"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <PhanTrang trang={tBh.trang} tong={tBh.tong} onDoi={tBh.setTrang} donVi={t("tài sản")} />
+              <div>
+                <BangDemo<BaoHanhRow>
+                  id="bc-sap-het-bao-hanh"
+                  tieuDe={t("Tài sản sắp hết bảo hành")}
+                  cot={[
+                    { k: "id", l: t("Mã tài sản"), t: "text", r: (r) => <MaCopy ma={r.id} onMo={() => moTaiSan(r.id)} />, m: "title" },
+                    { k: "ten_ccdc", l: t("Tên tài sản"), t: "text", m: "sub" },
+                    { k: "han_bao_hanh", l: t("Hạn bảo hành"), t: "date", m: "meta" },
+                    { k: "con_lai", l: t("Còn lại"), t: "num", al: "r", r: (r) => <span className={r.con_lai <= 7 ? "text-danger strong" : undefined}>{fmtSo(r.con_lai)} {t("ngày")}</span>, m: "amt" },
+                    { k: "nha_cung_cap", l: t("Nhà cung cấp"), t: "set", v: (r) => r.nha_cung_cap ?? "", m: "meta" },
+                    { k: "nguoi_kho", l: t("Người giữ / kho"), t: "set", v: (r) => r.nguoi_dang_giu_ten ?? r.ten_kho ?? "", m: "sub" },
+                    { k: "nguyen_gia", l: t("Nguyên giá"), t: "num", al: "r", v: (r) => r.nguyen_gia ?? 0, xls: true },
+                  ]}
+                  dong={d.res.rows}
+                  bam={(r) => moTaiSan(r.id)}
+                  anMacDinh={["nguyen_gia"]}
+                  soDongTrang={[20, 50, 100]}
+                  trong={tk.co_han === 0 ? t("Chưa có tài sản nào được nhập hạn bảo hành - báo cáo sẽ có số liệu khi cập nhật hạn bảo hành trong Danh mục tài sản.") : t("Không có tài sản nào hết bảo hành trong {so_ngay} ngày tới.", { so_ngay: d.res.so_ngay })}
+                  tenFile={`Sap_het_bao_hanh_${soNgay}_ngay`}
+                />
               </div>
             </>
           );
@@ -1156,64 +935,27 @@ export function BaoCaoScreen() {
                   onClick={() => navigate("giao-nhan")}
                 />
               </div>
-              <div className="content-card task-card-full">
-                <div className="card-header">
-                  <div className="card-title-wrap">
-                    <ClipboardList size={17} className="card-title-icon text-teal" />
-                    <h2 className="card-title">{t("Chênh lệch kiểm kê")}</h2>
-                  </div>
-                  <TimKiem value={tim} onChange={setTim} placeholder={t("Tìm mã, tên tài sản...")} />
-                </div>
-                <div className="task-table-wrapper">
-                  <table className="task-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: "13%" }}>{t("Đợt")}</th>
-                        <th style={{ width: "14%" }}>{t("Mã tài sản")}</th>
-                        <th>{t("Tên tài sản")}</th>
-                        <th style={{ width: "16%" }}>{t("Hệ thống ghi nhận")}</th>
-                        <th style={{ width: "11%", textAlign: "center" }}>{t("Thực tế")}</th>
-                        <th style={{ width: "15%" }}>{t("Người giữ thực tế / ghi chú")}</th>
-                        <th style={{ width: "11%" }}>{t("Thời điểm")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dsCl.length === 0 && <Rong cot={7}>{t("Không có chênh lệch nào được ghi nhận.")}</Rong>}
-                      {tCl.dongTrang.map((r) => {
-                        const tt = TINH_TRANG_KIEM_KE[r.tinh_trang_thuc_te];
-                        return (
-                          <tr key={r.id}>
-                            <td data-label={t("Đợt")}>
-                              <span className="code-link" title={r.ten_dot} onClick={() => navigate("kiem-ke", { dot: r.dot_kiem_ke_id })}>
-                                {r.ma_dot ?? r.ten_dot}
-                              </span>
-                            </td>
-                            <td data-label={t("Mã tài sản")}>
-                              <span className="code-link" onClick={() => moTaiSan(r.ccdc_id)}>
-                                {r.ccdc_id}
-                              </span>
-                            </td>
-                            <td data-label={t("Tên tài sản")}>{r.ten_ccdc}</td>
-                            <td data-label={t("Hệ thống")} className="text-secondary">
-                              {r.he_thong_nguoi_giu_ten ?? r.he_thong_kho ?? "-"}
-                            </td>
-                            <td data-label={t("Thực tế")} style={{ textAlign: "center" }}>
-                              <StatusBadge label={tt?.label ?? r.tinh_trang_thuc_te} tone={tt?.tone ?? "danger"} />
-                            </td>
-                            <td data-label={t("Người giữ thực tế")}>
-                              <div className="cell-stack">
-                                <span>{r.nguoi_dang_giu_thuc_te_ten ?? "-"}</span>
-                                {r.ghi_chu && <span className="small text-secondary">{r.ghi_chu}</span>}
-                              </div>
-                            </td>
-                            <td data-label={t("Thời điểm")}>{fmtNgayGio(r.kiem_ke_luc)}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                <PhanTrang trang={tCl.trang} tong={tCl.tong} onDoi={tCl.setTrang} donVi={t("tài sản")} />
+              <div>
+                <BangDemo<ChenhLechRow>
+                  id="bc-chenh-lech-kiem-ke"
+                  tieuDe={t("Chênh lệch kiểm kê")}
+                  cot={[
+                    { k: "dot", l: t("Đợt"), t: "set", v: (r) => r.ma_dot ?? r.ten_dot, m: "meta" },
+                    { k: "ccdc_id", l: t("Mã tài sản"), t: "text", r: (r) => <MaCopy ma={r.ccdc_id} onMo={() => moTaiSan(r.ccdc_id)} />, m: "title" },
+                    { k: "ten_ccdc", l: t("Tên tài sản"), t: "text", m: "sub" },
+                    { k: "he_thong", l: t("Hệ thống ghi nhận"), t: "set", v: (r) => r.he_thong_nguoi_giu_ten ?? r.he_thong_kho ?? "", m: "sub" },
+                    { k: "thuc_te", l: t("Thực tế"), t: "set", v: (r) => TINH_TRANG_KIEM_KE[r.tinh_trang_thuc_te]?.label ?? r.tinh_trang_thuc_te, r: (r) => { const tt = TINH_TRANG_KIEM_KE[r.tinh_trang_thuc_te]; return <StatusBadge label={tt?.label ?? r.tinh_trang_thuc_te} tone={tt?.tone ?? "neutral"} />; }, m: "badge" },
+                    { k: "nguoi_thuc_te", l: t("Người giữ thực tế / ghi chú"), t: "text", v: (r) => `${r.nguoi_dang_giu_thuc_te_ten ?? ""} ${r.ghi_chu ?? ""}`, r: (r) => <div className="cell-stack"><span>{r.nguoi_dang_giu_thuc_te_ten ?? "-"}</span>{r.ghi_chu && <span className="small text-secondary">{r.ghi_chu}</span>}</div> },
+                    { k: "nguyen_gia", l: t("Nguyên giá"), t: "num", al: "r", v: (r) => r.nguyen_gia ?? 0, xls: true },
+                    { k: "kiem_ke_luc", l: t("Thời điểm"), t: "date", v: (r) => r.kiem_ke_luc?.slice(0, 10), r: (r) => fmtNgayGio(r.kiem_ke_luc), x: (r) => r.kiem_ke_luc, m: "meta" },
+                  ]}
+                  dong={d.rows}
+                  bam={(r) => moTaiSan(r.ccdc_id)}
+                  anMacDinh={["nguyen_gia"]}
+                  soDongTrang={[20, 50, 100]}
+                  trong={t("Không có chênh lệch nào được ghi nhận.")}
+                  tenFile="Chenh_lech_kiem_ke"
+                />
               </div>
             </>
           );
@@ -1260,72 +1002,39 @@ export function BaoCaoScreen() {
                   trend={<div className="kpi-trend"><span className="trend-sub">{ng ? t("{x}% nguyên giá", { x: fmtSo((thuHoi / ng) * 100, 1) }) : t("Chưa có phát sinh")}</span></div>}
                 />
               </div>
-              <div className="content-card task-card-full">
-                <div className="card-header">
-                  <div className="card-title-wrap">
-                    <Trash2 size={17} className="card-title-icon text-teal" />
-                    <h2 className="card-title">{t("Tài sản đã thanh lý / tiêu hủy")}</h2>
-                  </div>
-                  <TimKiem value={tim} onChange={setTim} placeholder={t("Tìm mã phiếu, tài sản, lý do...")} />
-                </div>
-                <div className="task-table-wrapper">
-                  <table className="task-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: "14%" }}>{t("Mã phiếu")}</th>
-                        <th style={{ width: "10%" }}>{t("Hình thức")}</th>
-                        <th>{t("Tài sản")}</th>
-                        <th style={{ width: "11%" }}>{t("Ngày đề xuất")}</th>
-                        <th style={{ width: "12%", textAlign: "right" }}>{t("Nguyên giá")}</th>
-                        <th style={{ width: "12%", textAlign: "right" }}>{t("Thu hồi")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dsTl.length === 0 && <Rong cot={6}>{t("Chưa có tài sản nào đã thanh lý / tiêu hủy")}{nam ? t(" trong năm {nam}", { nam }) : ""}.</Rong>}
-                      {tTl.dongTrang.map((r) => (
-                        <tr key={r.id}>
-                          <td data-label={t("Mã phiếu")}>
-                            <span className="code-link" onClick={() => moPhieu("xu_ly", r.id)}>
-                              {r.ma_phieu ?? r.id.slice(0, 8)}
-                            </span>
-                          </td>
-                          <td data-label={t("Hình thức")}>
-                            <StatusBadge label={r.loai === "Tieu huy" ? t("Tiêu hủy") : t("Thanh lý")} tone={r.loai === "Tieu huy" ? "danger" : "warning"} />
-                          </td>
-                          <td data-label={t("Tài sản")}>
-                            <div className="cell-stack">
-                              <span>
-                                {fmtSo(r.so_luong_ccdc)} TS: {r.tom_tat ?? "-"}
-                              </span>
-                              {r.ly_do && <span className="small text-secondary">{t("Lý do:")} {r.ly_do}</span>}
-                            </div>
-                          </td>
-                          <td data-label={t("Ngày đề xuất")}>{fmtNgay(r.ngay_de_xuat)}</td>
-                          <td data-label={t("Nguyên giá")} style={{ textAlign: "right" }}>
-                            {fmtGiaTri(r.nguyen_gia)}
-                          </td>
-                          <td data-label={t("Thu hồi")} style={{ textAlign: "right" }}>
-                            {r.gia_tri_thu_hoi != null ? fmtGiaTri(r.gia_tri_thu_hoi) : "-"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <PhanTrang trang={tTl.trang} tong={tTl.tong} onDoi={tTl.setTrang} donVi={t("phiếu")} />
+              <div>
+                <BangDemo<DaThanhLyRow>
+                  id="bc-da-thanh-ly"
+                  tieuDe={t("Tài sản đã thanh lý / tiêu hủy")}
+                  cot={[
+                    { k: "ma_phieu", l: t("Mã phiếu"), t: "text", v: (r) => r.ma_phieu ?? r.id, r: (r) => <MaCopy ma={r.ma_phieu ?? r.id.slice(0, 8)} onMo={() => moPhieu("xu_ly", r.id)} />, m: "title" },
+                    { k: "loai", l: t("Hình thức"), t: "set", v: (r) => (r.loai === "Tieu huy" ? t("Tiêu hủy") : t("Thanh lý")), r: (r) => <StatusBadge label={r.loai === "Tieu huy" ? t("Tiêu hủy") : t("Thanh lý")} tone={r.loai === "Tieu huy" ? "danger" : "warning"} />, m: "badge" },
+                    { k: "tom_tat", l: t("Tài sản"), t: "text", v: (r) => `${fmtSo(r.so_luong_ccdc)} TS: ${r.tom_tat ?? "-"}`, m: "sub" },
+                    { k: "ly_do", l: t("Lý do"), t: "text", v: (r) => r.ly_do ?? "", r: (r) => <span className="small text-secondary">{r.ly_do ?? "-"}</span> },
+                    { k: "ngay_de_xuat", l: t("Ngày đề xuất"), t: "date", v: (r) => r.ngay_de_xuat?.slice(0, 10), m: "meta" },
+                    { k: "nguoi_de_xuat", l: t("Người đề xuất"), t: "set", v: (r) => r.nguoi_de_xuat_ten ?? r.nguoi_de_xuat, xls: true },
+                    { k: "nguyen_gia", l: t("Nguyên giá"), t: "num", al: "r", r: (r) => fmtGiaTri(r.nguyen_gia), m: "amt" },
+                    { k: "gia_tri_thu_hoi", l: t("Thu hồi"), t: "num", al: "r", v: (r) => r.gia_tri_thu_hoi ?? 0, r: (r) => (r.gia_tri_thu_hoi != null ? fmtGiaTri(r.gia_tri_thu_hoi) : "-"), m: "meta" },
+                  ]}
+                  dong={d.rows}
+                  bam={(r) => moPhieu("xu_ly", r.id)}
+                  anMacDinh={["nguoi_de_xuat"]}
+                  soDongTrang={[20, 50, 100]}
+                  chanCot={(rs) => ({ nguyen_gia: fmtGiaTri(rs.reduce((s, r) => s + r.nguyen_gia, 0)), gia_tri_thu_hoi: fmtGiaTri(rs.reduce((s, r) => s + (r.gia_tri_thu_hoi ?? 0), 0)) })}
+                  trong={t("Chưa có tài sản nào đã thanh lý / tiêu hủy") + (nam ? t(" trong năm {nam}", { nam }) : "") + "."}
+                  tenFile={`Da_thanh_ly_${nam || "moi_nam"}`}
+                />
               </div>
             </>
           );
         })()}
-    </div>
-  );
-}
-
-function TimKiem({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
-  return (
-    <div className="topbar-search filter-search">
-      <Search size={15} className="search-icon" />
-      <input className="search-input" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <ThanhViec
+        buoc={subTabs.find((x) => x.key === tab)?.label ?? t("Báo cáo")}
+        vaiTro={t("Admin · Kế toán · HCNS")}
+        moTa={t("Lọc / sắp xếp trên tiêu đề cột; Excel trên thanh trên xuất mọi cột đúng các dòng đang lọc")}
+        chinh={{ label: <><Download size={14} /> {t("Xuất Excel báo cáo")} ›</>, onClick: xuatExcel, tat: !d }}
+        phu={[{ label: t("Báo cáo email định kỳ"), onClick: () => navigate("bao-cao-email") }]}
+      />
     </div>
   );
 }

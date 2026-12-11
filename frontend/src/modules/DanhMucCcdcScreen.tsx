@@ -25,6 +25,9 @@ import { GhiChuO, TienTe } from "../components/NoiBat";
 import { ChonLoc } from "../components/ChonLoc";
 import { QuanLyNhomModal } from "../components/QuanLyNhomModal";
 import { TonToiThieuTsModal } from "../components/TonToiThieu";
+import { BangDemo, type CotBang, type Loc } from "../gd/Bang";
+import { ThanhViec } from "../components/ThanhViec";
+import { MaCopy } from "../components/MaCopy";
 
 // Danh muc tai san co dinh: KPI + dem theo trang thai lay tu /ccdc/thong-ke (cung bo loc, khong phu thuoc
 // so dong dang hien), bam ma -> popup chi tiet (lich su, QR, bao hong), in tem QR hang loat.
@@ -120,16 +123,18 @@ export function DanhMucCcdcScreen() {
   const [khos, setKhos] = useState<KhoRow[]>([]);
   const [rows, setRows] = useState<CcdcRow[] | null>(null);
   const [thongKe, setThongKe] = useState<ThongKe | null>(null);
-  const [search, setSearch] = useState(params.q ?? "");
-  const [tuKhoa, setTuKhoa] = useState(params.q ?? ""); // gia tri da "chot" (debounce) de goi API
-  const [nhomFilter, setNhomFilter] = useState(params.nhom_id ?? "");
-  const [khoFilter, setKhoFilter] = useState(params.kho_id ?? "");
-  const [trangThai, setTrangThai] = useState(params.trang_thai ?? "");
+  // v1.012 bang kieu Excel (BangDemo): tai CA danh sach (~1.4k TS) roi loc / sap xep tren tieu de cot - loc tren toan bo, khong chi 1 trang.
+  // locBd = bo loc ban dau (link tu man khac / bam KPI / "Xem TS" o ton toi thieu) - doi key de dat lai bang.
+  const locTuParams = (): Loc => {
+    const F: Loc = {};
+    if (params.trang_thai) F.trang_thai = [TRANG_THAI_TS[params.trang_thai]?.label ?? params.trang_thai];
+    if (params.q) F.ten_ccdc = params.q;
+    return F;
+  };
+  const [locBd, setLocBd] = useState<{ key: number; F: Loc }>(() => ({ key: 0, F: locTuParams() }));
+  const datLoc = (F: Loc) => setLocBd((x) => ({ key: x.key + 1, F }));
   // Loc theo nguoi dang giu (tu bao cao "Theo nhan vien" / "Tai san cua nhom") - hien dang chip bo duoc.
   const [nguoiGiu, setNguoiGiu] = useState(params.nguoi_dang_giu ?? "");
-  // Bang phan trang o server (50 TS/trang); doi bo loc -> tu ve trang 1.
-  const { trang, setTrang } = useTrangServer([tuKhoa, nhomFilter, khoFilter, trangThai, nguoiGiu]);
-  const [tong, setTong] = useState(0);
   const [chon, setChon] = useState<Set<string>>(new Set());
   const [dangTai, setDangTai] = useState(false);
   const [capNhatLuc, setCapNhatLuc] = useState<string | null>(null);
@@ -147,10 +152,6 @@ export function DanhMucCcdcScreen() {
   // Ton toi thieu theo dong hang (migration 0021).
   const [showMin, setShowMin] = useState(false);
 
-  useEffect(() => {
-    const t = window.setTimeout(() => setTuKhoa(search.trim()), 300);
-    return () => window.clearTimeout(t);
-  }, [search]);
 
   const loadNhoms = useCallback(async () => {
     const r = await api.get<{ rows: NhomCcdc[] }>("/nhom-ccdc").catch(() => ({ rows: [] as NhomCcdc[] }));
@@ -165,28 +166,14 @@ export function DanhMucCcdcScreen() {
       .catch(() => setKhos([]));
   }, [loadNhoms]);
 
-  // Tham so loc chung (thong-ke bo qua trang_thai de dem du cac tab); danh sach them trang_thai.
-  const pLoc = useMemo(() => {
-    const p = new URLSearchParams();
-    if (tuKhoa) p.set("q", tuKhoa);
-    if (nhomFilter) p.set("nhom_id", nhomFilter);
-    if (khoFilter) p.set("kho_id", khoFilter);
-    if (nguoiGiu) p.set("nguoi_dang_giu", nguoiGiu);
-    return p.toString();
-  }, [tuKhoa, nhomFilter, khoFilter, nguoiGiu]);
-  const pDs = useMemo(() => {
-    const p = new URLSearchParams(pLoc);
-    if (trangThai) p.set("trang_thai", trangThai);
-    return p.toString();
-  }, [pLoc, trangThai]);
+  const pLoc = useMemo(() => (nguoiGiu ? `nguoi_dang_giu=${encodeURIComponent(nguoiGiu)}` : ""), [nguoiGiu]);
 
   const loadTrang = useCallback(async () => {
     setDangTai(true);
     setLoi(null);
     try {
-      const ds = await api.get<{ rows: CcdcRow[]; total: number }>(`/ccdc?${pDs}&page=${trang}`);
+      const ds = await api.get<{ rows: CcdcRow[] }>(`/ccdc?${pLoc}`);
       setRows(ds.rows);
-      setTong(ds.total);
       setChon(new Set());
       setCapNhatLuc(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19).replace("T", " "));
     } catch (e) {
@@ -195,7 +182,7 @@ export function DanhMucCcdcScreen() {
     } finally {
       setDangTai(false);
     }
-  }, [pDs, trang]);
+  }, [pLoc]);
 
   const loadThongKe = useCallback(async () => {
     try {
@@ -233,7 +220,6 @@ export function DanhMucCcdcScreen() {
     };
   }, [thongKe]);
 
-  const hienThi = rows ?? [];
 
   // ---- Form them / sua ----
   // Ma du kien cho tai san moi (server cap ma that luc luu): trung ten TS da co -> chiec tiep theo cung dong hang.
@@ -340,77 +326,54 @@ export function DanhMucCcdcScreen() {
     }
   }
 
-  async function exportExcel() {
-    if (!tong) return;
-    // Xuat TOAN BO tai san khop bo loc (khong chi trang dang xem).
-    let tatCa: CcdcRow[];
-    try {
-      tatCa = (await api.get<{ rows: CcdcRow[] }>(`/ccdc?${pDs}`)).rows;
-    } catch (e) {
-      return setLoi(thongBaoLoi(e, t("Không tải được dữ liệu xuất Excel.")));
-    }
-    await exportRowsToExcel(
-      tatCa.map((r) => ({
-        id: r.id,
-        ten_ccdc: r.ten_ccdc,
-        ten_nhom: r.ten_nhom,
-        don_vi_tinh: r.don_vi_tinh,
-        so_seri: r.so_seri,
-        ngay_mua: r.ngay_mua,
-        nguyen_gia: r.nguyen_gia,
-        nha_cung_cap: r.nha_cung_cap,
-        han_bao_hanh: r.han_bao_hanh,
-        tinh_trang: TINH_TRANG_TS[r.tinh_trang] ?? r.tinh_trang,
-        trang_thai_hien_tai: TRANG_THAI_TS[r.trang_thai_hien_tai]?.label ?? r.trang_thai_hien_tai,
-        nguoi_dang_giu_ten: r.nguoi_dang_giu_ten,
-        ten_kho: r.ten_kho,
-        ghi_chu: r.ghi_chu,
-      })),
-      `Tai_san_co_dinh_${homNayVN()}.xlsx`,
-      "Danh muc tai san",
-      EXPORT_HEADERS,
-    );
-  }
-
   function inTem() {
     const ds = (rows ?? []).filter((r) => chon.has(r.id));
-    inTemQr((ds.length ? ds : hienThi).map((r) => ({ id: r.id, ten: r.ten_ccdc }))).then((l) => l && setLoi(l));
+    if (!ds.length) return setLoi(t("Tick chọn các tài sản cần in tem trong bảng."));
+    inTemQr(ds.map((r) => ({ id: r.id, ten: r.ten_ccdc }))).then((l) => l && setLoi(l));
   }
 
-  const tatCaDangHienDaChon = hienThi.length > 0 && hienThi.every((r) => chon.has(r.id));
   const nhomDangDung = nhoms.filter((n) => n.bat_tat);
+
+  const ttNhan = (r: CcdcRow) => TRANG_THAI_TS[r.trang_thai_hien_tai] ?? { label: r.trang_thai_hien_tai, tone: "neutral" as const };
+  const cot: CotBang<CcdcRow>[] = [
+    { k: "id", l: t("Mã tài sản"), t: "text", r: (r) => <MaCopy ma={r.id} onMo={() => moTaiSan(r.id)} />, m: "title" },
+    {
+      k: "ten_ccdc", l: t("Tên tài sản"), t: "text", m: "sub", v: (r) => `${r.ten_ccdc}${r.so_seri ? " " + r.so_seri : ""}`, x: (r) => r.ten_ccdc,
+      r: (r) => (
+        <>
+          <div className="strong">{r.ten_ccdc}{nhieuCt && <span className="muted"> · {maCongTy(user, r.cong_ty_id)}</span>}</div>
+          {r.so_seri && <div className="muted small">SN: {r.so_seri}</div>}
+        </>
+      ),
+    },
+    { k: "ten_nhom", l: t("Nhóm"), t: "set", v: (r) => r.ten_nhom ?? "", m: "sub" },
+    { k: "ten_kho", l: t("Kho"), t: "set", v: (r) => r.ten_kho ?? "", m: "meta" },
+    { k: "nguoi_dang_giu_ten", l: t("Người giữ"), t: "set", v: (r) => r.nguoi_dang_giu_ten ?? "", r: (r) => (r.nguoi_dang_giu_ten ? <NvLink ma={r.nguoi_dang_giu} ten={r.nguoi_dang_giu_ten} /> : <span className="muted">—</span>), m: "meta" },
+    { k: "nguyen_gia", l: t("Nguyên giá"), t: "num", al: "r", v: (r) => r.nguyen_gia ?? 0, r: (r) => <TienTe so={r.nguyen_gia} />, m: "amt" },
+    { k: "trang_thai", l: t("Trạng thái"), t: "set", v: (r) => ttNhan(r).label, r: (r) => <StatusBadge label={ttNhan(r).label} tone={ttNhan(r).tone} />, m: "badge" },
+    { k: "ngay_mua", l: t("Ngày mua"), t: "date" },
+    { k: "han_bao_hanh", l: t("Hạn bảo hành"), t: "date", m: "meta" },
+    { k: "so_seri", l: t("Số seri"), t: "text", xls: true },
+    { k: "don_vi_tinh", l: t("Đơn vị tính"), xls: true },
+    { k: "nha_cung_cap", l: t("Nhà cung cấp"), t: "text", xls: true },
+    { k: "tinh_trang", l: t("Tình trạng"), t: "set", xls: true, v: (r) => TINH_TRANG_TS[r.tinh_trang] ?? r.tinh_trang },
+    { k: "ghi_chu", l: t("Ghi chú"), t: "text", r: (r) => <GhiChuO text={r.ghi_chu} /> },
+    ...(canEdit
+      ? [{
+          k: "tac", l: "",
+          r: (r: CcdcRow) => (
+            <div className="row-actions">
+              <button className="btn btn-outline btn-sm btn-icon" onClick={() => openEdit(r)} title={t("Sửa")} aria-label={t("Sửa")}><Edit size={12} /></button>
+              <button className="btn btn-outline btn-sm btn-icon danger-outline" onClick={() => setXoa(r)} title={t("Vô hiệu hoá")} aria-label={t("Vô hiệu hoá")}><Trash2 size={12} /></button>
+            </div>
+          ),
+        } as CotBang<CcdcRow>]
+      : []),
+  ];
 
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Tài sản cố định")}
-        actions={
-          <>
-            <button className="btn btn-outline" onClick={inTem} disabled={!rows?.length} title={t("In tem QR các dòng đã chọn (hoặc các dòng đang hiển thị)")}>
-              <QrCode size={14} /> {t("In tem QR")}{chon.size ? ` (${chon.size})` : ""}
-            </button>
-            <button className="btn btn-outline" onClick={exportExcel} disabled={!tong}>
-              <Download size={14} /> {t("Xuất Excel")}
-            </button>
-            <button className="btn btn-outline" onClick={() => setShowMin(true)}>
-              <ArchiveRestore size={14} /> {t("Tồn tối thiểu")}
-            </button>
-            {canEdit && (
-              <>
-                <button className="btn btn-outline" onClick={() => setShowNhom(true)}>
-                  <FolderPlus size={14} /> {t("Quản lý nhóm")}
-                </button>
-                <button className="btn btn-primary" onClick={openAdd}>
-                  <Plus size={15} /> {t("Nhập tài sản mới")}
-                </button>
-              </>
-            )}
-          </>
-        }
-        capNhatLuc={capNhatLuc}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
+      <PageHeader title={t("Tài sản cố định")} />
 
       <div className="kpi-grid kpi-grid-4">
         <KpiCard
@@ -421,7 +384,7 @@ export function DanhMucCcdcScreen() {
           value={fmtSo(tt.tong.so_luong)}
           trend={<div className="kpi-trend"><span className="trend-sub">{t("Không tính đã thanh lý / tiêu hủy")}</span></div>}
           subtext={t("Giá trị: {x}", { x: fmtGiaTriDong(tt.tong.gia_tri) })}
-          onClick={() => setTrangThai("")}
+          onClick={() => datLoc({})}
         />
         <KpiCard
           tone="blue"
@@ -436,7 +399,7 @@ export function DanhMucCcdcScreen() {
             </div>
           }
           subtext={t("Giá trị: {x}", { x: fmtGiaTriDong(tt.dangDung.gia_tri) })}
-          onClick={() => setTrangThai("Dang cap phat")}
+          onClick={() => datLoc({ trang_thai: [TRANG_THAI_TS["Dang cap phat"]?.label ?? "Dang cap phat"] })}
         />
         <KpiCard
           tone="blue-light"
@@ -451,7 +414,7 @@ export function DanhMucCcdcScreen() {
             </div>
           }
           subtext={t("Giá trị: {x}", { x: fmtGiaTriDong(tt.trongKho.gia_tri) })}
-          onClick={() => setTrangThai("Trong kho")}
+          onClick={() => datLoc({ trang_thai: [TRANG_THAI_TS["Trong kho"]?.label ?? "Trong kho"] })}
         />
         <KpiCard
           tone="yellow"
@@ -467,177 +430,56 @@ export function DanhMucCcdcScreen() {
             </div>
           }
           subtext={t("{x} hỏng · giá trị {x2}", { x: fmtSo(tt.hong.so_luong), x2: fmtGiaTriDong(tt.xuLy.gia_tri) })}
-          onClick={() => setTrangThai("Hong")}
+          onClick={() => datLoc({ trang_thai: NHOM_XU_LY.map((k) => TRANG_THAI_TS[k]?.label ?? k) })}
         />
       </div>
 
-      <div className="content-card task-card-full">
-        <div className="filter-bar">
-          <div className="topbar-search filter-search">
-            <Search size={15} className="search-icon" />
-            <input type="text" placeholder={t("Tìm mã, tên, số seri...")} value={search} onChange={(e) => setSearch(e.target.value)} className="search-input" />
-          </div>
-          <label className="header-dropdown select-dropdown">
-            <ChonLoc value={nhomFilter} onChange={(e) => setNhomFilter(e.target.value)} aria-label={t("Nhóm")}>
-              <option value="">{t("Tất cả nhóm")}</option>
-              {nhoms.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.ten_nhom}
-                  {n.bat_tat ? "" : t(" (đã tắt)")}
-                </option>
-              ))}
-            </ChonLoc>
-            <ChevronDown size={13} className="dropdown-arrow" />
-          </label>
-          <label className="header-dropdown select-dropdown">
-            <ChonLoc value={khoFilter} onChange={(e) => setKhoFilter(e.target.value)} aria-label={t("Kho")}>
-              <option value="">{t("Tất cả kho")}</option>
-              {khos.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.ten_kho}
-                </option>
-              ))}
-            </ChonLoc>
-            <ChevronDown size={13} className="dropdown-arrow" />
-          </label>
-          {nguoiGiu && (
-            <span className="chip">
-              {t("Người giữ:")} {rows?.find((r) => r.nguoi_dang_giu === nguoiGiu)?.nguoi_dang_giu_ten ?? params.ten ?? nguoiGiu}
-              <button type="button" className="chip-remove" aria-label={t("Bỏ lọc người giữ")} onClick={() => setNguoiGiu("")}>
-                ×
-              </button>
-            </span>
-          )}
+      {msg && <div className="alert alert-success">{msg}</div>}
+      {loi && <div className="alert alert-error">{loi}</div>}
+      {nguoiGiu && (
+        <div>
+          <span className="chip">
+            {t("Người giữ:")} {rows?.find((r) => r.nguoi_dang_giu === nguoiGiu)?.nguoi_dang_giu_ten ?? params.ten ?? nguoiGiu}
+            <button type="button" aria-label={t("Bỏ lọc người giữ")} onClick={() => setNguoiGiu("")}>×</button>
+          </span>
         </div>
+      )}
 
-        <FilterTabs
-          value={trangThai}
-          onChange={setTrangThai}
-          tabs={[
-            { key: "", label: t("Tất cả"), count: tt.tabs.reduce((s, t) => s + t.so_luong, 0) },
-            ...tt.tabs.map((t) => ({ key: t.trang_thai, label: TRANG_THAI_TS[t.trang_thai]?.label ?? t.trang_thai, count: t.so_luong })),
-            ...(trangThai && !tt.tabs.some((t) => t.trang_thai === trangThai)
-              ? [{ key: trangThai, label: TRANG_THAI_TS[trangThai]?.label ?? trangThai, count: 0 }]
-              : []),
-          ]}
+      <div>
+        <BangDemo<CcdcRow>
+          key={locBd.key}
+          id="tai-san-co-dinh"
+          tieuDe={t("Tài sản cố định")}
+          cot={cot}
+          dong={rows ?? []}
+          trong={rows === null ? t("Đang tải dữ liệu…") : t("Không tìm thấy tài sản nào.")}
+          khoa={(r) => r.id}
+          chon={chon as Set<string | number>}
+          onChon={(x) => setChon(new Set([...x].map(String)))}
+          bam={(r) => moTaiSan(r.id)}
+          locBanDau={locBd.F}
+          anMacDinh={["ngay_mua", "so_seri", "don_vi_tinh", "nha_cung_cap", "tinh_trang"]}
+          soDongTrang={[20, 50, 100, 200]}
+          tongTxt={(rs) => fmtGiaTriDong(rs.reduce((s, r) => s + (r.nguyen_gia ?? 0), 0))}
+          tenFile={`Tai_san_co_dinh_${homNayVN()}`}
         />
-
-        {msg && <div className="alert alert-success">{msg}</div>}
-        {loi && <div className="alert alert-error">{loi}</div>}
-
-        <div className="task-table-wrapper">
-          <table className="task-table">
-            <thead>
-              <tr>
-                <th style={{ width: 30 }}>
-                  <input
-                    type="checkbox"
-                    aria-label={t("Chọn tất cả")}
-                    checked={tatCaDangHienDaChon}
-                    onChange={() => setChon(tatCaDangHienDaChon ? new Set() : new Set(hienThi.map((r) => r.id)))}
-                  />
-                </th>
-                <th style={{ width: "13%" }}>{t("Mã tài sản")}</th>
-                <th style={{ width: "22%" }}>{t("Tên tài sản")}</th>
-                <th style={{ width: "14%" }}>{t("Nhóm")}</th>
-                <th style={{ width: "18%" }}>{t("Vị trí / Người giữ")}</th>
-                <th style={{ width: "11%", textAlign: "right" }}>{t("Nguyên giá")}</th>
-                <th style={{ width: "12%", textAlign: "center" }}>{t("Trạng thái")}</th>
-                <th>{t("Ghi chú")}</th>
-                <th style={{ width: "8%", textAlign: "right" }}>{t("Thao tác")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows === null ? (
-                <tr>
-                  <td colSpan={9} className="task-empty">
-                    {t("Đang tải dữ liệu…")}
-                  </td>
-                </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="task-empty">
-                    {t("Không tìm thấy tài sản nào.")}
-                  </td>
-                </tr>
-              ) : (
-                hienThi.map((r) => {
-                  const st = TRANG_THAI_TS[r.trang_thai_hien_tai] ?? { label: r.trang_thai_hien_tai, tone: "neutral" as const };
-                  return (
-                    <tr key={r.id}>
-                      <td data-label={t("Chọn")}>
-                        <input
-                          type="checkbox"
-                          aria-label={t("Chọn {id}", { id: r.id })}
-                          checked={chon.has(r.id)}
-                          onChange={() => {
-                            const s = new Set(chon);
-                            if (s.has(r.id)) s.delete(r.id);
-                            else s.add(r.id);
-                            setChon(s);
-                          }}
-                        />
-                      </td>
-                      <td data-label={t("Mã tài sản")}>
-                        <span className="code-link" role="button" tabIndex={0} onClick={() => moTaiSan(r.id)}>
-                          {r.id}
-                        </span>
-                      </td>
-                      <td data-label={t("Tên tài sản")}>
-                        <div className="strong">
-                          {r.ten_ccdc}
-                          {nhieuCt && <span className="muted"> · {maCongTy(user, r.cong_ty_id)}</span>}
-                        </div>
-                        {r.so_seri && <div className="muted small">SN: {r.so_seri}</div>}
-                      </td>
-                      <td data-label={t("Nhóm")} className="text-secondary">
-                        {r.ten_nhom ?? "-"}
-                      </td>
-                      <td data-label={t("Vị trí / Người giữ")}>
-                        {r.nguoi_dang_giu_ten ? (
-                          <span className="icon-text">
-                            <User size={13} className="text-teal" />
-                            <NvLink ma={r.nguoi_dang_giu} ten={r.nguoi_dang_giu_ten} />
-                          </span>
-                        ) : r.ten_kho ? (
-                          <span className="icon-text text-secondary">
-                            <Store size={13} />
-                            {r.ten_kho}
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td data-label={t("Nguyên giá")} style={{ textAlign: "right" }}>
-                        <TienTe so={r.nguyen_gia} />
-                      </td>
-                      <td data-label={t("Trạng thái")} style={{ textAlign: "center" }}>
-                        <StatusBadge label={st.label} tone={st.tone} />
-                      </td>
-                      <td data-label={t("Ghi chú")}>
-                        <GhiChuO text={r.ghi_chu} />
-                      </td>
-                      <td data-label={t("Thao tác")} style={{ textAlign: "right" }}>
-                        {canEdit && (
-                          <div className="row-actions">
-                            <button className="btn btn-outline btn-sm btn-icon" onClick={() => openEdit(r)} title={t("Sửa")} aria-label={t("Sửa")}>
-                              <Edit size={12} />
-                            </button>
-                            <button className="btn btn-outline btn-sm btn-icon danger-outline" onClick={() => setXoa(r)} title={t("Vô hiệu hoá")} aria-label={t("Vô hiệu hoá")}>
-                              <Trash2 size={12} />
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-        <PhanTrang trang={trang} tong={tong} onDoi={setTrang} donVi={t("tài sản")} ghiChu={chon.size ? t(" · đã chọn {x}", { x: fmtSo(chon.size) }) : null} />
       </div>
+
+      <ThanhViec
+        buoc={chon.size ? t("Đã chọn {x}", { x: fmtSo(chon.size) }) : t("Tài sản cố định")}
+        buocXanh={chon.size > 0}
+        vaiTro={canEdit ? "HCNS" : undefined}
+        moTa={chon.size ? t("In tem QR cho các tài sản đã tick") : t("Tick tài sản để in tem QR; bấm mã để xem lịch sử, QR, báo hỏng")}
+        chinh={chon.size
+          ? { label: <><QrCode size={14} /> {t("In tem QR ({x})", { x: chon.size })} ›</>, onClick: inTem }
+          : canEdit ? { label: <><Plus size={14} /> {t("Nhập tài sản mới")} ›</>, onClick: openAdd } : null}
+        phu={[
+          ...(chon.size ? [{ label: t("Bỏ chọn"), onClick: () => setChon(new Set()) }] : []),
+          ...(chon.size && canEdit ? [{ label: <><Plus size={14} /> {t("Nhập tài sản mới")}</>, onClick: openAdd }] : []),
+          { label: <><ArchiveRestore size={14} /> {t("Tồn tối thiểu")}</>, onClick: () => setShowMin(true) },
+          ...(canEdit ? [{ label: <><FolderPlus size={14} /> {t("Quản lý nhóm")}</>, onClick: () => setShowNhom(true) }] : []),
+        ]}
+      />
 
       {showForm && (
         <Modal size="lg" title={editingId ? t("Sửa tài sản {editingId}", { editingId }) : t("Nhập tài sản cố định mới")} onClose={() => setShowForm(false)}>
@@ -745,7 +587,7 @@ export function DanhMucCcdcScreen() {
           ctTao={ctTao}
           maCt={(id) => maCongTy(user, id)}
           onClose={() => setShowMin(false)}
-          onXemTs={(ten) => (setShowMin(false), setSearch(ten), setTuKhoa(ten))}
+          onXemTs={(ten) => (setShowMin(false), datLoc({ ten_ccdc: ten }))}
         />
       )}
       {showNhom && <QuanLyNhomModal nhoms={nhoms} ctTao={ctTao} nhieuCt={nhieuCt} maCt={(id) => maCongTy(user, id)} onClose={() => setShowNhom(false)} onDoi={loadNhoms} />}

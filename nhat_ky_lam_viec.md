@@ -5,6 +5,8 @@
 
 ## 11/12/2026 — v1.012: Giao diện Apple — giai đoạn 3–4 (bảng dùng chung + thanh việc đáy)
 
+**Đã lên bản thật 02:18 11/12/2026 (giờ VN)** · v1.012 · commit 905aeed · Worker version e6059e64 (gồm cả v1.011 khung 3 cột — chưa deploy riêng). Không có migration.
+
 **Yêu cầu:** "Chờ xong GĐ 3–4" (deploy một lần sau khi xong giai đoạn 3–4).
 
 **Đã làm (cập nhật dần):**

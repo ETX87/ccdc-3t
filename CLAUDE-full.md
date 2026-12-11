@@ -413,7 +413,7 @@ hiện trên bundle production đã build.
   (demo EO đổi → script tự báo dòng lệch) + phần CCDC `ccdc-demo.js`. Đổi giao diện = sửa demo → chạy lại `tao_demo.py` rồi `tao_css_app.py`.
 - `frontend/src/gd/demo.css` TỰ SINH (khung `.gd X`, thành phần `.gd-p X`, `:root` toàn cục). `gd/bo-sung.css` = vá của kit. `gd/apple-cu.css` = lớp phủ class cũ
   (`.content-card`, `.task-table`, `.btn-primary`, `.kpi-card`, `.status-badge`, `.modal-box`…) — nút cũ phải viết dưới `:is(.gd-p,.modal-box)` vì `.gd-p .btn` của demo mạnh hơn.
-- Trùng tên class cũ ↔ demo đã gặp: `.dot` (chấm chú giải TongQuan 7px ↔ mốc 28px) → vá hẹp `.legend-left>.dot`; `.bar` (watermark KPI, đã ẩn). Thêm class mới tránh các tên này.
+- Trùng tên class cũ ↔ demo đã gặp: `.dot` (chấm chú giải TongQuan 7px ↔ mốc 28px) → vá hẹp `.legend-left>.dot`; `.bar` (watermark KPI, đã ẩn); `.tabs` (cũ `flex-wrap: wrap` làm tab thanh trên rớt dòng → `.gd .top .tabs{flex-wrap:nowrap}`). Thêm class mới tránh các tên này.
 - `layout/AppShell.tsx` thay `Layout` + `BottomNav` (đã xoá): cột 1 = nhóm "Tổng quan" (mục đơn của `menu.ts`) + các menu mẹ, Cấu hình ghim đáy; cột 2 = menu con
   (tiêu đề phần `phan`), số đỏ từ `menu_badges`; thanh trên = ‹ quay lại · tiêu đề · tab · `#tb-tren` · chọn công ty · Quét QR · chuông · ô tìm toàn hệ thống (`GlobalSearch`, báo chuỗi gõ cho `KhungCtx.q`).
   Tài khoản (avatar) = tấm trượt: công ty, ngôn ngữ, cài app, đăng xuất. Điện thoại < 980px: thanh teal + nút ⊞ mở lưới menu, cột 2 thành hàng viên thuốc.

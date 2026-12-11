@@ -13,6 +13,8 @@
 - API `GET /phieu-chuyen-kho`: lọc nhiều giá trị nối "|" (loại, trạng thái, kho, kho nguồn theo tên, người lập), ô tìm chữ (mã, ghi chú, kho, người nhận, tên vật tư), khoảng ngày, sắp xếp theo cột (danh sách cột cho phép); link 1 giá trị cũ vẫn chạy.
 - Màn **Phiếu cấp phát & chuyển kho**: bảng kiểu Excel lọc phía server (13.567 phiếu), mặc định tháng này, bấm KPI = đặt lọc; nút lập phiếu chuyển xuống thanh việc đáy; bảng "Hàng đang chuyển tới kho của tôi" dùng bảng dùng chung.
 - Màn **Danh mục tài sản**: tải cả danh sách (~1,4 nghìn TS) và lọc / sắp xếp trên tiêu đề cột (nhóm, kho, người giữ, trạng thái chọn nhiều; ngày, nguyên giá theo khoảng), phân trang trên trình duyệt, cột phụ ẩn sẵn nhưng có trong Excel; bấm KPI = đặt lọc trạng thái; tick dòng → thanh đáy "In tem QR (n)"; Nhập tài sản / Tồn tối thiểu / Quản lý nhóm ở thanh đáy.
+- Màn **Cấp phát & điều chuyển TSCĐ**, **Báo hỏng**, **Thanh lý & tiêu hủy**, **Kiểm kê** (danh sách đợt + chi tiết đợt): bảng dùng chung (mặc định lọc tháng / năm này, bấm KPI = đặt lọc), nút lập phiếu / báo hỏng / đề xuất / quét QR / ghi nhận / hoàn tất đợt xuống thanh đáy; chi tiết đợt kiểm kê đưa 3 tab (Đã kiểm · Chênh lệch · Chưa kiểm) lên thanh trên.
+- Trùng tên class cũ `.tabs` (flex-wrap) làm tab thanh trên rớt dòng → chặn trong `gd/apple-cu.css`; màn có tab và < 1700px ẩn ô chọn công ty khỏi thanh trên (vẫn trong tấm Tài khoản) để giữ 1 dòng.
 
 **Kiểm thử:** typecheck xanh; local bản sao dữ liệu: mở từ menu có số đỏ → tự lọc "Chờ KT duyệt" (3 phiếu); bỏ lọc → 13.567 phiếu phân trang; sắp xếp Giá trị giảm gửi `sap=tong_tien&chieu=desc`; lọc 2 loại gửi `loai=Chuyen kho|Nhap mua` → 3.298 phiếu.
 

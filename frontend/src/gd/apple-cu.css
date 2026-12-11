@@ -139,3 +139,8 @@ html:has(.gd) body{font-family:var(--font)}
 /* ---------- trung ten class cu <-> demo: .dot cu = cham mau 7px o chu giai bieu do (TongQuan), demo .dot = moc tron 28px ---------- */
 .man-cu .legend-left>.dot{min-width:0;width:7px;height:7px;margin:0;padding:0;border:0;display:block}
 .man-cu .watermark-bars .bar{display:block}
+/* trung ten class cu: .tabs (styles.css: flex-wrap wrap, margin-bottom) -> tab chu tren thanh tren phai 1 dong, cuon ngang ben trong */
+.gd .top .tabs{flex-wrap:nowrap;margin-bottom:0}
+.gd .top .tabs button{flex:none}
+/* thanh tren co tab chu + man < 1700px: an o chon cong ty (van con trong tam Tai khoan) de du cho tab + cong cu bang tren 1 dong */
+@media (max-width:1700px){.gd .top:has(.tabs) .tren-cty{display:none}.gd .top:has(.tabs) .topbar-search{width:150px}}

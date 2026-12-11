@@ -3,7 +3,6 @@ import { NvLink } from "../components/LienKet";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeftRight, CalendarDays, ChevronDown, Download, Laptop, Plus, UserCheck } from "lucide-react";
-import { exportRowsToExcel } from "../lib/exportExcel";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Modal } from "../components/Modal";
@@ -25,6 +24,9 @@ import type { LoaiKho } from "../types";
 import { PhanTrang, useTrangKhach } from "../components/PhanTrang";
 import { GhiChuO, LoaiChip, NgayCho } from "../components/NoiBat";
 import { ChonLoc } from "../components/ChonLoc";
+import { BangDemo, type CotBang, type Loc } from "../gd/Bang";
+import { ThanhViec } from "../components/ThanhViec";
+import { MaCopy } from "../components/MaCopy";
 
 interface NhanVienRow {
   ma_nv: string;
@@ -118,9 +120,17 @@ export function GiaoNhanScreen() {
 
   const [phieus, setPhieus] = useState<PhieuRow[] | null>(null);
   const [choXacNhan, setChoXacNhan] = useState<PhieuRow[]>([]);
-  const [thang, setThang] = useState(params.thang ?? homNayVN().slice(0, 7));
-  const [loaiLoc, setLoaiLoc] = useState(params.loai ?? "");
-  const [tabXn, setTabXn] = useState<TabXacNhan>(params.da_xac_nhan === "0" ? "cho" : "tat-ca");
+  // v1.012 bang kieu Excel: tai ca danh sach phieu, loc / sap xep tren tieu de cot. Bo loc ban dau tu link (thang / loai / chua xac nhan) hoac bam KPI.
+  const thangNay = params.thang ?? (params.da_xac_nhan === "0" || params.loai ? "" : homNayVN().slice(0, 7));
+  const locTuParams = (): Loc => {
+    const F: Loc = {};
+    if (thangNay) F.ngay_lap = [`${thangNay}-01`, `${thangNay}-31`];
+    if (params.loai && LOAI_GIAO_NHAN[params.loai]) F.loai = [LOAI_GIAO_NHAN[params.loai]];
+    if (params.da_xac_nhan === "0") F.xac_nhan = [t("Chờ xác nhận"), t("Quá 48 giờ"), t("Chờ kế toán duyệt")];
+    return F;
+  };
+  const [locBd, setLocBd] = useState<{ key: number; F: Loc }>(() => ({ key: 0, F: locTuParams() }));
+  const datLoc = (F: Loc) => setLocBd((x) => ({ key: x.key + 1, F }));
   const [showForm, setShowForm] = useState(false);
   const [dangTai, setDangTai] = useState(false);
   const [capNhatLuc, setCapNhatLuc] = useState<string | null>(null);
@@ -130,12 +140,9 @@ export function GiaoNhanScreen() {
   const load = useCallback(async () => {
     setDangTai(true);
     setLoi(null);
-    const qs = new URLSearchParams();
-    if (thang) qs.set("thang", thang);
-    if (loaiLoc) qs.set("loai_phieu", loaiLoc);
     try {
       const [ds, cho] = await Promise.all([
-        api.get<{ rows: PhieuRow[] }>(`/phieu-giao-nhan?${qs}`),
+        api.get<{ rows: PhieuRow[] }>("/phieu-giao-nhan"),
         api.get<{ rows: PhieuRow[] }>("/phieu-giao-nhan?da_xac_nhan=0"),
       ]);
       setPhieus(ds.rows);
@@ -147,81 +154,48 @@ export function GiaoNhanScreen() {
     } finally {
       setDangTai(false);
     }
-  }, [thang, loaiLoc]);
+  }, []);
   useEffect(() => {
     load();
   }, [load]);
   useKhiThayDoi(load);
 
   const choToi = (viec?.rows ?? []).filter((r) => r.hanh_dong === "xac_nhan_gn");
-  const hienThi = (phieus ?? []).filter((p) => (tabXn === "cho" ? !p.da_xac_nhan : tabXn === "xong" ? !!p.da_xac_nhan : true));
-  const tGn = useTrangKhach(hienThi, [tabXn]);
-  const soTs = (phieus ?? []).reduce((s, p) => s + p.so_luong_ccdc, 0);
+  const thangKpi = homNayVN().slice(0, 7);
+  const phieuThang = (phieus ?? []).filter((p) => p.ngay_lap?.startsWith(thangKpi));
+  const soTs = phieuThang.reduce((s, p) => s + p.so_luong_ccdc, 0);
   const choQuaHan = choXacNhan.filter((p) => quaHan(p.ngay_lap)).length;
-  // Xuat dung cac dong dang loc (thang + loai + tab xac nhan) - danh sach da tai du ve may, khong phan trang server.
-  async function xuatExcel() {
-    if (!hienThi.length) return;
-    await exportRowsToExcel(
-      hienThi.map((p) => {
-        const [tu, den] = tuDenChu(p);
-        return {
-          ma_phieu: p.ma_phieu ?? p.id,
-          loai: p.trang_thai_duyet ? t("Chuyển công ty") : (LOAI_GIAO_NHAN[p.loai_phieu] ?? p.loai_phieu),
-          tu,
-          den,
-          so_ts: p.so_luong_ccdc,
-          tai_san: p.tom_tat ?? "",
-          nguoi_lap: p.nguoi_lap,
-          ngay_lap: p.ngay_lap,
-          xac_nhan: trangThaiChu(p),
-          ghi_chu: p.ghi_chu ?? "",
-        };
-      }),
-      `Giao_nhan_TSCD_${thang || homNayVN()}.xlsx`,
-      "Giao nhan TSCD",
-      { ma_phieu: t("Mã phiếu"), loai: t("Loại"), tu: t("Từ"), den: t("Đến"), so_ts: t("Số TS"), tai_san: t("Tài sản"), nguoi_lap: t("Người lập"), ngay_lap: t("Ngày lập"), xac_nhan: t("Xác nhận"), ghi_chu: t("Ghi chú") },
-    );
-  }
-
-  const tenThang = thang ? `${thang.slice(5)}/${thang.slice(0, 4)}` : t("mọi thời điểm");
+  const tenThang = `${thangKpi.slice(5)}/${thangKpi.slice(0, 4)}`;
 
   if (!user) return null;
   const loaiCoTheChon: Loai[] = myKho.length ? ["Cap phat", "Thu hoi", "Dieu chuyen", "Chuyen kho"] : ["Dieu chuyen"];
 
+  const loaiChu = (p: PhieuRow) => (p.trang_thai_duyet ? t("Chuyển công ty") : (LOAI_GIAO_NHAN[p.loai_phieu] ?? p.loai_phieu));
+  const cot: CotBang<PhieuRow>[] = [
+    { k: "ma_phieu", l: t("Mã phiếu"), t: "text", v: (p) => p.ma_phieu ?? p.id, r: (p) => <MaCopy ma={p.ma_phieu ?? p.id.slice(0, 8)} onMo={() => moPhieu("giao_nhan", p.id)} />, m: "title" },
+    { k: "loai", l: t("Loại"), t: "set", v: loaiChu, r: (p) => <LoaiChip loai={p.trang_thai_duyet ? "Chuyen cong ty" : p.loai_phieu} nhan={loaiChu(p)} />, m: "sub" },
+    { k: "tu", l: t("Từ"), t: "set", v: (p) => tuDenChu(p)[0], r: (p) => tuDen(p)[0] ?? "-", m: "sub" },
+    { k: "den", l: t("Đến"), t: "set", v: (p) => tuDenChu(p)[1], r: (p) => tuDen(p)[1] ?? "-", m: "sub" },
+    { k: "so_luong_ccdc", l: t("Số TS"), t: "num", al: "r", m: "amt" },
+    { k: "tom_tat", l: t("Tài sản"), t: "text", r: (p) => <span className="o-gon" title={p.tom_tat ?? ""}>{p.tom_tat}</span> },
+    { k: "ngay_lap", l: t("Ngày lập"), t: "date", v: (p) => p.ngay_lap?.slice(0, 10), x: (p) => p.ngay_lap, r: (p) => <NgayCho ngay={p.ngay_lap} dangCho={!p.da_xac_nhan && p.trang_thai_duyet !== "Ke toan tu choi"} />, m: "meta" },
+    {
+      k: "xac_nhan", l: t("Xác nhận"), t: "set", v: trangThaiChu, m: "badge",
+      r: (p) => {
+        const tre = !p.da_xac_nhan && quaHan(p.ngay_lap);
+        if (p.trang_thai_duyet === "Cho ke toan duyet") return <StatusBadge label={t("Chờ kế toán duyệt")} tone="warning" />;
+        if (p.trang_thai_duyet === "Ke toan tu choi") return <StatusBadge label={t("Kế toán từ chối")} tone="danger" />;
+        if (p.da_xac_nhan) return <StatusBadge label={t("Đã xác nhận")} tone="success" />;
+        return <StatusBadge label={tre ? t("Quá 48 giờ") : t("Chờ xác nhận")} tone={tre ? "danger" : "warning"} />;
+      },
+    },
+    { k: "nguoi_lap", l: t("Người lập"), t: "set", m: "meta" },
+    { k: "ghi_chu", l: t("Ghi chú"), t: "text", r: (p) => <GhiChuO text={p.ghi_chu} /> },
+  ];
+
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Điều chuyển tài sản")}
-        filters={
-          <>
-            <input type="month" className="header-month" value={thang} onChange={(e) => setThang(e.target.value)} aria-label={t("Tháng")} />
-            <label className="header-dropdown select-dropdown">
-              <ChonLoc value={loaiLoc} onChange={(e) => setLoaiLoc(e.target.value)} aria-label={t("Loại phiếu")}>
-                <option value="">{t("Tất cả loại phiếu")}</option>
-                {Object.entries(LOAI_GIAO_NHAN).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </ChonLoc>
-              <ChevronDown size={13} className="dropdown-arrow" />
-            </label>
-          </>
-        }
-        actions={
-          <>
-            <button className="btn btn-outline" onClick={xuatExcel} disabled={!hienThi.length}>
-              <Download size={14} /> {t("Xuất Excel")}
-            </button>
-            <button className="btn btn-primary" onClick={() => setShowForm(true)}>
-              <Plus size={15} /> {t("Lập phiếu giao nhận")}
-            </button>
-          </>
-        }
-        capNhatLuc={capNhatLuc}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
+      <PageHeader title={t("Điều chuyển tài sản")} />
 
       <div className="kpi-grid kpi-grid-4">
         <KpiCard
@@ -229,17 +203,17 @@ export function GiaoNhanScreen() {
           icon={<CalendarDays size={20} className="text-white" />}
           watermark={<ArrowLeftRight size={52} />}
           label={t("Phiếu {tenThang}", { tenThang })}
-          value={fmtSo(phieus?.length ?? 0)}
+          value={fmtSo(phieuThang.length)}
           trend={
             <div className="kpi-trend">
               <span className="trend-sub">
                 {Object.entries(LOAI_GIAO_NHAN)
-                  .map(([k, v]) => `${(phieus ?? []).filter((p) => p.loai_phieu === k).length} ${v.toLowerCase()}`)
+                  .map(([k, v]) => `${phieuThang.filter((p) => p.loai_phieu === k).length} ${v.toLowerCase()}`)
                   .join(" · ")}
               </span>
             </div>
           }
-          onClick={() => setTabXn("tat-ca")}
+          onClick={() => datLoc({ ngay_lap: [`${thangKpi}-01`, `${thangKpi}-31`] })}
         />
         <KpiCard
           tone="blue"
@@ -262,7 +236,7 @@ export function GiaoNhanScreen() {
               <span className="trend-sub">{t("phiếu quá 48 giờ (mọi tháng)")}</span>
             </div>
           }
-          onClick={() => (setThang(""), setTabXn("cho"))}
+          onClick={() => datLoc({ xac_nhan: [t("Chờ xác nhận"), t("Quá 48 giờ"), t("Chờ kế toán duyệt")] })}
         />
         <KpiCard
           tone="purple"
@@ -278,97 +252,31 @@ export function GiaoNhanScreen() {
       {msg && <div className="alert alert-success">{msg}</div>}
       {loi && <div className="alert alert-error">{loi}</div>}
 
-      <div className="content-card task-card-full">
-        <div className="card-header">
-          <div className="card-title-wrap">
-            <ArrowLeftRight size={18} className="card-title-icon text-teal" />
-            <h2 className="card-title">{t("Phiếu giao nhận tài sản cố định")}</h2>
-          </div>
-          <FilterTabs<TabXacNhan>
-            value={tabXn}
-            onChange={setTabXn}
-            tabs={[
-              { key: "tat-ca", label: t("Tất cả"), count: phieus?.length ?? 0 },
-              { key: "cho", label: t("Chưa xác nhận"), count: (phieus ?? []).filter((p) => !p.da_xac_nhan).length },
-              { key: "xong", label: t("Đã xác nhận"), count: (phieus ?? []).filter((p) => p.da_xac_nhan).length },
-            ]}
-          />
-        </div>
-        <div className="task-table-wrapper">
-          <table className="task-table">
-            <thead>
-              <tr>
-                <th style={{ width: "13%" }}>{t("Mã phiếu")}</th>
-                <th style={{ width: "11%" }}>{t("Loại")}</th>
-                <th style={{ width: "17%" }}>{t("Từ")}</th>
-                <th style={{ width: "17%" }}>{t("Đến")}</th>
-                <th>{t("Tài sản")}</th>
-                <th style={{ width: "12%" }}>{t("Ngày lập")}</th>
-                <th style={{ width: "12%", textAlign: "center" }}>{t("Xác nhận")}</th>
-                <th>{t("Ghi chú")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {phieus === null && (
-                <tr>
-                  <td colSpan={8} className="task-empty">
-                    {t("Đang tải…")}
-                  </td>
-                </tr>
-              )}
-              {phieus !== null && hienThi.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="task-empty">
-                    {t("Không có phiếu nào")} {thang ? t("trong tháng {tenThang}", { tenThang }) : ""}.
-                  </td>
-                </tr>
-              )}
-              {tGn.dongTrang.map((p) => {
-                const [tu, den] = tuDen(p);
-                const tre = !p.da_xac_nhan && quaHan(p.ngay_lap);
-                return (
-                  <tr key={p.id} className={tre ? "row-overdue" : undefined}>
-                    <td data-label={t("Mã phiếu")}>
-                      <span className="code-link" role="button" tabIndex={0} onClick={() => moPhieu("giao_nhan", p.id)}>
-                        {p.ma_phieu ?? p.id.slice(0, 8)}
-                      </span>
-                    </td>
-                    <td data-label={t("Loại")}>
-                      <LoaiChip loai={p.trang_thai_duyet ? "Chuyen cong ty" : p.loai_phieu} nhan={p.trang_thai_duyet ? t("Chuyển công ty") : (LOAI_GIAO_NHAN[p.loai_phieu] ?? p.loai_phieu)} />
-                    </td>
-                    <td data-label={t("Từ")} className="text-secondary">
-                      {tu ?? "-"}
-                    </td>
-                    <td data-label={t("Đến")}>{den ?? "-"}</td>
-                    <td data-label={t("Tài sản")}>
-                      <span className="strong">{t("{x} TS", { x: p.so_luong_ccdc })}</span>
-                      {p.tom_tat && <span className="muted small"> · {p.tom_tat}</span>}
-                    </td>
-                    <td data-label={t("Ngày lập")}>
-                      <NgayCho ngay={p.ngay_lap} dangCho={!p.da_xac_nhan && p.trang_thai_duyet !== "Ke toan tu choi"} />
-                    </td>
-                    <td data-label={t("Xác nhận")} style={{ textAlign: "center" }}>
-                      {p.trang_thai_duyet === "Cho ke toan duyet" ? (
-                        <StatusBadge label={t("Chờ kế toán duyệt")} tone="warning" />
-                      ) : p.trang_thai_duyet === "Ke toan tu choi" ? (
-                        <StatusBadge label={t("Kế toán từ chối")} tone="danger" />
-                      ) : p.da_xac_nhan ? (
-                        <StatusBadge label={t("Đã xác nhận")} tone="success" />
-                      ) : (
-                        <StatusBadge label={tre ? t("Quá 48 giờ") : t("Chờ xác nhận")} tone={tre ? "danger" : "warning"} />
-                      )}
-                    </td>
-                    <td data-label={t("Ghi chú")}>
-                      <GhiChuO text={p.ghi_chu} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <PhanTrang trang={tGn.trang} tong={tGn.tong} onDoi={tGn.setTrang} donVi={t("phiếu")} />
+      <div>
+        <BangDemo<PhieuRow>
+          key={locBd.key}
+          id="giao-nhan-tscd"
+          tieuDe={t("Phiếu giao nhận tài sản cố định")}
+          cot={cot}
+          dong={phieus ?? []}
+          trong={phieus === null ? t("Đang tải…") : t("Không có phiếu nào khớp bộ lọc")}
+          bam={(p) => moPhieu("giao_nhan", p.id)}
+          locBanDau={locBd.F}
+          anMacDinh={["nguoi_lap"]}
+          soDongTrang={[20, 50, 100]}
+          tenFile={`Giao_nhan_TSCD_${homNayVN()}`}
+        />
       </div>
+
+      <ThanhViec
+        buoc={t("Giao nhận tài sản")}
+        vaiTro={toanQuyen ? t("HCNS · thủ kho") : t("Quản lý")}
+        moTa={choToi.length ? t("{x} phiếu chờ bạn xác nhận đã nhận", { x: choToi.length }) : t("Cấp phát / thu hồi / điều chuyển / chuyển kho — bên nhận xác nhận trong 48 giờ")}
+        chinh={choToi.length
+          ? { label: <>{t("Xác nhận phiếu chờ tôi")} ›</>, onClick: () => moPhieu("giao_nhan", choToi[0].id) }
+          : { label: <><Plus size={14} /> {t("Lập phiếu giao nhận")} ›</>, onClick: () => setShowForm(true) }}
+        phu={choToi.length ? [{ label: <><Plus size={14} /> {t("Lập phiếu giao nhận")}</>, onClick: () => setShowForm(true) }] : []}
+      />
 
       {showForm && (
         <LapPhieuModal

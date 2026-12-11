@@ -4,6 +4,9 @@ import { api } from "../api/client";
 import { useRefreshUser } from "../auth/AuthContext";
 import { Modal } from "../components/Modal";
 import { PageHeader } from "../components/PageHeader";
+import { BangDemo, type CotBang } from "../gd/Bang";
+import { ThanhViec } from "../components/ThanhViec";
+import { MaCopy } from "../components/MaCopy";
 import { KpiCard } from "../components/KpiCard";
 import { StatusBadge } from "../components/StatusBadge";
 import { fmtSo } from "../lib/format";
@@ -84,17 +87,7 @@ export function CongTyScreen() {
   const hoatDong = ds.filter((r) => r.bat_tat);
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Công ty (pháp nhân)")}
-        actions={
-          <button className="btn btn-primary" onClick={() => setForm({ id: null, ma: "", ten: "", mst: "", dia_chi: "", mac_dinh: false, bat_tat: true })}>
-            <Plus size={15} /> {t("Thêm công ty")}
-          </button>
-        }
-        capNhatLuc={capNhatLuc}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
+      <PageHeader title={t("Công ty (pháp nhân)")} />
       {loi && <div className="alert alert-error">{loi}</div>}
       {msg && <div className="alert alert-success">{msg}</div>}
 
@@ -109,69 +102,36 @@ export function CongTyScreen() {
         <div className="alert alert-info">
           {t("Mỗi công ty quản lý tồn kho độc lập: kho, danh mục vật tư / nhóm tài sản, tài sản và nhân viên riêng. Chuyển hàng / tài sản giữa 2 công ty phải qua Kế toán công ty nguồn duyệt. Công ty mặc định nhận nhân sự mới đồng bộ từ ETX.")}
         </div>
-        <div className="task-table-wrapper">
-          <table className="task-table">
-            <thead>
-              <tr>
-                <th style={{ width: "12%" }}>{t("Mã")}</th>
-                <th>{t("Tên công ty")}</th>
-                <th style={{ width: "14%" }}>{t("Mã số thuế")}</th>
-                <th style={{ width: "8%", textAlign: "right" }}>{t("Kho")}</th>
-                <th style={{ width: "10%", textAlign: "right" }}>{t("Tài sản")}</th>
-                <th style={{ width: "10%", textAlign: "right" }}>{t("Nhân viên")}</th>
-                <th style={{ width: "14%", textAlign: "center" }}>{t("Trạng thái")}</th>
-                <th style={{ width: "10%", textAlign: "right" }}>{t("Thao tác")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows === null && (
-                <tr>
-                  <td colSpan={8} className="task-empty">
-                    {t("Đang tải…")}
-                  </td>
-                </tr>
-              )}
-              {ds.map((r) => (
-                <tr key={r.id}>
-                  <td data-label={t("Mã")} className="strong">
-                    {r.ma}
-                  </td>
-                  <td data-label={t("Tên công ty")}>
-                    <div className="cell-stack">
-                      <span>{r.ten}</span>
-                      {r.dia_chi && <span className="small text-secondary">{r.dia_chi}</span>}
-                    </div>
-                  </td>
-                  <td data-label={t("Mã số thuế")}>{r.mst ?? "-"}</td>
-                  <td data-label={t("Kho")} style={{ textAlign: "right" }}>
-                    {fmtSo(r.so_kho)}
-                  </td>
-                  <td data-label={t("Tài sản")} style={{ textAlign: "right" }}>
-                    {fmtSo(r.so_ts)}
-                  </td>
-                  <td data-label={t("Nhân viên")} style={{ textAlign: "right" }}>
-                    {fmtSo(r.so_nv)}
-                  </td>
-                  <td data-label={t("Trạng thái")} style={{ textAlign: "center" }}>
-                    <div className="cell-stack" style={{ alignItems: "center" }}>
-                      <StatusBadge label={r.bat_tat ? t("Hoạt động") : t("Ngừng")} tone={r.bat_tat ? "success" : "neutral"} />
-                      {!!r.mac_dinh && <StatusBadge label={t("Mặc định")} tone="warning" />}
-                    </div>
-                  </td>
-                  <td data-label={t("Thao tác")} style={{ textAlign: "right" }}>
-                    <button
-                      className="btn btn-outline btn-sm"
-                      onClick={() => setForm({ id: r.id, ma: r.ma, ten: r.ten, mst: r.mst ?? "", dia_chi: r.dia_chi ?? "", mac_dinh: !!r.mac_dinh, bat_tat: !!r.bat_tat })}
-                    >
-                      {t("Sửa")}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <BangDemo<CongTyRow>
+          id="cong-ty"
+          tieuDe={t("Công ty")}
+          cot={[
+            { k: "ma", l: t("Mã"), t: "text", r: (r) => <MaCopy ma={r.ma} />, m: "title" },
+            { k: "ten", l: t("Tên công ty"), t: "text", r: (r) => <div className="cell-stack"><span>{r.ten}</span>{r.dia_chi && <span className="small text-secondary">{r.dia_chi}</span>}</div>, x: (r) => r.ten, m: "sub" },
+            { k: "dia_chi", l: t("Địa chỉ"), xls: true, v: (r) => r.dia_chi ?? "" },
+            { k: "mst", l: t("Mã số thuế"), t: "text", v: (r) => r.mst ?? "", r: (r) => (r.mst ? <MaCopy ma={r.mst} /> : "-"), m: "meta" },
+            { k: "so_kho", l: t("Kho"), t: "num", al: "r", m: "meta" },
+            { k: "so_ts", l: t("Tài sản"), t: "num", al: "r", m: "amt" },
+            { k: "so_nv", l: t("Nhân viên"), t: "num", al: "r", m: "meta" },
+            {
+              k: "trang_thai", l: t("Trạng thái"), t: "set", v: (r) => [r.bat_tat ? t("Hoạt động") : t("Ngừng"), ...(r.mac_dinh ? [t("Mặc định")] : [])], m: "badge",
+              r: (r) => <div className="cell-stack" style={{ alignItems: "center" }}><StatusBadge label={r.bat_tat ? t("Hoạt động") : t("Ngừng")} tone={r.bat_tat ? "success" : "neutral"} />{!!r.mac_dinh && <StatusBadge label={t("Mặc định")} tone="warning" />}</div>,
+            },
+            { k: "tac", l: "", r: (r) => <button className="btn btn-outline btn-sm" onClick={() => setForm({ id: r.id, ma: r.ma, ten: r.ten, mst: r.mst ?? "", dia_chi: r.dia_chi ?? "", mac_dinh: !!r.mac_dinh, bat_tat: !!r.bat_tat })}>{t("Sửa")}</button> },
+          ] as CotBang<CongTyRow>[]}
+          dong={ds}
+          trong={rows === null ? t("Đang tải…") : t("Chưa có công ty.")}
+          anMacDinh={["dia_chi"]}
+          tenFile="Cong_ty"
+        />
       </div>
+
+      <ThanhViec
+        buoc={t("Công ty (pháp nhân)")}
+        vaiTro="Admin"
+        moTa={t("Tạo công ty mới tự sinh Kho mua hàng + Kho tổng HCNS riêng; công ty mặc định nhận nhân sự mới từ ETX")}
+        chinh={{ label: <><Plus size={14} /> {t("Thêm công ty")} ›</>, onClick: () => setForm({ id: null, ma: "", ten: "", mst: "", dia_chi: "", mac_dinh: false, bat_tat: true }) }}
+      />
 
       {form && (
         <Modal title={form.id ? t("Sửa công ty {x}", { x: form.ma }) : t("Thêm công ty")} onClose={() => setForm(null)}>

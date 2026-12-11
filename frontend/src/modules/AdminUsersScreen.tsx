@@ -13,7 +13,9 @@ import { fmtKichThuoc } from "../lib/dinhKem";
 import { useNav } from "../lib/navigation";
 import { baoThayDoi, useKhiThayDoi } from "../lib/suKien";
 import { tenVaiTro, thongBaoLoi, VAI_TRO } from "../lib/nhan";
-import { PhanTrang, useTrangKhach } from "../components/PhanTrang";
+import { BangDemo, type CotBang } from "../gd/Bang";
+import { useThanhTren } from "../gd/ThanhTren";
+import { ThanhViec } from "../components/ThanhViec";
 import { ChonLoc } from "../components/ChonLoc";
 
 interface UserRow {
@@ -71,8 +73,7 @@ export function AdminUsersScreen() {
   const { navigate } = useNav();
   const [rows, setRows] = useState<UserRow[] | null>(null);
   const [tab, setTab] = useState<Tab>("cho-duyet");
-  const [tim, setTim] = useState("");
-  const [vaiTroLoc, setVaiTroLoc] = useState("tat-ca");
+
   const [thayDoi, setThayDoi] = useState<ThayDoi | null>(null);
   const [busy, setBusy] = useState(false);
   const [loiModal, setLoiModal] = useState<string | null>(null);
@@ -116,17 +117,14 @@ export function AdminUsersScreen() {
   const chuaLienKet = r0.filter((u) => u.trang_thai_duyet === "Da duyet" && !u.ma_nv && !u.email.endsWith("@he-thong.local")).length;
 
   const ds = useMemo(() => {
-    const tuKhoa = tim.trim().toLowerCase();
     return r0.filter((u) => {
       if (tab === "cho-duyet" && u.trang_thai_duyet !== "Cho duyet") return false;
       if (tab === "da-duyet" && (u.trang_thai_duyet !== "Da duyet" || u.bi_khoa)) return false;
       if (tab === "tu-choi" && u.trang_thai_duyet !== "Tu choi") return false;
       if (tab === "bi-khoa" && !u.bi_khoa) return false;
-      if (vaiTroLoc !== "tat-ca" && (u.vai_tro ?? "") !== vaiTroLoc) return false;
-      return !tuKhoa || `${u.email} ${u.ten ?? ""} ${u.ten_nv ?? ""} ${u.ma_nv ?? ""}`.toLowerCase().includes(tuKhoa);
+      return true;
     });
-  }, [r0, tab, tim, vaiTroLoc]);
-  const tUser = useTrangKhach(ds, [tab, tim, vaiTroLoc]);
+  }, [r0, tab]);
 
   async function apDung() {
     if (!thayDoi) return;
@@ -151,33 +149,96 @@ export function AdminUsersScreen() {
     setThayDoi({ user, body, moTa });
   };
 
+  // v1.012: nhom trang thai -> tab thanh tren; vai tro / tim -> loc tren tieu de cot (bang dung chung).
+  useThanhTren(
+    {
+      tieuDe: t("Tài khoản & phân quyền"),
+      tabs: [
+        { k: "cho-duyet", l: t("Chờ duyệt"), c: dem["cho-duyet"], red: dem["cho-duyet"] > 0 },
+        { k: "da-duyet", l: t("Đang hoạt động"), c: dem["da-duyet"] },
+        { k: "bi-khoa", l: t("Bị khoá"), c: dem["bi-khoa"] },
+        { k: "tu-choi", l: t("Từ chối"), c: dem["tu-choi"] },
+        { k: "tat-ca", l: t("Tất cả"), c: dem["tat-ca"] },
+      ],
+      tab,
+      onTab: (k) => setTab(k as Tab),
+    },
+    [tab, dem["cho-duyet"], dem["da-duyet"], dem["bi-khoa"], dem["tu-choi"], dem["tat-ca"]],
+  );
+  const cot: CotBang<UserRow>[] = [
+    {
+      k: "tai_khoan", l: t("Tài khoản"), t: "text", v: (u) => `${u.ten ?? ""} ${u.email}`, x: (u) => u.email, m: "title",
+      r: (u) => (
+        <div className="icon-text">
+          {u.anh_dai_dien ? <img className="avatar-chu" src={u.anh_dai_dien} alt="" referrerPolicy="no-referrer" /> : <span className="avatar-chu">{chuDau(u.ten || u.email)}</span>}
+          <div className="cell-stack">
+            <span className="strong">{u.ten || "-"}</span>
+            <span className="small text-secondary">{u.email} {t("· tạo")} {fmtNgayGio(u.created_at).slice(0, 10)}</span>
+          </div>
+        </div>
+      ),
+    },
+    { k: "ten", l: t("Tên"), xls: true, v: (u) => u.ten ?? "" },
+    {
+      k: "ho_so", l: t("Hồ sơ nhân viên"), t: "text", v: (u) => (u.ma_nv ? `${u.ten_nv ?? ""} ${u.ma_nv}` : t("Chưa liên kết")), m: "sub",
+      r: (u) => (u.ma_nv ? <div className="cell-stack"><span>{u.ten_nv}</span><span className="small text-secondary">{u.ma_nv}{u.bo_phan ? ` · ${u.bo_phan}` : ""}</span></div> : <span className="muted">{t("Chưa liên kết")}</span>),
+    },
+    {
+      k: "vai_tro", l: t("Vai trò"), t: "set", v: (u) => tenVaiTro(u.vai_tro), m: "badge",
+      r: (u) => {
+        const daDuyet = u.trang_thai_duyet === "Da duyet";
+        return (
+          <>
+            {daDuyet ? (
+              <ChonLoc value={u.vai_tro ?? ""} aria-label={t("Vai trò")} title={MO_TA_VAI_TRO[u.vai_tro ?? ""]}
+                onChange={(e) => { const v = (e.target.value || null) as VaiTro | null; hoi(u, { vai_tro: v }, t("Đổi vai trò thành {x}", { x: tenVaiTro(v) })); }}>
+                <option value="">{t("Nhân viên")}</option>
+                {Object.entries(VAI_TRO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </ChonLoc>
+            ) : tenVaiTro(u.vai_tro)}
+            {daDuyet && !["Admin", "Ke toan", "HCNS"].includes(u.vai_tro ?? "") && (
+              <label className="check-label small" style={{ marginTop: 5 }} title={t("Chỉ xem tồn kho tiêu hao mọi kho, Kho & tồn và danh mục tài sản của công ty - không thêm quyền lập / duyệt phiếu")}>
+                <input type="checkbox" checked={!!u.xem_ton} onChange={() => hoi(u, { xem_ton: !u.xem_ton }, u.xem_ton ? t("Bỏ quyền xem tồn kho toàn công ty") : t("Cấp quyền xem tồn kho toàn công ty"))} />
+                {t("Xem tồn kho toàn công ty")}
+              </label>
+            )}
+          </>
+        );
+      },
+    },
+    { k: "kho_thu_kho", l: t("Thủ kho"), t: "text", v: (u) => u.kho_thu_kho ?? "", r: (u) => <span className="text-secondary small">{u.kho_thu_kho ?? "-"}</span>, m: "meta" },
+    {
+      k: "cong_ty", l: t("Công ty"), t: "set", m: "meta",
+      v: (u) => (u.vai_tro === "Admin" ? t("Tất cả") : [...new Set([...(u.cong_ty_nv != null ? [u.cong_ty_nv] : []), ...u.cong_ty_gan])].map(maCt)),
+      r: (u) => (u.vai_tro === "Admin" ? <span className="muted">{t("Tất cả")}</span> : (
+        <button className="btn btn-outline btn-sm" title={t("Công ty được xem: công ty của hồ sơ nhân viên + công ty gán thêm")} disabled={u.trang_thai_duyet !== "Da duyet"}
+          onClick={() => { setLoiModal(null); const macDinh = congTys.find((c) => c.mac_dinh)?.id; setGanCt({ user: u, chon: u.cong_ty_gan.length || u.cong_ty_nv != null || macDinh == null ? u.cong_ty_gan : [macDinh] }); }}>
+          <Building2 size={12} /> {[...new Set([...(u.cong_ty_nv != null ? [u.cong_ty_nv] : []), ...u.cong_ty_gan])].map(maCt).join(" + ") || (congTys.find((c) => c.mac_dinh)?.ma ?? "-")}
+        </button>
+      )),
+    },
+    {
+      k: "trang_thai", l: t("Trạng thái"), t: "set", v: (u) => [TRANG_THAI_LABEL[u.trang_thai_duyet].label, ...(u.bi_khoa ? [t("Đã khoá")] : [])], m: "badge",
+      r: (u) => <div className="cell-stack" style={{ alignItems: "center" }}><StatusBadge label={TRANG_THAI_LABEL[u.trang_thai_duyet].label} tone={TRANG_THAI_LABEL[u.trang_thai_duyet].tone} />{u.bi_khoa && <StatusBadge label={t("Đã khoá")} tone="danger" />}</div>,
+    },
+    { k: "created_at", l: t("Ngày tạo"), t: "date", v: (u) => u.created_at?.slice(0, 10), xls: true },
+    {
+      k: "tac", l: "",
+      r: (u) => {
+        const daDuyet = u.trang_thai_duyet === "Da duyet";
+        return (
+          <div className="row-actions">
+            {!daDuyet && <button className="btn btn-primary btn-sm" onClick={() => hoi(u, { trang_thai_duyet: "Da duyet" }, t("Duyệt tài khoản"))}>{t("Duyệt")}</button>}
+            {u.trang_thai_duyet === "Cho duyet" && <button className="btn btn-outline btn-sm danger-outline" onClick={() => hoi(u, { trang_thai_duyet: "Tu choi" }, t("Từ chối tài khoản"))}>{t("Từ chối")}</button>}
+            {daDuyet && <button className={`btn btn-outline btn-sm${u.bi_khoa ? "" : " danger-outline"}`} onClick={() => hoi(u, { bi_khoa: !u.bi_khoa }, u.bi_khoa ? t("Mở khoá tài khoản") : t("Khoá tài khoản"))}>{u.bi_khoa ? t("Mở khoá") : t("Khoá")}</button>}
+          </div>
+        );
+      },
+    },
+  ];
+
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Tài khoản & phân quyền")}
-        filters={
-          <label className="header-dropdown select-dropdown">
-            <ChonLoc value={vaiTroLoc} onChange={(e) => setVaiTroLoc(e.target.value)} aria-label={t("Vai trò")}>
-              <option value="tat-ca">{t("Mọi vai trò")}</option>
-              <option value="">{t("Nhân viên")}</option>
-              {Object.entries(VAI_TRO).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </ChonLoc>
-            <ChevronDown size={13} className="dropdown-arrow" />
-          </label>
-        }
-        actions={
-          <button className="btn btn-outline" onClick={() => navigate("kho", { tab: "cau-hinh" })}>
-            <ShieldCheck size={14} /> {t("Gán thủ kho")}
-          </button>
-        }
-        capNhatLuc={capNhatLuc}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
       {loi && <div className="alert alert-error">{loi}</div>}
       {msg && <div className="alert alert-success">{msg}</div>}
 
@@ -234,172 +295,28 @@ export function AdminUsersScreen() {
 
       <KetNoiDrive />
 
-      <div className="content-card task-card-full">
-        <div className="card-header">
-          <FilterTabs<Tab>
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { key: "cho-duyet", label: t("Chờ duyệt"), count: dem["cho-duyet"] },
-              { key: "da-duyet", label: t("Đang hoạt động"), count: dem["da-duyet"] },
-              { key: "bi-khoa", label: t("Bị khoá"), count: dem["bi-khoa"] },
-              { key: "tu-choi", label: t("Từ chối"), count: dem["tu-choi"] },
-              { key: "tat-ca", label: t("Tất cả"), count: dem["tat-ca"] },
-            ]}
-          />
-          <div className="topbar-search filter-search">
-            <Search size={15} className="search-icon" />
-            <input className="search-input" placeholder={t("Tìm tên, email, mã NV...")} value={tim} onChange={(e) => setTim(e.target.value)} />
-          </div>
-        </div>
-        <div className="task-table-wrapper">
-          <table className="task-table">
-            <thead>
-              <tr>
-                <th>{t("Tài khoản")}</th>
-                <th style={{ width: "20%" }}>{t("Hồ sơ nhân viên")}</th>
-                <th style={{ width: "16%" }}>{t("Vai trò")}</th>
-                <th style={{ width: "15%" }}>{t("Thủ kho")}</th>
-                <th style={{ width: "10%" }}>{t("Công ty")}</th>
-                <th style={{ width: "11%", textAlign: "center" }}>{t("Trạng thái")}</th>
-                <th style={{ width: "17%", textAlign: "right" }}>{t("Thao tác")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows === null && (
-                <tr>
-                  <td colSpan={7} className="task-empty">
-                    {t("Đang tải…")}
-                  </td>
-                </tr>
-              )}
-              {rows !== null && ds.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="task-empty">
-                    {tab === "cho-duyet" ? t("Không có tài khoản nào chờ duyệt.") : t("Không có tài khoản phù hợp.")}
-                  </td>
-                </tr>
-              )}
-              {tUser.dongTrang.map((u) => {
-                const st = TRANG_THAI_LABEL[u.trang_thai_duyet];
-                const daDuyet = u.trang_thai_duyet === "Da duyet";
-                return (
-                  <tr key={u.email}>
-                    <td data-label={t("Tài khoản")}>
-                      <div className="icon-text">
-                        {u.anh_dai_dien ? (
-                          <img className="avatar-chu" src={u.anh_dai_dien} alt="" referrerPolicy="no-referrer" />
-                        ) : (
-                          <span className="avatar-chu">{chuDau(u.ten || u.email)}</span>
-                        )}
-                        <div className="cell-stack">
-                          <span className="strong">{u.ten || "-"}</span>
-                          <span className="small text-secondary">
-                            {u.email} {t("· tạo")} {fmtNgayGio(u.created_at).slice(0, 10)}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td data-label={t("Hồ sơ NV")}>
-                      {u.ma_nv ? (
-                        <div className="cell-stack">
-                          <span>{u.ten_nv}</span>
-                          <span className="small text-secondary">
-                            {u.ma_nv}
-                            {u.bo_phan ? ` · ${u.bo_phan}` : ""}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="muted">{t("Chưa liên kết")}</span>
-                      )}
-                    </td>
-                    <td data-label={t("Vai trò")}>
-                      {daDuyet ? (
-                        <ChonLoc
-                          value={u.vai_tro ?? ""}
-                          aria-label={t("Vai trò")}
-                          title={MO_TA_VAI_TRO[u.vai_tro ?? ""]}
-                          onChange={(e) => {
-                            const v = (e.target.value || null) as VaiTro | null;
-                            hoi(u, { vai_tro: v }, t("Đổi vai trò thành {x}", { x: tenVaiTro(v) }));
-                          }}
-                        >
-                          <option value="">{t("Nhân viên")}</option>
-                          {Object.entries(VAI_TRO).map(([k, v]) => (
-                            <option key={k} value={k}>
-                              {v}
-                            </option>
-                          ))}
-                        </ChonLoc>
-                      ) : (
-                        tenVaiTro(u.vai_tro)
-                      )}
-                      {daDuyet && !["Admin", "Ke toan", "HCNS"].includes(u.vai_tro ?? "") && (
-                        <label className="check-label small" style={{ marginTop: 5 }} title={t("Chỉ xem tồn kho tiêu hao mọi kho, Kho & tồn và danh mục tài sản của công ty - không thêm quyền lập / duyệt phiếu")}>
-                          <input type="checkbox" checked={!!u.xem_ton} onChange={() => hoi(u, { xem_ton: !u.xem_ton }, u.xem_ton ? t("Bỏ quyền xem tồn kho toàn công ty") : t("Cấp quyền xem tồn kho toàn công ty"))} />
-                          {t("Xem tồn kho toàn công ty")}
-                        </label>
-                      )}
-                    </td>
-                    <td data-label={t("Thủ kho")} className="text-secondary small">
-                      {u.kho_thu_kho ?? "-"}
-                    </td>
-                    <td data-label={t("Công ty")} className="small">
-                      {u.vai_tro === "Admin" ? (
-                        <span className="muted">{t("Tất cả")}</span>
-                      ) : (
-                        <button
-                          className="btn btn-outline btn-sm"
-                          title={t("Công ty được xem: công ty của hồ sơ nhân viên + công ty gán thêm")}
-                          disabled={!daDuyet}
-                          onClick={() => {
-                            setLoiModal(null);
-                            // Chua gan + khong ho so NV = dang ngam xem cong ty mac dinh -> tich san de khong mat khi gan them.
-                            const macDinh = congTys.find((c) => c.mac_dinh)?.id;
-                            setGanCt({ user: u, chon: u.cong_ty_gan.length || u.cong_ty_nv != null || macDinh == null ? u.cong_ty_gan : [macDinh] });
-                          }}
-                        >
-                          <Building2 size={12} />{" "}
-                          {[...new Set([...(u.cong_ty_nv != null ? [u.cong_ty_nv] : []), ...u.cong_ty_gan])].map(maCt).join(" + ") || (congTys.find((c) => c.mac_dinh)?.ma ?? "-")}
-                        </button>
-                      )}
-                    </td>
-                    <td data-label={t("Trạng thái")} style={{ textAlign: "center" }}>
-                      <div className="cell-stack" style={{ alignItems: "center" }}>
-                        <StatusBadge label={st.label} tone={st.tone} />
-                        {u.bi_khoa && <StatusBadge label={t("Đã khoá")} tone="danger" />}
-                      </div>
-                    </td>
-                    <td data-label={t("Thao tác")} style={{ textAlign: "right" }}>
-                      <div className="row-actions">
-                        {!daDuyet && (
-                          <button className="btn btn-primary btn-sm" onClick={() => hoi(u, { trang_thai_duyet: "Da duyet" }, t("Duyệt tài khoản"))}>
-                            {t("Duyệt")}
-                          </button>
-                        )}
-                        {u.trang_thai_duyet === "Cho duyet" && (
-                          <button className="btn btn-outline btn-sm danger-outline" onClick={() => hoi(u, { trang_thai_duyet: "Tu choi" }, t("Từ chối tài khoản"))}>
-                            {t("Từ chối")}
-                          </button>
-                        )}
-                        {daDuyet && (
-                          <button
-                            className={`btn btn-outline btn-sm${u.bi_khoa ? "" : " danger-outline"}`}
-                            onClick={() => hoi(u, { bi_khoa: !u.bi_khoa }, u.bi_khoa ? t("Mở khoá tài khoản") : t("Khoá tài khoản"))}
-                          >
-                            {u.bi_khoa ? t("Mở khoá") : t("Khoá")}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <PhanTrang trang={tUser.trang} tong={tUser.tong} onDoi={tUser.setTrang} donVi={t("tài khoản")} />
+      <div>
+        <BangDemo<UserRow>
+          key={tab}
+          id="tai-khoan"
+          tieuDe={t("Tài khoản")}
+          cot={cot}
+          dong={ds}
+          khoa={(u) => u.email}
+          trong={rows === null ? t("Đang tải…") : tab === "cho-duyet" ? t("Không có tài khoản nào chờ duyệt.") : t("Không có tài khoản phù hợp.")}
+          anMacDinh={["ten", "created_at"]}
+          soDongTrang={[20, 50, 100, 200]}
+          tenFile="Tai_khoan"
+        />
       </div>
+
+      <ThanhViec
+        buoc={t("Tài khoản & phân quyền")}
+        vaiTro="Admin"
+        moTa={dem["cho-duyet"] ? t("{x} tài khoản chờ duyệt — mỗi thay đổi quyền đều hỏi xác nhận", { x: fmtSo(dem["cho-duyet"]) }) : t("Quyền thật kiểm ở server theo kho / nhóm — ở đây chỉ gán vai trò, công ty, khoá")}
+        chinh={dem["cho-duyet"] && tab !== "cho-duyet" ? { label: <>{t("Xem tài khoản chờ duyệt")} ›</>, onClick: () => setTab("cho-duyet") } : { label: <><ShieldCheck size={14} /> {t("Gán thủ kho")} ›</>, onClick: () => navigate("kho", { tab: "cau-hinh" }) }}
+        phu={dem["cho-duyet"] && tab !== "cho-duyet" ? [{ label: <><ShieldCheck size={14} /> {t("Gán thủ kho")}</>, onClick: () => navigate("kho", { tab: "cau-hinh" }) }] : []}
+      />
 
       {ganCt && (
         <Modal title={t("Công ty được xem")} onClose={() => setGanCt(null)}>

@@ -7,7 +7,8 @@ import { PageHeader } from "../components/PageHeader";
 import { KpiCard } from "../components/KpiCard";
 import { Modal } from "../components/Modal";
 import { StatusBadge } from "../components/StatusBadge";
-import { PhanTrang, useTrangKhach } from "../components/PhanTrang";
+import { BangDemo } from "../gd/Bang";
+import { ThanhViec } from "../components/ThanhViec";
 import { fmtNgayGio, fmtSo } from "../lib/format";
 import { thongBaoLoi } from "../lib/nhan";
 
@@ -92,7 +93,6 @@ export function BaoCaoEmailScreen() {
   }, [load]);
 
   const doi = useMemo(() => !!data && !!ch && JSON.stringify(ch) !== JSON.stringify(data.cau_hinh), [ch, data]);
-  const nhatKy = useTrangKhach(data?.nhat_ky ?? [], []);
   const lanCuoi = data?.nhat_ky.find((x) => x.ket_qua === "Thanh cong");
   const urlKy = ky ? `tu=${ky.tu}&den=${ky.den}` : "";
 
@@ -161,25 +161,7 @@ export function BaoCaoEmailScreen() {
 
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Báo cáo email định kỳ")}
-        actions={
-          <>
-            <a className="btn btn-outline" href={`/api/bao-cao-email/excel?${urlKy}`}>
-              <Download size={14} /> {t("Tải Excel")}
-            </a>
-            <button className="btn btn-outline" disabled={busy || !gm?.connected} onClick={() => gui(true)} title={t("Gửi thử báo cáo cho riêng bạn ({email})", { email: toi })}>
-              <MailCheck size={14} /> {t("Gửi thử cho tôi")}
-            </button>
-            <button className="btn btn-primary" disabled={busy || !gm?.connected || !data?.cau_hinh.nguoi_nhan.length || doi} onClick={() => setXacNhanGui(true)}>
-              <Send size={14} /> {t("Gửi ngay")}
-            </button>
-          </>
-        }
-        capNhatLuc={null}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
+      <PageHeader title={t("Báo cáo email định kỳ")} />
 
       <div className="kpi-grid kpi-grid-4">
         <KpiCard
@@ -366,47 +348,36 @@ export function BaoCaoEmailScreen() {
             <span className="card-title">{t("Nhật ký gửi")}</span>
           </div>
         </div>
-        <div className="task-table-wrapper">
-          <table className="task-table">
-            <thead>
-              <tr>
-                <th style={{ width: "14%" }}>{t("Thời gian")}</th>
-                <th style={{ width: "12%" }}>{t("Kiểu")}</th>
-                <th>{t("Tiêu đề")}</th>
-                <th style={{ width: "24%" }}>{t("Người nhận")}</th>
-                <th style={{ width: "16%" }}>{t("Kết quả")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data?.nhat_ky.length ?? 0) === 0 && (
-                <tr>
-                  <td colSpan={5} className="task-empty">
-                    {t("Chưa gửi báo cáo nào.")}
-                  </td>
-                </tr>
-              )}
-              {nhatKy.dongTrang.map((x) => (
-                <tr key={x.id} className={x.ket_qua === "Loi" ? "row-canh-bao" : ""}>
-                  <td data-label={t("Thời gian")}>{fmtNgayGio(x.thoi_gian)}</td>
-                  <td data-label={t("Kiểu")}>
-                    {x.kieu === "Tu dong" ? t("Tự động") : t("Thủ công")}
-                    {x.nguoi_gui && <div className="muted small">{x.nguoi_gui}</div>}
-                  </td>
-                  <td data-label={t("Tiêu đề")}>{x.tieu_de ?? "-"}</td>
-                  <td data-label={t("Người nhận")} className="muted small">
-                    {x.nguoi_nhan || "-"}
-                  </td>
-                  <td data-label={t("Kết quả")}>
-                    <StatusBadge label={KET_QUA[x.ket_qua].nhan} tone={KET_QUA[x.ket_qua].tone} />
-                    {x.loi && <div className="muted small">{tS(x.loi)}</div>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <PhanTrang trang={nhatKy.trang} tong={nhatKy.tong} onDoi={nhatKy.setTrang} donVi={t("lần gửi")} />
+        <BangDemo<NonNullable<typeof data>["nhat_ky"][number]>
+          id="nhat-ky-email"
+          lenTren={false}
+          tieuDe={t("Nhật ký gửi")}
+          cot={[
+            { k: "thoi_gian", l: t("Thời gian"), t: "date", v: (x) => x.thoi_gian?.slice(0, 10), r: (x) => fmtNgayGio(x.thoi_gian), x: (x) => x.thoi_gian, m: "meta" },
+            { k: "kieu", l: t("Kiểu"), t: "set", v: (x) => (x.kieu === "Tu dong" ? t("Tự động") : t("Thủ công")), r: (x) => <>{x.kieu === "Tu dong" ? t("Tự động") : t("Thủ công")}{x.nguoi_gui && <div className="muted small">{x.nguoi_gui}</div>}</>, m: "sub" },
+            { k: "tieu_de", l: t("Tiêu đề"), t: "text", v: (x) => x.tieu_de ?? "", m: "title" },
+            { k: "nguoi_nhan", l: t("Người nhận"), t: "text", v: (x) => x.nguoi_nhan ?? "", r: (x) => <span className="muted small">{x.nguoi_nhan || "-"}</span> },
+            { k: "ket_qua", l: t("Kết quả"), t: "set", v: (x) => KET_QUA[x.ket_qua].nhan, r: (x) => <><StatusBadge label={KET_QUA[x.ket_qua].nhan} tone={KET_QUA[x.ket_qua].tone} />{x.loi && <div className="muted small">{tS(x.loi)}</div>}</>, m: "badge" },
+          ]}
+          dong={data?.nhat_ky ?? []}
+          khoa={(x) => x.id}
+          noq
+          trong={t("Chưa gửi báo cáo nào.")}
+          soDongTrang={[20, 50]}
+          tenFile="Nhat_ky_gui_bao_cao"
+        />
       </div>
+
+      <ThanhViec
+        buoc={t("Báo cáo email")}
+        vaiTro={t("HCNS · Admin")}
+        moTa={gm?.connected ? t("Tự gửi 20h tối thứ 5 (kỳ 7 ngày gần nhất); gửi thử cho riêng bạn trước khi gửi ngay") : t("Chưa kết nối Gmail — kết nối để gửi báo cáo")}
+        chinh={{ label: <><Send size={14} /> {t("Gửi ngay")} ›</>, onClick: () => setXacNhanGui(true), tat: busy || !gm?.connected || !data?.cau_hinh.nguoi_nhan.length || doi }}
+        phu={[
+          ...(gm?.connected && !busy ? [{ label: <><MailCheck size={14} /> {t("Gửi thử cho tôi")}</>, onClick: () => gui(true), title: t("Gửi thử báo cáo cho riêng bạn ({email})", { email: toi }) }] : []),
+          { label: <><Download size={14} /> {t("Tải Excel")}</>, onClick: () => window.open(`/api/bao-cao-email/excel?${urlKy}`, "_blank") },
+        ]}
+      />
 
       {xacNhanGui && data && (
         <Modal title={t("Gửi báo cáo ngay")} onClose={() => setXacNhanGui(false)}>

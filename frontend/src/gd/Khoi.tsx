@@ -72,16 +72,16 @@ export function DaiLuong({ tieuDe = t("Theo giai đoạn"), defs, dem, loi, chon
   const d = chon ? defs.find((x) => x.k === chon) : null;
   return (
     <div className="card" style={{ padding: "16px 18px 12px" }}>
-      <div className="fhead"><h3>{tieuDe}</h3><span className="badge">{d ? t("Đang lọc: {k} · {l}", { k: d.k, l: d.l }) : t("Bấm 1 mốc để lọc")}</span><div className="sp" />
+      <div className="fhead"><h3>{tieuDe}</h3><span className="badge">{d ? t("Đang lọc: {k} · {l}", { k: d.k, l: d.l }).replace(d.k === d.l ? ` · ${d.l}` : "\u0000", "") : t("Bấm 1 mốc để lọc")}</span><div className="sp" />
         {d && <button className="lnk" onClick={() => onChon(null)}>{t("Bỏ lọc ×")}</button>}</div>
       <div className={`flow${defs.length > 8 ? " many" : ""}`}>
         {defs.map((x) => { const n = dem[x.k] ?? 0, e = loi?.[x.k] ?? 0; return (
           <div key={x.k} className={`st ${chon === x.k ? "sel" : n ? "has" : "zero"}`} onClick={() => onChon(chon === x.k ? null : x.k)}
-            title={`${x.k} · ${x.l} — ${n} ${donVi}${e ? t(" · {e} có lỗi", { e }) : ""}`}>
-            <div className="dot">{n}{e > 0 && <span className="ex">{e}</span>}</div><div className="k">{x.k}</div><div className="nm">{x.k} · {x.l}</div>
+            title={`${x.k === x.l ? x.l : `${x.k} · ${x.l}`} — ${n} ${donVi}${e ? t(" · {e} có lỗi", { e }) : ""}`}>
+            <div className="dot">{n}{e > 0 && <span className="ex">{e}</span>}</div><div className="k">{x.k}</div><div className="nm">{x.k === x.l ? x.l : `${x.k} · ${x.l}`}</div>
           </div>); })}
       </div>
-      {d && <div className="fsum blue"><b>{d.k} · {d.l}</b><span>{dem[d.k] ?? 0} {donVi}</span><button className="lnk" onClick={() => onChon(null)}>{t("Bỏ lọc ×")}</button></div>}
+      {d && <div className="fsum blue"><b>{d.k === d.l ? d.l : `${d.k} · ${d.l}`}</b><span>{dem[d.k] ?? 0} {donVi}</span><button className="lnk" onClick={() => onChon(null)}>{t("Bỏ lọc ×")}</button></div>}
     </div>
   );
 }

@@ -111,6 +111,7 @@ Không đặt `LOCAL_DEV_BYPASS_AUTH` khi deploy production (chỉ tồn tại t
 
 ```bash
 npm install
+# (tuy chon) PDF huong dan cho nut "Huong dan": chep docs/*.pdf -> frontend/public/huong-dan/ (khong nam trong repo; thieu thi nut bao "chua co")
 npm run build --workspace frontend
 npm run db:migrate:remote
 npm run deploy

@@ -17,6 +17,7 @@ import { isHcns } from "../lib/nhan";
 import { SoTon, TienTe } from "../components/NoiBat";
 import { ChonLoc } from "../components/ChonLoc";
 import { BangDemo, type CotBang, type Loc } from "../gd/Bang";
+import { DaiLuong } from "../gd/Khoi";
 import { useThanhTren } from "../gd/ThanhTren";
 import { ThanhViec } from "../components/ThanhViec";
 import { MaCopy } from "../components/MaCopy";
@@ -56,7 +57,11 @@ export function TonTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
   const TT_CON = t("Còn hàng"), TT_HET = t("Hết (tồn 0)"), TT_AM = t("Tồn âm"), TT_VE = t("Đang chuyển đến");
   const locMacDinh = (): Loc => (params.ton_am === "1" ? { tinh_trang: [TT_AM] } : { tinh_trang: [TT_CON, TT_AM, TT_VE], ...(params.q ? { ten_vt: params.q } : {}) });
   const [locBd, setLocBd] = useState<{ key: number; F: Loc }>(() => ({ key: 0, F: locMacDinh() }));
-  const datLoc = (F: Loc) => setLocBd((x) => ({ key: x.key + 1, F }));
+  const [moc, setMoc] = useState<string | null>(null);
+  const datLoc = (F: Loc) => {
+    setLocBd((x) => ({ key: x.key + 1, F }));
+    setMoc(Array.isArray(F.tinh_trang) && F.tinh_trang.length === 1 && Object.keys(F).length === 1 ? F.tinh_trang[0] : null);
+  };
   const [dangTai, setDangTai] = useState(false);
   const [capNhatLuc, setCapNhatLuc] = useState<string | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
@@ -234,6 +239,13 @@ export function TonTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
         </div>
       ) : (
         <div>
+          {/* v1.013 (demo): dai "Theo tinh trang ton" - bam 1 moc = loc bang */}
+          {(() => {
+            const dem: Record<string, number> = {};
+            for (const r of rows ?? []) for (const x of tinhTrang(r)) dem[x] = (dem[x] ?? 0) + 1;
+            const defs = [TT_AM, TT_HET, TT_VE, TT_CON].map((k) => ({ k, l: k }));
+            return <DaiLuong tieuDe={t("Theo tình trạng tồn")} defs={defs} dem={dem} loi={{ [TT_AM]: dem[TT_AM] ?? 0 }} chon={moc} onChon={(k) => datLoc(k ? { tinh_trang: [k] } : { tinh_trang: [TT_CON, TT_AM, TT_VE] })} donVi={t("mặt hàng")} />;
+          })()}
           <p className="muted small" style={{ margin: "0 2px 8px" }}>
             {t("Tồn = hàng đã nhận vào kho − hàng đã xuất (kể cả đang chuyển). Hàng nhập mua chỉ vào tồn sau khi Kế toán duyệt.")}
           </p>

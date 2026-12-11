@@ -16,26 +16,42 @@ def api(pg, method, path, body=None):
     return r.json()
 
 
+import json as _json
+_F_MA = ANH + '../kt_ma.json'
+
+
+def ma_kt(k):
+    """ma phieu da tao o canh chuan_bi (v1.013: ma tu sinh)."""
+    return _json.load(open(_F_MA, encoding='utf-8'))[k]
+
+
 def c_chuan_bi():
+    # v1.013: ma tai san / vat tu tu sinh -> tao khong truyen id, tra cuu id vat tu dao tao theo ten; luu ma phieu nhap mua
+    from db import db
+    vt = db.execute("SELECT id FROM vt_tieu_hao WHERE ten_vt = 'Giấy A4 Double A 70gsm (đào tạo)'").fetchone()[0]
     pg = dang_nhap(HCNS)
-    ts = lambda id, ten, nhom, gia, ncc, seri: api(pg, 'POST', '/ccdc', {
-        'id': id, 'ten_ccdc': ten, 'nhom_id': nhom, 'don_vi_tinh': 'Chiếc', 'so_seri': seri, 'nguyen_gia': gia,
+    ts = lambda ten, nhom, gia, ncc, seri: api(pg, 'POST', '/ccdc', {
+        'ten_ccdc': ten, 'nhom_id': nhom, 'don_vi_tinh': 'Chiếc', 'so_seri': seri, 'nguyen_gia': gia, 'cong_ty_id': 1,
         'ngay_mua': '2026-10-01', 'nha_cung_cap': ncc, 'han_bao_hanh': '2027-10-01', 'tinh_trang': 'Tot'})
-    ts('TS3T-DT-0002', 'Máy in Canon LBP 2900 (đào tạo)', 2, 3990000, 'Công ty TNHH Phong Vũ', 'CN2900-77K1')
-    ts('TS3T-DT-0003', 'Màn hình Dell P2422H (đào tạo)', 2, 45900000, 'Công ty TNHH Phong Vũ', 'DLP24-55X0')
+    ts('Máy in Canon LBP 2900 (đào tạo)', 2, 3990000, 'Công ty TNHH Phong Vũ', 'CN2900-77K1')
+    ts('Màn hình Dell P2422H (đào tạo)', 2, 45900000, 'Công ty TNHH Phong Vũ', 'DLP24-55X0')
     nm = lambda gia, sl, ghi: api(pg, 'POST', '/phieu-chuyen-kho', {
         'loai': 'Nhap mua', 'tu_kho_id': 1, 'den_kho_id': 2, 'nha_cung_cap': 'Văn phòng phẩm Hồng Hà',
-        'ghi_chu': ghi, 'items': [{'vt_id': VT, 'so_luong': sl, 'don_gia': gia}]})
-    nm(70000, 50, 'Bổ sung giấy in tháng 10/2026')
-    nm(700000, 20, 'Mua giấy in cho văn phòng Hà Nội')
+        'ghi_chu': ghi, 'items': [{'vt_id': vt, 'so_luong': sl, 'don_gia': gia}]})
+    p1 = nm(70000, 50, 'Bổ sung giấy in tháng 10/2026')
+    p2 = nm(700000, 20, 'Mua giấy in cho văn phòng Hà Nội')
     api(pg, 'POST', '/phieu-xu-ly-ts', {'loai': 'Bao hong', 'ccdc_ids': ['TS3T-000003-001'], 'ly_do': 'Gãy chân bàn, không sử dụng được'})
-    api(pg, 'POST', '/phieu-xu-ly-ts', {'loai': 'Tieu huy', 'ccdc_ids': ['TS3T-000137-001'], 'ly_do': 'Sim hỏng, nhà mạng đã thu hồi số'})
-    api(pg, 'POST', '/phieu-xu-ly-ts', {'loai': 'Thanh ly', 'ccdc_ids': ['TS3T-000025-012', 'TS3T-000025-079'], 'ly_do': 'Laptop thuê hỏng main, hết hạn thuê - trả/thanh lý'})
-    print('da tao phieu cho duyet')
+    api(pg, 'POST', '/phieu-xu-ly-ts', {'loai': 'Tieu huy', 'ccdc_ids': ['TS3T-000001-005'], 'ly_do': 'Bàn mục, gãy vách - không sửa được', 'ma_eo': 'EO-DT-0001'})
+    api(pg, 'POST', '/phieu-xu-ly-ts', {'loai': 'Thanh ly', 'ccdc_ids': ['TS3T-000001-004', 'TS3T-000001-006'], 'ly_do': 'Bàn cũ dư sau khi sắp xếp lại văn phòng - thanh lý'})
+    import sqlite3, glob
+    d = sqlite3.connect([x for x in glob.glob('F:/claude/QLBH 3T/.wrangler/state_hd/v3/d1/miniflare-D1DatabaseObject/*.sqlite') if 'metadata' not in x][0])
+    ma = lambda p: d.execute('SELECT ma_phieu FROM phieu_chuyen_kho WHERE id = ?', (p['id'],)).fetchone()[0]
+    _json.dump({'nm1': ma(p1), 'nm2': ma(p2)}, open(_F_MA, 'w', encoding='utf-8'))
+    print('da tao phieu cho duyet', ma(p1), ma(p2))
 
 
 def mo_ma(pg, chua: str):
-    pg.locator('tr', has_text=chua).locator('.code-link').first.click()
+    pg.locator('tr', has_text=chua).locator('.ma .lk, .code-link').first.click()
     cho(pg)
 
 
@@ -45,7 +61,7 @@ def dong_viec(pg, chua):
 
 def c_giao_dien():
     pg = dang_nhap(KT)
-    danh_dau(pg.locator('aside'))
+    danh_dau(pg.locator('nav.nav'), pg.locator('aside.side'))
     chup(pg, P + '01_giao_dien')
     chup(pg, P + '02_tong_quan', full=True)
 
@@ -80,12 +96,11 @@ def c_hcns_bi_tu_choi():
     menu(pg, 'Việc cần làm')
     r = pg.locator('main tr', has_text='từ chối').first
     if r.count():
-        danh_dau(r.locator('.code-link'), r.get_by_role('button', name='Xem'))
+        danh_dau(r.locator('.ma .lk, .code-link'), r.get_by_role('button', name='Xem'))
     chup(pg, P + '07_hcns_thay_tu_choi')
     menu(pg, 'Tài sản', 'Danh mục tài sản cố định')
-    pg.get_by_placeholder('Tìm mã, tên, số seri...').fill('TS3T-DT-0003')
-    cho(pg, 900)
-    mo_ma(pg, 'TS3T-DT-0003') if pg.locator('tr', has_text='TS3T-DT-0003').count() else None
+    loc_cot(pg, 'Tên tài sản', 'Màn hình Dell P2422H')
+    mo_ma(pg, 'Màn hình Dell P2422H') if pg.locator('tr', has_text='Màn hình Dell P2422H').count() else None
 
 
 def c_duyet_nhap_mua():
@@ -97,7 +112,7 @@ def c_duyet_nhap_mua():
     the.click()
     cho(pg)
     chup(pg, P + '11_loc_cho_duyet')
-    mo_ma(pg, 'NM-2610-0002')
+    mo_ma(pg, ma_kt('nm1'))
     m = modal(pg)
     danh_dau(m.get_by_role('button', name='Duyệt', exact=True), m.get_by_role('button', name='Từ chối', exact=True))
     chup(pg, P + '12_popup_nhap_mua', m)
@@ -120,7 +135,7 @@ def c_tu_choi_popup():
     menu(pg, 'Cấp phát', 'Phiếu cấp phát & chuyển kho')
     pg.locator('main .kpi-card', has_text='Chờ Kế toán duyệt').first.click()
     cho(pg)
-    mo_ma(pg, 'NM-2610-0003')
+    mo_ma(pg, ma_kt('nm2'))
     m = modal(pg)
     m.get_by_role('button', name='Từ chối', exact=True).click()
     pg.wait_for_timeout(300)
@@ -150,7 +165,7 @@ def c_thanh_ly():
     menu(pg, 'Thanh lý & tiêu hủy')
     chup(pg, P + '40_thanh_ly')
     for tt, ten in [('TL-', '41_popup_thanh_ly'), ('TH-', '42_popup_tieu_huy')]:
-        pg.locator('main tr', has_text=tt).filter(has_text='Chờ').locator('.code-link').first.click()
+        pg.locator('main tr', has_text=tt).filter(has_text='Chờ').locator('.ma .lk, .code-link').first.click()
         cho(pg)
         m = modal(pg)
         danh_dau(m.get_by_role('button', name='Duyệt', exact=True))

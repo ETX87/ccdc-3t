@@ -13,7 +13,7 @@ t.bia(
     GOC + 'frontend/public/icon-512.png',
     'HƯỚNG DẪN SỬ DỤNG\nHỆ THỐNG QUẢN LÝ CÔNG CỤ DỤNG CỤ',
     'Tài liệu đào tạo dành cho vai trò Kế toán',
-    [f'Địa chỉ truy cập: **{URL}**', 'Phiên bản 1.0 – Tháng 10/2026', 'Công ty 3T – Lưu hành nội bộ'],
+    [f'Địa chỉ truy cập: **{URL}**', 'Phiên bản 2.0 – Tháng 12/2026 (giao diện mới)', 'Công ty 3T – Lưu hành nội bộ'],
 )
 t.chan_trang('Hướng dẫn sử dụng CCDC 3T – Vai trò Kế toán')
 t.muc_luc()
@@ -24,7 +24,7 @@ t.h2('1.1. Mục đích tài liệu')
 t.p('Tài liệu hướng dẫn **Kế toán** sử dụng hệ thống **3T Asset Management** để **kiểm soát và phê duyệt** mọi nghiệp vụ làm thay đổi '
     'giá trị tài sản của công ty, đồng thời tra cứu, đối chiếu số liệu tài sản – tồn kho và theo dõi các cảnh báo về giá.')
 t.p('Hình minh họa được chụp trực tiếp từ hệ thống với dữ liệu thật. Các mục có chữ *“(đào tạo)”* (tài khoản *Trần Văn Kế Toán (đào tạo)*, '
-    '*Nguyễn Thị HCNS (đào tạo)*, tài sản *TS3T-DT-…*, vật tư *Giấy A4 Double A (đào tạo)*) là dữ liệu mẫu để minh họa.')
+    '*Nguyễn Thị HCNS (đào tạo)*, tài sản có chữ *(đào tạo)*, vật tư *Giấy A4 Double A (đào tạo)*) là dữ liệu mẫu để minh họa.')
 
 t.h2('1.2. Vai trò của Kế toán trong hệ thống')
 t.p('Kế toán là **người phê duyệt cuối cùng** cho 5 loại phiếu. Mọi phiếu khác (chuyển kho, cấp phát, điều chuyển) chỉ cần bên nhận xác nhận, '
@@ -65,7 +65,7 @@ t.bang(['Mục menu', 'Kế toán dùng để'], [
     ['Báo cáo', 'Báo cáo tổng hợp, theo bộ phận, đã thanh lý, chênh lệch kiểm kê…'],
     ['**Cảnh báo**', 'Phiếu quá hạn duyệt, **đơn giá bất thường**, tồn âm…'],
 ], rong=[4.8, 11.7])
-t.p('Ô **tìm kiếm** trên cùng tra nhanh mã phiếu, mã tài sản, nhân viên; **chuông** liệt kê việc mới; nút **Cập nhật lúc…** ở mỗi màn hình để tải lại số liệu.')
+t.p('Ô **tìm kiếm** trên thanh trên tra nhanh mã phiếu, mã tài sản, nhân viên; **Thông báo** (cuối cột 1) liệt kê việc mới. Menu **Cần xử lý → Chờ KT duyệt / Báo hỏng chờ duyệt** mở sẵn danh sách đang chờ bạn. Nút thao tác của mỗi màn nằm ở **thanh việc dưới cùng**; bảng lọc / sắp xếp ngay trên tiêu đề cột.')
 t.h2('2.3. Màn hình Tổng quan')
 t.anh('kt_02_tong_quan', 'Tổng quan – thẻ “Chờ kế toán duyệt” cho biết số phiếu và giá trị đang chờ')
 
@@ -167,7 +167,7 @@ t.hop('Phòng ngừa:', 'Đơn giá bất thường thường do nhầm đơn v�
 # =====================================================================================================
 t.h1('6. Tra cứu và đối chiếu số liệu')
 t.h2('6.1. Danh mục tài sản cố định')
-t.p('**Tài sản → Danh mục tài sản cố định**: tra cứu toàn bộ tài sản, nguyên giá, vị trí / người giữ, trạng thái. Kế toán **chỉ xem**, '
+t.p('**Tài sản → Danh mục tài sản**: tra cứu toàn bộ tài sản, nguyên giá, vị trí / người giữ, trạng thái. Kế toán **chỉ xem**, '
     'không sửa; dùng **Xuất Excel** để đối chiếu sổ tài sản.')
 t.anh('kt_50_ds_tai_san', 'Danh mục tài sản cố định (chế độ xem của Kế toán)')
 t.p('Các tab trạng thái (*Trong kho, Đang cấp phát, Hỏng, Chờ thanh lý, Chờ tiêu hủy, Đã thanh lý…*) giúp đối chiếu nhanh số lượng và giá trị theo từng nhóm.')
@@ -201,7 +201,7 @@ t.anh('kt_70_tai_san_cua_toi', 'Màn hình Tài sản của tôi')
 t.h1('9. Câu hỏi thường gặp')
 t.bang(['Tình huống', 'Cách xử lý'], [
     ['Không thấy nút Duyệt trong phiếu', 'Phiếu không còn ở trạng thái *Chờ KT duyệt* (đã được xử lý), hoặc tài khoản chưa có vai trò Kế toán – liên hệ Admin.'],
-    ['“Phiếu đã được xử lý bởi người khác”', 'Một Kế toán / Admin khác vừa xử lý phiếu – bấm *Cập nhật lúc…* để tải lại.'],
+    ['“Phiếu đã được xử lý bởi người khác”', 'Một Kế toán / Admin khác vừa xử lý phiếu – tải lại trang (F5) để tải lại.'],
     ['Duyệt nhầm phiếu', 'Hệ thống không hoàn tác duyệt. Báo HCNS lập phiếu điều chỉnh (vd chuyển kho / báo hỏng / thanh lý) và ghi rõ lý do.'],
     ['Phiếu nhập mua có đơn giá sai', 'Từ chối kèm lý do; HCNS lập lại phiếu đúng. Không duyệt rồi sửa sau.'],
     ['Giá trị tồn tiêu hao không hợp lý', 'Kiểm tra *Cảnh báo → Đơn giá bất thường*, sửa giá tham khảo sai.'],

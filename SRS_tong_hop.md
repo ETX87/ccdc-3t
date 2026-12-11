@@ -16,7 +16,7 @@ tự tạo từ ETX.
 
 | Nhóm | Màn hình | Yêu cầu chính |
 |---|---|---|
-| Trên cùng | Tổng quan | KPI thật từ dữ liệu (không số trang trí), so với kỳ trước khi có số liệu |
+| Trên cùng | Tổng quan | Bố cục demo (v1.013): 4 thẻ việc của tôi · 4 số chính (tổng TS, đang dùng, sắp hết bảo hành, vật tư dưới tối thiểu) · dải TS theo trạng thái (bấm = mở Danh mục TS lọc sẵn) · biểu đồ giá trị theo tháng + cảnh báo theo loại · bảng việc đang mở; số thật từ dữ liệu |
 | | Việc cần làm | Việc theo người (nhận hàng, duyệt, xử lý từ chối), quá 48 giờ nổi bật |
 | | Cảnh báo | Danh sách cảnh báo, bỏ qua / hoàn tác với loại theo dõi |
 | Tài sản cố định | Danh mục TS, Giao nhận TS, Xử lý TS (báo hỏng / thanh lý / tiêu huỷ), Kiểm kê, Tài sản của tôi | Mã tự sinh, QR, lịch sử từng tài sản |
@@ -28,6 +28,9 @@ tự tạo từ ETX.
 - Popup chi tiết (phiếu, tài sản, vật tư, nhân viên) 95% màn hình, mở chồng nhau; có **luồng quy trình ngang** + nút "Xem chi tiết";
   mọi tên người / mã phiếu / tài sản trong popup bấm được.
 - Tìm kiếm trên cùng: nhân viên, tài sản, vật tư, phiếu.
+- Menu phụ nhóm Tài sản có nhóm **Cần xử lý** đứng đầu (Chờ tôi nhận · Chờ KT duyệt · Báo hỏng chờ duyệt — 2 mục sau chỉ Admin / Kế toán), số luôn hiện,
+  đỏ = việc của chính mình, cam = chờ người khác; bấm = mở danh sách lọc sẵn. Màn danh sách TS, giao nhận, tồn kho tiêu hao có dải "Theo trạng thái" bấm lọc.
+- Cuối cột 1: **Thông báo** (việc mới) và **Hướng dẫn** (PDF theo vai trò, chỉ người đã đăng nhập tải được). Màn Kiểm kê mở thẳng đợt đang thực hiện.
 
 ## 4. Yêu cầu chung
 

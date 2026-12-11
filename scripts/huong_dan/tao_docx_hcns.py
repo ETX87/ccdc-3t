@@ -12,7 +12,7 @@ t.bia(
     GOC + 'frontend/public/icon-512.png',
     'HƯỚNG DẪN SỬ DỤNG\nHỆ THỐNG QUẢN LÝ CÔNG CỤ DỤNG CỤ',
     'Tài liệu đào tạo dành cho vai trò Hành chính – Nhân sự (HCNS)',
-    [f'Địa chỉ truy cập: **{URL}**', 'Phiên bản 1.0 – Tháng 10/2026', 'Công ty 3T – Lưu hành nội bộ'],
+    [f'Địa chỉ truy cập: **{URL}**', 'Phiên bản 2.0 – Tháng 12/2026 (giao diện mới)', 'Công ty 3T – Lưu hành nội bộ'],
 )
 t.chan_trang('Hướng dẫn sử dụng CCDC 3T – Vai trò HCNS')
 t.muc_luc()
@@ -24,7 +24,7 @@ t.p('Tài liệu hướng dẫn nhân sự **Hành chính – Nhân sự (HCNS)*
     '(quản lý công cụ dụng cụ – CCDC) để thực hiện đầy đủ các nghiệp vụ hằng ngày: nhập tài sản, cấp phát, '
     'điều chuyển, quản lý kho và vật tư tiêu hao, xử lý báo hỏng, thanh lý – tiêu hủy, kiểm kê và quản lý danh bạ nhân viên.')
 t.p('Mọi hình minh họa trong tài liệu được chụp trực tiếp từ hệ thống với dữ liệu thật của công ty. Các mục có '
-    'chữ *“(đào tạo)”* (ví dụ tài khoản *Nguyễn Thị HCNS (đào tạo)*, tài sản *TS3T-DT-0001*) là dữ liệu mẫu dùng để minh họa, không có trên hệ thống thật.')
+    'chữ *“(đào tạo)”* (ví dụ tài khoản *Nguyễn Thị HCNS (đào tạo)*, tài sản *Laptop Dell Latitude 3540 (đào tạo)*) là dữ liệu mẫu dùng để minh họa, không có trên hệ thống thật.')
 
 t.h2('1.2. Vai trò HCNS làm được gì?')
 t.bang(['Nhóm việc', 'HCNS được phép', 'Cần người khác'], [
@@ -83,32 +83,32 @@ t.hop('Tài khoản được cấp tự động:', 'Hằng đêm (0h) hệ thố
       'Nhân sự nghỉ việc trên ETX sẽ tự bị khoá tài khoản. Vai trò HCNS do Admin gán ở *Cấu hình → Tài khoản & phân quyền*.', 'info')
 
 t.h2('2.2. Giao diện chung')
-t.anh('02_giao_dien_tong', 'Giao diện chính – menu bên trái (khung đỏ) theo vai trò HCNS')
+t.anh('02_giao_dien_tong', 'Giao diện chính – 2 cột menu bên trái (khung đỏ) theo vai trò HCNS')
 t.bang(['Vùng', 'Chức năng'], [
-    ['Menu trái', 'Các phân hệ. Số đỏ cạnh mục menu = số việc đang chờ bạn xử lý ở phân hệ đó.'],
-    ['Ô tìm kiếm (trên cùng)', 'Tìm nhanh tài sản, phiếu, nhân viên theo mã hoặc tên.'],
-    ['Quét QR', 'Dùng camera điện thoại quét tem QR trên tài sản để mở ngay thông tin tài sản.'],
-    ['Chuông', 'Danh sách việc cần làm mới nhất; bấm vào để mở phiếu.'],
-    ['Tên tài khoản (góc phải)', 'Xem vai trò, đăng xuất.'],
-    ['Nút “Cập nhật lúc…”', 'Có ở mọi màn hình – bấm để tải lại số liệu mới nhất.'],
+    ['Cột 1 (màu xanh, ngoài cùng trái)', 'Các nhóm: Tổng quan, Tài sản, Tiêu hao, Kho, Báo cáo; dưới cùng là **Thông báo**, **Hướng dẫn**, **Cấu hình** và tên tài khoản.'],
+    ['Cột 2 (menu mục)', 'Các mục của nhóm đang chọn. Nhóm **Cần xử lý** đứng đầu (Chờ tôi nhận, Chờ KT duyệt…). Số đỏ = việc của chính bạn, số cam = đang chờ người khác. Bấm « để thu gọn cột cho bảng rộng hơn.'],
+    ['Thanh trên', 'Tên màn hình, các tab, tên bảng + số dòng, **☆ Bộ lọc** (lưu bộ lọc trên máy), **Cột ▾**, **↓ Excel**, công ty đang xem, **Quét QR** và ô **tìm kiếm**.'],
+    ['Thanh việc (dưới cùng)', 'Bước đang làm, vai trò và các **nút thao tác** của màn hình (Nhập, Lập phiếu, Duyệt…). Thao tác ít dùng nằm trong nút **⋯**.'],
 ], rong=[4.5, 12])
 t.h2('2.3. Tìm kiếm nhanh')
 t.p('Gõ mã hoặc tên vào ô tìm kiếm, kết quả hiện theo nhóm *Tài sản / Phiếu / Nhân viên* kèm trạng thái và người đang giữ. Bấm một dòng để mở chi tiết.')
 t.anh('03_tim_kiem', 'Tìm kiếm “máy tính” – kết quả kèm trạng thái và người giữ')
-t.h2('2.4. Chuông thông báo')
-t.anh('04_chuong', 'Chuông thông báo – các việc mới cần xử lý')
+t.h2('2.4. Thông báo')
+t.p('Bấm **Thông báo** ở cuối cột 1: tấm bên phải liệt kê các việc mới nhất đang chờ bạn (chấm đỏ = quá hạn 48 giờ); bấm một dòng để mở phiếu, **Xem tất cả việc** để sang màn Việc cần làm.')
+t.anh('04_chuong', 'Thông báo – các việc mới cần xử lý')
 t.h2('2.5. Cửa sổ chi tiết')
 t.p('Bấm vào **mã phiếu** hoặc **mã tài sản** (chữ xanh) ở bất kỳ màn hình nào sẽ mở cửa sổ chi tiết gồm thông tin, danh sách hàng, '
     '**nhật ký xử lý** (ai làm gì, lúc nào) và các **nút thao tác** phù hợp với quyền của bạn (Duyệt, Xác nhận đã nhận, Hoàn tất…).')
 t.h2('2.6. Thao tác chung trên bảng')
-t.gach('**Phân trang**: mỗi bảng hiển thị 50 dòng/trang, chuyển trang ở cuối bảng.',
-       '**Lọc**: dùng các ô lọc (kho, nhóm, trạng thái, tháng) và các tab dạng nút tròn phía trên bảng; số trong ngoặc là số dòng tương ứng.',
-       '**Bấm thẻ số liệu** (thẻ màu phía trên) để lọc nhanh danh sách theo đúng chỉ số đó.',
-       '**Xuất Excel**: xuất toàn bộ danh sách theo bộ lọc hiện tại (không chỉ trang đang xem).')
+t.gach('**Lọc theo cột (kiểu Excel)**: bấm biểu tượng phễu trên tiêu đề cột – cột chữ gõ từ cần tìm (không cần dấu), cột giá trị tick **chọn nhiều**, cột ngày / số nhập khoảng *từ – đến*. Cột đang lọc tô cam và hiện chip “Cột: giá trị ×” phía trên bảng; bấm × để bỏ lọc.',
+       '**Sắp xếp**: bấm tên cột để sắp tăng / giảm (mũi tên ▲▼).',
+       '**Dải “Theo trạng thái”** và **thẻ số liệu** phía trên: bấm 1 mốc / 1 thẻ để lọc nhanh danh sách theo đúng chỉ số đó.',
+       '**Thanh trên**: “x / y dòng” sau lọc, **☆ Bộ lọc** lưu bộ lọc hay dùng, **Cột ▾** ẩn / hiện cột, **↓ Excel** xuất đủ mọi cột, đúng các dòng đang lọc.',
+       '**Phân trang** ở cuối bảng (chọn 20 / 50 / 100 dòng mỗi trang).')
 t.h2('2.7. Dùng trên điện thoại & cài ứng dụng')
-t.p('Hệ thống chạy tốt trên điện thoại: menu thu gọn vào nút ☰ góc trái. Để dùng như một ứng dụng, bấm **Cài đặt ứng dụng** cuối menu '
+t.p('Hệ thống chạy tốt trên điện thoại: trên cùng là thanh xanh với tên nhóm, bấm nút lưới để chuyển nhóm; các mục hiện thành hàng nút cuộn ngang, bảng hiện thành từng thẻ, nút thao tác ở thanh dưới cùng. Để dùng như một ứng dụng, bấm **Cài đặt ứng dụng** trong tấm tài khoản '
     '(Android/Chrome) hoặc trên iPhone chọn *Chia sẻ → Thêm vào MH chính*.')
-t.anh_doi('08_dien_thoai', '09_dien_thoai_menu', 'Màn hình trên điện thoại', 'Menu trên điện thoại')
+t.anh_doi('08_dien_thoai', '09_dien_thoai_menu', 'Màn hình trên điện thoại', 'Chuyển nhóm trên điện thoại')
 
 # =====================================================================================================
 t.h1('3. Tổng quan, việc cần làm và cảnh báo')
@@ -136,7 +136,7 @@ t.gach('Loại cảnh báo **cần hành động** (quá hạn, tồn âm) chỉ
 # =====================================================================================================
 t.h1('4. Quản lý tài sản cố định')
 t.h2('4.1. Danh mục tài sản cố định')
-t.p('Vào menu **Tài sản → Danh mục tài sản cố định**. Màn hình liệt kê mọi tài sản đang quản lý với vị trí/người giữ, nguyên giá, trạng thái.')
+t.p('Vào menu **Tài sản → Danh mục tài sản**. Màn hình liệt kê mọi tài sản đang quản lý với vị trí/người giữ, nguyên giá, trạng thái.')
 t.anh('10_ds_tai_san', 'Danh mục tài sản – các nút Nhập tài sản mới, Quản lý nhóm, In tem QR')
 t.gach('Tìm theo **mã, tên, số seri**; lọc theo **nhóm**, **kho**, và tab trạng thái (*Trong kho, Đang cấp phát, Hỏng, Chờ KT duyệt nhập*).',
        'Biểu tượng ✎ để **sửa**, biểu tượng 🗑 để **vô hiệu hoá** tài sản nhập sai (không áp dụng cho tài sản đang cấp phát hoặc đang chờ duyệt).')
@@ -146,8 +146,8 @@ t.anh('11_quan_ly_nhom', 'Cửa sổ Quản lý nhóm tài sản')
 
 t.h2('4.3. Nhập tài sản mới (cần Kế toán duyệt)')
 t.p('**Luồng:** HCNS nhập tài sản → hệ thống tự tạo phiếu **NT** *Chờ KT duyệt nhập* → Kế toán duyệt → tài sản vào **Kho tổng HCNS**, sẵn sàng cấp phát.')
-t.buoc('Vào **Tài sản → Danh mục tài sản cố định**, bấm **Nhập tài sản mới**.',
-       'Nhập **Mã tài sản** (duy nhất, theo quy ước `TS3T-…`), **Tên tài sản** (bắt buộc), chọn **Nhóm**, đơn vị tính, số seri, **nguyên giá**, '
+t.buoc('Vào **Tài sản → Danh mục tài sản**, bấm **Nhập tài sản mới**.',
+       '**Mã tài sản** do hệ thống tự sinh (`TS3T-…`). Nhập **Tên tài sản** (bắt buộc), chọn **Nhóm**, đơn vị tính, số seri, **nguyên giá**, '
        'ngày mua, nhà cung cấp, hạn bảo hành, tình trạng.',
        'Bấm **Tạo & gửi Kế toán duyệt**.')
 t.anh('13_form_nhap_ts', 'Form nhập tài sản cố định mới')
@@ -175,7 +175,7 @@ t.hop('Mẹo:', 'Nếu trình duyệt báo chặn cửa sổ bật lên (pop-up)
 
 # =====================================================================================================
 t.h1('5. Điều chuyển tài sản cố định (phiếu giao nhận)')
-t.p('Mọi lần tài sản cố định đổi chỗ đều phải qua **phiếu giao nhận (GN)** tại menu **Điều chuyển**. Có 4 loại:')
+t.p('Mọi lần tài sản cố định đổi chỗ đều phải qua **phiếu giao nhận (GN)** tại menu **Tài sản → Cấp phát & điều chuyển**. Có 4 loại:')
 t.bang(['Loại phiếu', 'Hướng', 'Ai xác nhận đã nhận'], [
     ['Cấp phát', 'Kho → nhân viên', 'Nhân viên nhận (màn *Tài sản của tôi*)'],
     ['Thu hồi', 'Nhân viên → kho', 'Thủ kho của kho nhận'],
@@ -183,7 +183,7 @@ t.bang(['Loại phiếu', 'Hướng', 'Ai xác nhận đã nhận'], [
     ['Chuyển kho', 'Kho → kho', 'Thủ kho của kho nhận'],
 ], rong=[3.5, 4.5, 8.5])
 t.anh('20_dieu_chuyen', 'Màn hình Điều chuyển tài sản')
-t.p('Các thẻ phía trên cho biết số phiếu *Chưa xác nhận nhận*, *Chờ tôi xác nhận*, *Đã xác nhận*; bảng bên dưới liệt kê phiếu theo tháng và loại.')
+t.p('Dải **Theo trạng thái phiếu** phía trên cho biết số phiếu *Chờ kế toán duyệt*, *Chờ xác nhận*, *Quá 48 giờ*, *Đã xác nhận*, *Kế toán từ chối* – bấm 1 mốc để lọc bảng. Nút **Lập phiếu giao nhận** ở thanh việc dưới cùng. Menu **Cần xử lý → Chờ tôi nhận** mở sẵn các phiếu đang chờ chính bạn xác nhận.')
 
 t.h2('5.1. Cấp phát tài sản cho nhân viên')
 t.buoc('Bấm **Lập phiếu giao nhận**.',
@@ -220,7 +220,7 @@ t.anh('29_form_chuyen_kho_ts', 'Phiếu chuyển tài sản cố định sang kh
 
 # =====================================================================================================
 t.h1('6. Vật tư tiêu hao')
-t.p('Menu **Cấp phát** gồm 3 trang: **Phiếu cấp phát & chuyển kho**, **Tồn kho tiêu hao**, **Danh mục vật tư**. '
+t.p('Nhóm **Tiêu hao** gồm 3 mục: **Phiếu cấp phát & chuyển kho**, **Tồn kho tiêu hao**, **Danh mục vật tư**. '
     'Luồng chuẩn: *Nhập mua (Kế toán duyệt) → Kho HCNS → Chuyển kho xuống kho miền / kho quản lý → Cấp phát nhân viên*.')
 
 t.h2('6.1. Danh mục vật tư')
@@ -277,11 +277,11 @@ t.hop('Tồn âm là gì?', 'Tồn âm phát sinh từ dữ liệu cũ (xuất n
 
 # =====================================================================================================
 t.h1('7. Kho và thủ kho')
-t.p('Menu **Kho & tồn** có 2 tab: **Tồn theo kho** và **Cấu hình kho & thủ kho**.')
+t.p('Nhóm **Kho** có 2 mục: **Kho & tồn** và **Kho & thủ kho**.')
 t.anh('45_kho_ton', 'Tab Tồn theo kho – TSCĐ trong kho, tồn tiêu hao, tồn âm, phiếu chờ nhận theo từng kho')
 t.p('Mặc định ẩn các kho quản lý chưa có hàng; bỏ tích để xem tất cả. Nút **TSCĐ** / **Tồn tiêu hao** mở danh sách chi tiết của kho đó.')
 t.h2('7.1. Gán / bỏ thủ kho')
-t.buoc('Mở tab **Cấu hình kho & thủ kho**.',
+t.buoc('Mở mục **Kho → Kho & thủ kho**.',
        'Tại dòng kho cần gán, gõ **email đăng nhập** của người phụ trách vào ô *Email thủ kho…* và bấm **Gán**.',
        'Bỏ quyền: bấm dấu **×** cạnh email.')
 t.anh('46_kho_thu_kho', 'Danh sách kho & phân quyền thủ kho')
@@ -354,7 +354,7 @@ t.hop('Xử lý chênh lệch:', ['**Thiếu / Sai người giữ** → lập ph
 
 # =====================================================================================================
 t.h1('11. Báo cáo')
-t.p('Menu **Báo cáo** gồm 6 báo cáo, dữ liệu theo phạm vi toàn hệ thống của HCNS, lọc được theo các ô lọc trên đầu mỗi báo cáo.')
+t.p('Menu **Báo cáo** gồm 6 báo cáo, dữ liệu theo phạm vi toàn hệ thống của HCNS, lọc theo kho / kỳ ở thanh trên và lọc trên tiêu đề từng cột.')
 for ten, ct, mo_ta in [
     ('80_bao_cao', 'Báo cáo tổng hợp', 'Tổng tài sản theo trạng thái, theo kho, tồn tiêu hao, phiếu đang chờ.'),
     ('81_bao_cao', 'Báo cáo theo nhân viên', 'Mỗi nhân viên đang giữ bao nhiêu tài sản, giá trị, số tài sản hỏng.'),
@@ -406,7 +406,7 @@ t.h1('14. Câu hỏi thường gặp và xử lý lỗi')
 t.bang(['Tình huống / thông báo', 'Nguyên nhân và cách xử lý'], [
     ['Không thấy nút Duyệt trên phiếu', 'Chỉ Kế toán (hoặc Admin) duyệt được. HCNS chờ Kế toán xử lý.'],
     ['“Số lượng xuất vượt tồn kho nguồn”', 'Kho nguồn không đủ hàng – kiểm tra Tồn kho tiêu hao, giảm số lượng hoặc chuyển thêm hàng về kho nguồn.'],
-    ['“Phiếu đã được xử lý bởi người khác”', 'Phiếu vừa được người khác duyệt/nhận – bấm “Cập nhật lúc…” để tải lại.'],
+    ['“Phiếu đã được xử lý bởi người khác”', 'Phiếu vừa được người khác duyệt/nhận – tải lại trang (F5) để tải lại.'],
     ['“Chỉ xử lý được tài sản đang nằm trong kho”', 'Tài sản đang ở nhân viên – lập phiếu thu hồi trước rồi mới đề xuất thanh lý / tiêu hủy.'],
     ['“Email này chưa từng đăng nhập hệ thống”', 'Khi gán thủ kho: người đó cần đăng nhập 1 lần trước.'],
     ['“Email này đã liên kết với một hồ sơ nhân viên khác”', 'Một email chỉ gắn 1 hồ sơ – dùng Đổi mã / gộp nếu hai hồ sơ là một người.'],

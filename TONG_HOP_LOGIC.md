@@ -68,6 +68,11 @@
   hành, dưới tồn tối thiểu. Loại "theo dõi" bỏ qua được (có hoàn tác); loại cần hành động thì không.
   Bỏ qua được nhiều mục một lần (tick trong bảng chi tiết) — mỗi mục vẫn ghi khoá bỏ qua riêng, hoàn tác được.
 - Việc cần làm theo người: nhận hàng (theo kho được nhận), KT duyệt (bỏ phiếu chính mình lập), phiếu bị từ chối cần xử lý.
+- Số trên menu (`menu_badges` của `GET /dashboard/viec-can-lam`, cùng nguồn với Việc cần làm): nhóm **Cần xử lý** — `gn-cho-toi` = phiếu giao nhận TS chờ chính mình
+  xác nhận (danh sách: Cấp phát & điều chuyển lọc "Việc của tôi"; nhân viên không mở được màn giao nhận thì mở Tài sản của tôi), `gn-cho-kt` = giao nhận chờ KT duyệt,
+  `bh-cho-duyet` = báo hỏng chờ KT duyệt (2 mục sau chỉ hiện cho Admin / Kế toán để số = đúng danh sách khi bấm). Số cột 1 không cộng lặp các mục "Cần xử lý".
+- Tổng quan: `GET /dashboard/tong-quan` trả thêm `theo_trang_thai` (số TS theo trạng thái, cùng phạm vi tài sản của người xem) cho dải "Tài sản theo trạng thái".
+- Tài liệu hướng dẫn `/huong-dan/*.pdf`: Worker chỉ trả cho người đã đăng nhập (ảnh chụp có dữ liệu thật); file không nằm trong repo.
 - Làm nhanh hàng loạt (màn Việc cần làm, tick nhiều dòng): chỉ các việc 1 chạm (KT duyệt, nhận hàng, xác nhận cấp phát / giao nhận) — gọi đúng
   API từng phiếu như bấm tay, server kiểm quyền từng phiếu; dừng ở phiếu lỗi đầu tiên. Từ chối luôn nhập lý do từng phiếu; việc cần nhập
   thông tin (hoàn tất xử lý, xử lý hỏng, kiểm kê) phải mở phiếu.

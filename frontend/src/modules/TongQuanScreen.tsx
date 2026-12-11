@@ -1,39 +1,21 @@
 import { t, tS } from "../lib/i18n";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  BarChart2,
-  Box,
-  ClipboardCheck,
-  Clock,
-  FileText,
-  GitBranch,
-  PieChart,
-  ShoppingCart,
-  Store,
-  Tag,
-  Trash2,
-  User,
-  UserCheck,
-  Users,
-} from "lucide-react";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import { PageHeader } from "../components/PageHeader";
 import { DateRangeFilter, khoangMacDinh, type KhoangNgay } from "../components/DateRangeFilter";
 import { KhoFilter } from "../components/KhoFilter";
-import { KpiCard, type XuHuong } from "../components/KpiCard";
-import { FilterTabs } from "../components/FilterTabs";
+import type { XuHuong } from "../components/KpiCard";
 import { ViecTable } from "../components/ViecTable";
-import { CanhBaoRow, type CanhBao } from "../components/CanhBaoRow";
-import { useDuLieuChung, type ViecRow } from "../lib/duLieuChung";
+import type { CanhBao } from "../components/CanhBaoRow";
+import { useDuLieuChung } from "../lib/duLieuChung";
 import { useNav, type NavParams, type TabKey } from "../lib/navigation";
 import { duocMoTab } from "../lib/menu";
 import { useKhiThayDoi } from "../lib/suKien";
 import { fmtGiaTri, fmtGiaTriDong, fmtSo, fmtThang } from "../lib/format";
-import { thongBaoLoi } from "../lib/nhan";
-import { ChonLoc } from "../components/ChonLoc";
+import { tenVaiTro, thongBaoLoi, TRANG_THAI_TS } from "../lib/nhan";
+import { ThanhViec } from "../components/ThanhViec";
+import { useThanhTren } from "../gd/ThanhTren";
+import { DaiLuong, Kpi, TheViec } from "../gd/Khoi";
 
 // Tong quan tai san - moi phan tu lay tu /api/dashboard/tong-quan + /viec-can-lam + /canh-bao (loc theo
 // quyen o server). Bo cuc/kieu dang giu nguyen mau giao dien.png.
@@ -59,6 +41,7 @@ interface TongQuan {
   theo_thang: { thang: string; tong_gia_tri: number; chi_phi_mua: number }[];
   ts_thieu_ngay_mua: number;
   theo_nhom: { ten: string; gia_tri: number; so_luong: number; loai: "nhom" | "khac" | "tieu_hao"; nhom_id?: number | null }[];
+  theo_trang_thai?: Record<string, number>;
   luong: Record<"nhap_hang" | "cho_ke_toan" | "kho_hcns" | "ban_giao" | "dang_su_dung" | "xu_ly" | "bao_hong", number>;
 }
 
@@ -162,94 +145,10 @@ function BieuDoThang({ data }: { data: TongQuan["theo_thang"] }) {
   );
 }
 
-// ---------------------------------------------------------------------------------------------
-function Donut({ nhom, onChon }: { nhom: TongQuan["theo_nhom"]; onChon: (n: TongQuan["theo_nhom"][number]) => void }) {
-  const tong = nhom.reduce((s, n) => s + n.gia_tri, 0);
-  const C = 2 * Math.PI * 54;
-  let daVe = 0;
-  const mauCua = (n: TongQuan["theo_nhom"][number], i: number) => (n.loai === "tieu_hao" ? MAU_TIEU_HAO : MAU_NHOM[Math.min(i, MAU_NHOM.length - 1)]);
-  return (
-    <div className="donut-content-layout">
-      <div className="donut-svg-wrapper">
-        <svg viewBox="0 0 160 160" className="donut-svg">
-          {tong === 0 && <circle cx="80" cy="80" r="54" fill="none" stroke="#E2E8F0" strokeWidth="24" />}
-          {tong > 0 &&
-            nhom.map((n, i) => {
-              const dai = (n.gia_tri / tong) * C;
-              const el = (
-                <circle
-                  key={n.ten}
-                  cx="80"
-                  cy="80"
-                  r="54"
-                  fill="none"
-                  stroke={mauCua(n, i).mau}
-                  strokeWidth="24"
-                  strokeDasharray={`${dai.toFixed(2)} ${(C - dai).toFixed(2)}`}
-                  strokeDashoffset={(-daVe).toFixed(2)}
-                  className="donut-slice"
-                  onClick={() => onChon(n)}
-                >
-                  <title>{`${tS(n.ten)}: ${fmtGiaTri(n.gia_tri)} (${fmtSo(n.so_luong)} ${n.loai === "tieu_hao" ? t("đơn vị") : t("tài sản")})`}</title>
-                </circle>
-              );
-              daVe += dai;
-              return el;
-            })}
-        </svg>
-        <div className="donut-center-info">
-          <div className="donut-center-label">{t("Tổng giá trị")}</div>
-          <div className="donut-center-val">{fmtGiaTri(tong)}</div>
-        </div>
-      </div>
-      <div className="donut-legend-list">
-        {nhom.length === 0 && <div className="muted small">{t("Chưa có tài sản.")}</div>}
-        {nhom.map((n, i) => (
-          <div key={n.ten} className="donut-legend-row legend-clickable" onClick={() => onChon(n)} role="button" tabIndex={0}>
-            <div className="legend-left">
-              <span className={`dot ${mauCua(n, i).dot}`}></span>
-              <div className="legend-text-col">
-                <span className="legend-title" title={tS(n.ten)}>
-                  {tS(n.ten)}
-                </span>
-                <span className="legend-pct">{tong ? Math.round((n.gia_tri / tong) * 100) : 0}%</span>
-              </div>
-            </div>
-            <div className="legend-val">{fmtGiaTri(n.gia_tri)}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------------------------
-function NutLuong({
-  children,
-  so,
-  onClick,
-  className = "flow-node",
-}: {
-  children: ReactNode;
-  so: number;
-  onClick?: () => void;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`${className} ${onClick ? "flow-clickable" : ""}`}
-      onClick={onClick}
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      onKeyDown={onClick ? (e) => e.key === "Enter" && onClick() : undefined}
-    >
-      {children}
-      <span className="flow-node-count">{fmtSo(so)}</span>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------
+/** v1.013 (demo sep duyet, GD5): bo cuc Tong quan giong demo - Viec cua ban (4 the) · So lieu chinh (4 so) · dai trang thai TS
+ *  (bam = mo Danh muc TS loc san) · bieu do gia tri theo thang + canh bao theo loai · bang viec dang mo · thanh viec day. */
 export function TongQuanScreen() {
   const auth = useAuth();
   const { params, navigate } = useNav();
@@ -259,12 +158,9 @@ export function TongQuanScreen() {
   const [data, setData] = useState<TongQuan | null>(null);
   const [canhBao, setCanhBao] = useState<CanhBao[] | null>(null);
   const [soThang, setSoThang] = useState(12);
-  const [tabViec, setTabViec] = useState<TabViec>("tat-ca");
-  const [dangTai, setDangTai] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setDangTai(true);
     setLoi(null);
     const qs = new URLSearchParams({ tu: khoang.tu, den: khoang.den });
     if (khoId) qs.set("kho_id", khoId);
@@ -279,8 +175,6 @@ export function TongQuanScreen() {
       setCanhBao(cb.rows);
     } catch (e) {
       setLoi(thongBaoLoi(e, t("Không tải được số liệu tổng quan.")));
-    } finally {
-      setDangTai(false);
     }
   }, [khoang, khoId, reloadViec]);
 
@@ -293,122 +187,94 @@ export function TongQuanScreen() {
   /** Chuyen man neu nguoi dung duoc mo (nut/the khong co quyen thi khong bam duoc). */
   const diToi = (tab: TabKey, p?: NavParams) => (user && duocMoTab(user, tab) ? () => navigate(tab, p) : undefined);
 
-  const viecRows: ViecRow[] = useMemo(() => {
-    const all = viec?.rows ?? [];
-    const loc = tabViec === "tat-ca" ? all : all.filter((r) => r.tab === tabViec);
-    return [...loc].sort((a, b) => Number(b.qua_han) - Number(a.qua_han) || a.thoi_gian.localeCompare(b.thoi_gian)).slice(0, 5);
-  }, [viec, tabViec]);
+  useThanhTren(
+    {
+      tieuDe: t("Tổng quan"),
+      phu: user ? t("Xin chào {x}", { x: user.ten || user.email }) : undefined,
+      sau: (
+        <span className="tren-chon tren-ky">
+          <DateRangeFilter value={khoang} onChange={setKhoang} />
+          <KhoFilter value={khoId} onChange={setKhoId} />
+        </span>
+      ),
+    },
+    [khoang, khoId, user?.ten],
+  );
+
+  const rows = viec?.rows ?? [];
+  const nhomViec: { k: TabViec; l: string }[] = [
+    { k: "cho-duyet", l: t("Chờ duyệt") },
+    { k: "ban-giao", l: t("Chờ nhận / bàn giao") },
+    { k: "cap-phat", l: t("Cấp phát") },
+    { k: "khac", l: t("Việc khác") },
+  ];
+  const theViec = nhomViec.map((g) => {
+    const ds = rows.filter((r) => r.tab === g.k);
+    const theoLoai = new Map<string, number>();
+    for (const r of ds) theoLoai.set(r.loai, (theoLoai.get(r.loai) ?? 0) + 1);
+    const dong: [ReactNode, ReactNode][] = [...theoLoai.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([l, n]) => [tS(l), n]);
+    const qua = ds.filter((r) => r.qua_han).length;
+    if (qua) dong.push([t("Quá hạn 48 giờ"), qua]);
+    if (!dong.length) dong.push([t("Không có việc"), "—"]);
+    return { ...g, c: ds.length, qua, dong };
+  });
 
   const k = data?.kpi;
+  const cb = (loai: string) => canhBao?.find((x) => x.loai === loai)?.so_luong ?? 0;
   const thang = data ? data.theo_thang.slice(-soThang) : [];
-  const moTaKy = data ? t("so với kỳ trước") : "";
+  const tt = data?.theo_trang_thai ?? {};
+  const ttDefs = Object.entries(TRANG_THAI_TS).filter(([code]) => tt[code]).map(([code, x]) => ({ k: x.label, l: x.label, code }));
+  const ttDem = Object.fromEntries(ttDefs.map((d) => [d.k, tt[d.code]]));
+  const cbMax = Math.max(1, ...(canhBao ?? []).map((x) => x.so_luong));
+  const viecMo = [...rows].sort((a, b) => Number(b.qua_han) - Number(a.qua_han) || a.thoi_gian.localeCompare(b.thoi_gian));
 
   return (
     <div className="dashboard-container">
-      <PageHeader
-        title={t("Tổng quan tài sản")}
-        filters={
-          <>
-            <DateRangeFilter value={khoang} onChange={setKhoang} />
-            <KhoFilter value={khoId} onChange={setKhoId} />
-          </>
-        }
-        capNhatLuc={data?.cap_nhat_luc}
-        onRefresh={load}
-        dangTai={dangTai}
-      />
       {loi && <div className="alert alert-error">{loi}</div>}
 
-      {/* Tang 2: 5 KPI */}
-      <div className="kpi-grid">
-        <KpiCard
-          tone="cyan"
-          icon={<Box size={20} className="text-white" />}
-          watermark={
-            <div className="watermark-bars">
-              <span className="bar b1"></span>
-              <span className="bar b2"></span>
-              <span className="bar b3"></span>
-              <span className="bar b4"></span>
-            </div>
-          }
-          label={t("Tổng tài sản")}
-          value={k ? fmtSo(k.tong_ts.so_luong) : "…"}
-          xuHuong={k?.tong_ts.xu_huong}
-          moTaXuHuong={moTaKy}
-          subtext={k ? t("Giá trị: {x}", { x: fmtGiaTriDong(k.tong_ts.gia_tri) }) : undefined}
-          onClick={diToi("tai-san")}
-        />
-        <KpiCard
-          tone="blue-light"
-          icon={<Store size={20} className="text-white" />}
-          watermark={<Store size={52} />}
-          label={k ? tS(k.trong_kho.nhan) : t("Trong kho HCNS")}
-          value={k ? fmtSo(k.trong_kho.so_luong) : "…"}
-          xuHuong={k?.trong_kho.xu_huong}
-          moTaXuHuong={moTaKy}
-          subtext={k ? t("Giá trị: {x}", { x: fmtGiaTriDong(k.trong_kho.gia_tri) }) : undefined}
-          onClick={diToi("tai-san", { trang_thai: "Trong kho" })}
-        />
-        <KpiCard
-          tone="blue"
-          icon={<User size={20} className="text-white" />}
-          watermark={<Users size={52} />}
-          label={t("Đang sử dụng")}
-          value={k ? fmtSo(k.dang_su_dung.so_luong) : "…"}
-          xuHuong={k?.dang_su_dung.xu_huong}
-          moTaXuHuong={moTaKy}
-          subtext={k ? t("Giá trị: {x}", { x: fmtGiaTriDong(k.dang_su_dung.gia_tri) }) : undefined}
-          onClick={diToi("tai-san", { trang_thai: "Dang cap phat" })}
-        />
-        <KpiCard
-          tone="purple"
-          icon={<Tag size={20} className="text-white" />}
-          watermark={<Box size={52} />}
-          label={t("Tài sản tiêu hao đã cấp")}
-          value={k ? fmtSo(k.tieu_hao_da_cap.so_luong) : "…"}
-          xuHuong={k?.tieu_hao_da_cap.xu_huong}
-          moTaXuHuong={moTaKy}
-          subtext={k ? t("Giá trị: {x} · {x2} phiếu", { x: fmtGiaTriDong(k.tieu_hao_da_cap.gia_tri), x2: fmtSo(k.tieu_hao_da_cap.so_phieu) }) : undefined}
-          onClick={diToi("cap-phat", { tab: "phieu" })}
-        />
-        <KpiCard
-          tone="yellow"
-          icon={<Clock size={20} className="text-white" />}
-          watermark={<Clock size={52} />}
-          label={t("Chờ kế toán duyệt")}
-          value={k ? fmtSo(k.cho_ke_toan.so_luong) : "…"}
-          xuHuong={k?.cho_ke_toan.xu_huong}
-          moTaXuHuong={moTaKy}
-          tangLaXau
-          subtext={k ? t("Giá trị: {x}", { x: fmtGiaTriDong(k.cho_ke_toan.gia_tri) }) : undefined}
-          onClick={diToi("viec-can-lam", { tab: "cho-duyet" })}
-        />
+      <div className="sec">{t("Việc cần xử lý của bạn")} {rows.length > 0 && <span className="badge b-err">{rows.length}</span>}</div>
+      <div className="g4" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))" }}>
+        {theViec.map((v) => (
+          <TheViec key={v.k} l={v.l} c={v.c} cam={!v.qua} dong={v.dong} onClick={() => navigate("viec-can-lam", { tab: v.k })} />
+        ))}
       </div>
 
-      {/* Tang 3: bieu do + luong */}
-      <div className="middle-grid">
-        <div className="content-card chart-monthly-card">
-          <div className="card-header">
-            <div className="card-title-wrap">
-              <BarChart2 size={17} className="card-title-icon text-teal" />
-              <h2 className="card-title">{t("Giá trị tài sản theo tháng")}</h2>
-            </div>
-            <div className="chart-legend-group">
-              <div className="legend-item">
-                <span className="legend-line-dot"></span>
-                <span className="legend-label">{t("Tổng giá trị")}</span>
-              </div>
-              <div className="legend-item">
-                <span className="legend-bar-square"></span>
-                <span className="legend-label">{t("Chi phí mua sắm")}</span>
-              </div>
-              <ChonLoc className="chart-dropdown" value={soThang} onChange={(e) => setSoThang(Number(e.target.value))} aria-label={t("Số tháng")}>
-                <option value={12}>{t("12 tháng")}</option>
-                <option value={6}>{t("6 tháng")}</option>
-              </ChonLoc>
-            </div>
-          </div>
+      <div className="sec">{t("Số liệu chính")}</div>
+      <div className="g4">
+        <Kpi l={t("Tổng tài sản")} v={k ? fmtSo(k.tong_ts.so_luong) : "…"} s={k ? t("nguyên giá {x}", { x: fmtGiaTriDong(k.tong_ts.gia_tri) }) : ""} onClick={diToi("tai-san")} />
+        <Kpi
+          l={t("Đang sử dụng")}
+          v={k ? fmtSo(k.dang_su_dung.so_luong) : "…"}
+          s={k && k.tong_ts.so_luong ? t("{x}% tổng tài sản", { x: Math.round((k.dang_su_dung.so_luong / k.tong_ts.so_luong) * 100) }) : ""}
+          cls="ok"
+          onClick={diToi("tai-san", { trang_thai: "Dang cap phat" })}
+        />
+        <Kpi l={t("Sắp hết bảo hành")} v={fmtSo(cb("sap-het-bao-hanh"))} s={t("trong 30 ngày tới")} cls="cam" onClick={diToi("bao-cao", { tab: "sap-het-bao-hanh" })} />
+        <Kpi l={t("Vật tư dưới tối thiểu")} v={fmtSo(cb("duoi-ton-toi-thieu"))} s={t("gồm hết hàng + dưới mức")} cls="red" onClick={diToi("canh-bao", { loai: "duoi-ton-toi-thieu" })} />
+      </div>
+
+      <div style={{ height: 14 }} />
+      {ttDefs.length > 0 && (
+        <DaiLuong
+          tieuDe={t("Tài sản theo trạng thái")}
+          defs={ttDefs}
+          dem={ttDem}
+          chon={null}
+          onChon={(x) => { const d = ttDefs.find((y) => y.k === x); if (d) diToi("tai-san", { trang_thai: d.code })?.(); }}
+          donVi={t("tài sản")}
+        />
+      )}
+
+      <div className="g2" style={{ marginTop: 14 }}>
+        <div className="card">
+          <h3>
+            {t("Giá trị tài sản theo tháng")}
+            <span className="sp" />
+            <span className="seg">
+              <button className={soThang === 6 ? "on" : ""} onClick={() => setSoThang(6)}>{t("6 tháng")}</button>
+              <button className={soThang === 12 ? "on" : ""} onClick={() => setSoThang(12)}>{t("12 tháng")}</button>
+            </span>
+          </h3>
           {data ? <BieuDoThang data={thang} /> : <div className="monthly-chart-wrap" />}
           {data && data.ts_thieu_ngay_mua > 0 && (
             <div className="chart-note" title={t("Tài sản nhập từ dữ liệu cũ không có ngày mua được tính vào giá trị đầu kỳ, không tính vào chi phí mua sắm theo tháng.")}>
@@ -416,147 +282,42 @@ export function TongQuanScreen() {
             </div>
           )}
         </div>
-
-        <div className="content-card donut-card">
-          <div className="card-header">
-            <div className="card-title-wrap">
-              <PieChart size={17} className="card-title-icon text-teal" />
-              <h2 className="card-title">{t("Phân bổ theo nhóm tài sản")}</h2>
-            </div>
-          </div>
-          <Donut
-            nhom={data?.theo_nhom ?? []}
-            onChon={(n) => {
-              if (n.loai === "tieu_hao") diToi("cap-phat", { tab: "ton-kho" })?.();
-              else if (n.loai === "nhom" && n.nhom_id != null) diToi("tai-san", { nhom_id: String(n.nhom_id) })?.();
-              else diToi("tai-san")?.();
-            }}
-          />
-        </div>
-
-        <div className="content-card flow-card">
-          <div className="card-header">
-            <div className="card-title-wrap">
-              <GitBranch size={17} className="card-title-icon text-teal" />
-              <h2 className="card-title">{t("Luồng tài sản")}</h2>
-            </div>
-          </div>
-          <div className="flow-content-layout">
-            <div className="flow-top-row">
-              <NutLuong so={data?.luong.nhap_hang ?? 0} onClick={diToi("cap-phat", { tab: "phieu" })}>
-                <div className="flow-icon-circle bg-cyan-light">
-                  <ShoppingCart size={17} className="text-teal" />
-                </div>
-                <div className="flow-node-title">{t("Nhập hàng")}</div>
-                <div className="flow-node-desc">{t("(từ bên ngoài)")}</div>
-              </NutLuong>
-              <div className="flow-arrow-horizontal">→</div>
-              <NutLuong so={data?.luong.cho_ke_toan ?? 0} onClick={diToi("viec-can-lam", { tab: "cho-duyet" })}>
-                <div className="flow-icon-circle bg-cyan-light">
-                  <FileText size={17} className="text-teal" />
-                </div>
-                <div className="flow-node-title">{t("Chờ KT")}</div>
-                <div className="flow-node-desc">{t("duyệt")}</div>
-              </NutLuong>
-              <div className="flow-arrow-horizontal">→</div>
-              <NutLuong so={data?.luong.kho_hcns ?? 0} onClick={diToi("tai-san", { trang_thai: "Trong kho" })}>
-                <div className="flow-icon-circle bg-cyan-light">
-                  <Store size={17} className="text-teal" />
-                </div>
-                <div className="flow-node-title">{data && !data.toan_bo ? t("Trong kho") : t("Kho HCNS")}</div>
-              </NutLuong>
-              <div className="flow-arrow-horizontal">→</div>
-              <NutLuong so={data?.luong.ban_giao ?? 0} onClick={diToi("canh-bao", { loai: "cho-ban-giao" })}>
-                <div className="flow-icon-circle bg-cyan-light">
-                  <UserCheck size={17} className="text-teal" />
-                </div>
-                <div className="flow-node-title">{t("Bàn giao")}</div>
-              </NutLuong>
-            </div>
-            <div className="flow-down-connector">
-              <span className="flow-arrow-down">↓</span>
-            </div>
-            <div className="flow-bottom-row">
-              <NutLuong so={data?.luong.bao_hong ?? 0} onClick={diToi("bao-hong")}>
-                <div className="flow-icon-circle bg-red-light">
-                  <AlertTriangle size={17} className="text-red" />
-                </div>
-                <div className="flow-node-title">{t("Thu hồi /")}</div>
-                <div className="flow-node-desc">{t("Báo hỏng")}</div>
-              </NutLuong>
-              <div className="flow-arrow-horizontal">←</div>
-              <NutLuong so={data?.luong.xu_ly ?? 0} onClick={diToi("thanh-ly")}>
-                <div className="flow-icon-circle bg-cyan-light">
-                  <Trash2 size={17} className="text-teal" />
-                </div>
-                <div className="flow-node-title">{t("Thanh lý /")}</div>
-                <div className="flow-node-desc">{t("Tiêu hủy")}</div>
-              </NutLuong>
-              <div className="flow-arrow-horizontal">←</div>
-              <NutLuong className="flow-pill-active" so={data?.luong.dang_su_dung ?? 0} onClick={diToi("tai-san", { trang_thai: "Dang cap phat" })}>
-                <User size={15} className="text-teal" />
-                <div className="flow-pill-text">
-                  <span>{t("Đang sử dụng /")}</span>
-                  <span>{t("Đã tiêu hao")}</span>
-                </div>
-              </NutLuong>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Tang 4: viec can xu ly + canh bao */}
-      <div className="bottom-grid">
-        <div className="content-card task-card">
-          <div className="card-header">
-            <div className="card-title-wrap">
-              <ClipboardCheck size={17} className="card-title-icon text-teal" />
-              <h2 className="card-title">{t("Việc cần xử lý")}</h2>
-            </div>
-            <button type="button" className="card-header-link" onClick={() => navigate("viec-can-lam", { tab: tabViec })}>
-              <span>{t("Xem tất cả")}</span>
-              <ArrowRight size={13} />
-            </button>
-          </div>
-          <FilterTabs<TabViec>
-            value={tabViec}
-            onChange={setTabViec}
-            tabs={[
-              { key: "tat-ca", label: t("Tất cả"), count: viec?.tabs["tat-ca"] ?? 0 },
-              { key: "cho-duyet", label: t("Chờ duyệt"), count: viec?.tabs["cho-duyet"] ?? 0 },
-              { key: "cap-phat", label: t("Cấp phát"), count: viec?.tabs["cap-phat"] ?? 0 },
-              { key: "ban-giao", label: t("Bàn giao"), count: viec?.tabs["ban-giao"] ?? 0 },
-              { key: "khac", label: t("Khác"), count: viec?.tabs.khac ?? 0 },
-            ]}
-          />
-          <ViecTable id="tq-viec" rows={viecRows} max={8} trong={viec ? t("Không có việc cần xử lý.") : t("Đang tải…")} />
-          <div className="table-footer-link-wrap">
-            <button type="button" className="card-header-link" onClick={() => navigate("viec-can-lam", { tab: tabViec })}>
-              <span>{t("Xem tất cả việc cần xử lý")}</span>
-              <ArrowRight size={13} />
-            </button>
-          </div>
-        </div>
-
-        <div className="content-card alert-card">
-          <div className="card-header">
-            <div className="card-title-wrap">
-              <AlertTriangle size={17} className="card-title-icon text-red" />
-              <h2 className="card-title">{t("Cảnh báo")}</h2>
-            </div>
-            <button type="button" className="card-header-link" onClick={() => navigate("canh-bao", khoId ? { kho_id: khoId } : undefined)}>
-              <span>{t("Xem tất cả")}</span>
-              <ArrowRight size={13} />
-            </button>
-          </div>
-          <div className="alert-list">
-            {!canhBao && <div className="muted small">{t("Đang tải…")}</div>}
-            {canhBao?.slice(0, 5).map((cb) => (
-              <CanhBaoRow key={cb.loai} cb={cb} onClick={() => navigate("canh-bao", { loai: cb.loai, ...(khoId ? { kho_id: khoId } : {}) })} />
+        <div className="card">
+          <h3>
+            {t("Cảnh báo theo loại")}
+            <span className="sp" />
+            <button className="lnk" onClick={() => navigate("canh-bao", khoId ? { kho_id: khoId } : undefined)}>{t("Xem tất cả ›")}</button>
+          </h3>
+          {!canhBao && <div className="muted">{t("Đang tải…")}</div>}
+          <div className="bars">
+            {canhBao?.map((x) => (
+              <div key={x.loai} className="bar" role="button" style={{ cursor: "pointer" }} onClick={() => navigate("canh-bao", { loai: x.loai, ...(khoId ? { kho_id: khoId } : {}) })} title={tS(x.mo_ta)}>
+                <span>{tS(x.tieu_de)}</span>
+                <span className="tr">
+                  <i style={{ width: `${(x.so_luong / cbMax) * 100}%`, background: x.muc_do === "cao" ? "#ff3b30" : x.muc_do === "trung_binh" ? "#ff9500" : "#af52de" }} />
+                </span>
+                <span className="v">{fmtSo(x.so_luong)}</span>
+              </div>
             ))}
           </div>
+          <div className="note blue" style={{ marginTop: 14 }}>
+            {t("Cảnh báo \"theo dõi\" (sắp hết bảo hành, giá bất thường) bỏ qua được và hoàn tác được; loại cần hành động thì không.")}
+          </div>
         </div>
       </div>
+
+      <ViecTable id="tq-viec" tieuDe={t("Việc đang mở")} rows={viecMo} max={12} trong={viec ? t("Không có việc cần xử lý.") : t("Đang tải…")} />
+
+      <ThanhViec
+        buoc={t("Hôm nay")}
+        vaiTro={user ? tenVaiTro(user.vai_tro) : undefined}
+        moTa={rows.length ? t("{x} việc đang chờ bạn · {y} việc quá hạn", { x: rows.length, y: rows.filter((r) => r.qua_han).length }) : t("Không có việc nào đang chờ bạn")}
+        chinh={{ label: <>{t("Xử lý việc")} ›</>, onClick: () => navigate("viec-can-lam") }}
+        phu={[
+          ...(diToi("canh-bao") ? [{ label: t("Cảnh báo"), onClick: () => navigate("canh-bao") }] : []),
+          ...(diToi("bao-cao") ? [{ label: t("Báo cáo"), onClick: () => navigate("bao-cao") }] : []),
+        ]}
+      />
     </div>
   );
 }

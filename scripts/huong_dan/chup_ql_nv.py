@@ -9,7 +9,14 @@ import hd
 from db import db
 
 HCNS, KT, QL, NV = 'hcns@test.local', 'kt@test.local', 'ql@test.local', 'nv@test.local'
-VT = 'VT-DT-A4'
+# v1.013: ma vat tu / tai san tu sinh -> tra theo ten; ma tai san dao tao luu o ql_ts.json (khoa = ma cu trong tai lieu)
+VT = (db.execute("SELECT id FROM vt_tieu_hao WHERE ten_vt = 'Giấy A4 Double A 70gsm (đào tạo)'").fetchone() or ['VT-DT-A4'])[0]
+import json as _json, os as _os
+_F_TS = ANH + '../ql_ts.json'
+
+
+def TS(k):
+    return _json.load(open(_F_TS, encoding='utf-8')).get(k, k) if _os.path.exists(_F_TS) else k
 MAU = 'F:/claude/QLBH 3T/.wrangler/huong_dan/mau/'
 ANH_DRIVE = {'mau-hoa-don': MAU + 'hoa_don.jpg', 'mau-hu-hong': MAU + 'anh_hu_hong.jpg'}
 
@@ -63,7 +70,7 @@ def vao(email, w=1440, h=900, mobile=False) -> Page:
 
 
 def mo_ma(pg, chua: str):
-    pg.locator('main tr', has_text=chua).locator('.code-link').first.click()
+    pg.locator('main tr', has_text=chua).locator('.ma .lk, .code-link').first.click()
     cho(pg)
 
 
@@ -72,23 +79,26 @@ def c_chuan_bi():
     hc = vao(HCNS)
     kt = vao(KT)
     ts = {}
+    ma_moi = {}
     for id_, ten, nhom, gia, seri in [
         ('TS3T-DT-0004', 'Laptop Lenovo ThinkPad E14 (đào tạo)', 2, 18500000, 'LNV-E14-90KX'),
         ('TS3T-DT-0005', 'Điện thoại Samsung Galaxy A15 (đào tạo)', 2, 4290000, 'SM-A155-3311'),
         ('TS3T-DT-0006', 'Máy khoan Bosch GSB 550 (đào tạo)', 2, 1250000, 'BSC-550-0721'),
     ]:
-        r = api(hc, 'POST', '/ccdc', {'id': id_, 'ten_ccdc': ten, 'nhom_id': nhom, 'don_vi_tinh': 'Chiếc', 'so_seri': seri,
+        r = api(hc, 'POST', '/ccdc', {'cong_ty_id': 1, 'ten_ccdc': ten, 'nhom_id': nhom, 'don_vi_tinh': 'Chiếc', 'so_seri': seri,
                                       'nguyen_gia': gia, 'ngay_mua': '2026-10-01', 'nha_cung_cap': 'Công ty TNHH ABC',
                                       'han_bao_hanh': '2027-10-01', 'tinh_trang': 'Tot'})
         ts[id_] = r['phieu_id']
+        ma_moi[id_] = r['id']
         api(kt, 'POST', f"/phieu-xu-ly-ts/{r['phieu_id']}/ke-toan-duyet", {})
+    _json.dump(ma_moi, open(_F_TS, 'w', encoding='utf-8'))
     # Hoa don dinh kem phieu nhap laptop (HCNS tai luc lap) - hien trong popup tai san cua nhan vien.
     db.execute("INSERT INTO dinh_kem (id,doi_tuong,doi_tuong_id,loai,drive_file_id,ten_file,mime,kich_thuoc,nguoi_tai,created_at) "
                "VALUES (?,?,?,?,?,?,?,?,?,datetime('now','+7 hours'))",
                (str(uuid.uuid4()), 'xu_ly', ts['TS3T-DT-0004'], 'Hoa don', 'mau-hoa-don', 'hoa-don-0001234.jpg', 'image/jpeg', 184000, HCNS))
     db.commit()
     gn = lambda ccdc, nv, ghi: api(hc, 'POST', '/phieu-giao-nhan', {'loai_phieu': 'Cap phat', 'tu_kho_id': 2, 'den_kho_id': None, 'nhan_vien_id': nv,
-                                                                    'nhan_vien_nhan_moi_id': None, 'ghi_chu': ghi, 'items': [{'ccdc_id': ccdc}]})['id']
+                                                                    'nhan_vien_nhan_moi_id': None, 'ghi_chu': ghi, 'items': [{'ccdc_id': TS(ccdc)}]})['id']
     gn('TS3T-DT-0004', 'DT-NV01', 'Cấp laptop làm việc cho kỹ thuật viên mới')
     p = gn('TS3T-DT-0005', 'DT-NV01', 'Điện thoại liên lạc với khách hàng')
     api(vao(NV), 'POST', f'/phieu-giao-nhan/{p}/xac-nhan', {})
@@ -107,7 +117,7 @@ def c_them_ck():
 # ------------------------------------------------------------------------------------------------ QUAN LY
 def c_ql_giao_dien():
     pg = vao(QL)
-    danh_dau(pg.locator('aside'))
+    danh_dau(pg.locator('nav.nav'), pg.locator('aside.side'))
     chup(pg, 'ql_01_giao_dien')
     chup(pg, 'ql_02_tong_quan', full=True)
     menu(pg, 'Việc cần làm')
@@ -120,7 +130,7 @@ def c_ql_nhan_hang():
     r = pg.locator('main tr', has_text='Đang chuyển').first
     danh_dau(r)
     chup(pg, 'ql_10_phieu_cho_nhan')
-    r.locator('.code-link').first.click()
+    r.locator('.ma .lk, .code-link').first.click()
     cho(pg)
     m = modal(pg)
     danh_dau(m.get_by_role('button', name='Xác nhận đã nhận'), m.get_by_role('button', name='Từ chối nhận'))
@@ -136,7 +146,7 @@ def c_ql_nhan_hang():
 def c_ql_cap_phat():
     pg = vao(QL)
     menu(pg, 'Cấp phát', 'Phiếu cấp phát & chuyển kho')
-    b = pg.locator('main').get_by_role('button', name='Cấp phát NV', exact=True).first
+    b = nut_viec(pg, 'Cấp phát NV')
     danh_dau(b)
     chup(pg, 'ql_20_nut_cap_phat')
     b.click()
@@ -156,10 +166,10 @@ def c_ql_cap_phat():
 def c_ql_tra_hang():
     pg = vao(QL)
     menu(pg, 'Cấp phát', 'Phiếu cấp phát & chuyển kho')
-    pg.locator('main').get_by_role('button', name='Chuyển kho', exact=True).first.click()
+    bam_viec(pg, 'Chuyển kho')
     pg.wait_for_timeout(500)
     m = modal(pg)
-    o(m, 'Kho đích').locator('select').select_option('2')
+    chon(o(m, 'Kho đích'), 'Kho tổng HCNS - 3T', pg)
     chon_search(m.locator('.dong-hang').first, 'Giấy A4 Double A', pg)
     m.locator('input[type=number]').first.fill('2')
     o(m, 'Ghi chú').locator('textarea').fill('Trả lại giấy in dư sau khi kết thúc dự án')
@@ -173,13 +183,13 @@ def c_ql_nhom():
     pg = vao(QL)
     menu(pg, 'Tài sản', 'Nhóm của tôi')
     chup(pg, 'ql_30_nhom', full=True)
-    r = pg.locator('main tr', has_text='TS3T-DT-0006').first
+    r = pg.locator('main tr', has_text=TS('TS3T-DT-0006')).first
     danh_dau(r.get_by_role('button', name='Điều chuyển'), r.get_by_role('button', name='Báo hỏng'))
     chup(pg, 'ql_31_tai_san_thanh_vien')
     r.get_by_role('button', name='Điều chuyển').click()
     pg.wait_for_timeout(400)
     m = modal(pg)
-    m.locator('select').select_option(label='Lê Văn Nhân Viên (đào tạo)')
+    chon(m, 'Lê Văn Nhân Viên (đào tạo)', pg)
     m.locator('input[type=text]').fill('Bàn giao máy khoan cho kỹ thuật viên đi công trình')
     chup(pg, 'ql_32_dieu_chuyen_nhom', m)
     m.get_by_role('button', name='Lập phiếu điều chuyển').click()
@@ -204,7 +214,7 @@ def c_ql_khac():
 # ------------------------------------------------------------------------------------------------ NHAN VIEN
 def c_nv_giao_dien():
     pg = vao(NV)
-    danh_dau(pg.locator('aside'))
+    danh_dau(pg.locator('nav.nav'), pg.locator('aside.side'))
     chup(pg, 'nv_01_viec_can_lam')
     menu(pg, 'Tài sản', 'Tài sản của tôi')
     chup(pg, 'nv_02_tai_san_cua_toi', full=True)
@@ -232,7 +242,7 @@ def c_nv_xac_nhan():
 def c_nv_tai_san():
     pg = vao(NV)
     menu(pg, 'Tài sản', 'Tài sản của tôi')
-    pg.locator('main tr', has_text='TS3T-DT-0004').locator('.code-link').first.click()
+    pg.locator('main tr', has_text=TS('TS3T-DT-0004')).locator('.ma .lk, .code-link').first.click()
     cho(pg, 1200)
     chup(pg, 'nv_20_popup_tai_san', modal(pg))
     dk = modal(pg).locator('.dinh-kem')
@@ -244,7 +254,7 @@ def c_nv_tai_san():
 def c_nv_bao_hong():
     pg = vao(NV)
     menu(pg, 'Tài sản', 'Tài sản của tôi')
-    pg.locator('main tr', has_text='TS3T-DT-0004').locator('.code-link').first.click()
+    pg.locator('main tr', has_text=TS('TS3T-DT-0004')).locator('.ma .lk, .code-link').first.click()
     cho(pg, 800)
     m = modal(pg)
     m.get_by_role('button', name='Báo hỏng', exact=True).click()
@@ -274,12 +284,12 @@ def c_nv_bao_hong():
 def c_nv_mobile():
     pg = vao(NV, 390, 844, mobile=True)
     chup(pg, 'nv_40_mobile_viec')
-    pg.locator('.mobile-menu-btn, .menu-toggle, button[aria-label*="enu"]').first.click()
+    pg.locator('.mbar .ib').first.click()
     pg.wait_for_timeout(500)
     chup(pg, 'nv_41_mobile_menu')
     menu(pg, 'Tài sản', 'Tài sản của tôi')
     chup(pg, 'nv_42_mobile_tai_san')
-    pg.locator('main .code-link', has_text='TS3T-DT-0006').first.click()
+    pg.locator('main .mcard', has_text=TS('TS3T-DT-0005')).first.click()  # v1.013: dien thoai - bang thanh the, bam the
     cho(pg, 1000)
     chup(pg, 'nv_43_mobile_popup')
 

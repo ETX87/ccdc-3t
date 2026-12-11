@@ -11,7 +11,7 @@ t.bia(
     GOC + 'frontend/public/icon-512.png',
     'HƯỚNG DẪN SỬ DỤNG\nHỆ THỐNG QUẢN LÝ CÔNG CỤ DỤNG CỤ',
     'Tài liệu đào tạo dành cho Nhân viên',
-    [f'Địa chỉ truy cập: **{URL}**', 'Phiên bản 1.0 – Tháng 10/2026', 'Công ty 3T – Lưu hành nội bộ'],
+    [f'Địa chỉ truy cập: **{URL}**', 'Phiên bản 2.0 – Tháng 12/2026 (giao diện mới)', 'Công ty 3T – Lưu hành nội bộ'],
 )
 t.chan_trang('Hướng dẫn sử dụng CCDC 3T – Nhân viên')
 t.muc_luc()
@@ -22,7 +22,7 @@ t.h2('1.1. Mục đích tài liệu')
 t.p('Tài liệu hướng dẫn **mọi nhân viên** công ty 3T dùng hệ thống **3T Asset Management** để: xác nhận đã nhận tài sản, vật tư được cấp; '
     'xem tài sản mình đang giữ; báo hỏng tài sản kèm ảnh bằng chứng. Hệ thống dùng tốt trên **điện thoại** – nhân viên không cần máy tính.')
 t.p('Hình minh họa được chụp trực tiếp từ hệ thống. Các mục có chữ *“(đào tạo)”* (nhân viên *Lê Văn Nhân Viên (đào tạo)*, quản lý '
-    '*Phạm Văn Quản Lý (đào tạo)*, tài sản *TS3T-DT-…*) là dữ liệu mẫu.')
+    '*Phạm Văn Quản Lý (đào tạo)*, tài sản có chữ *(đào tạo)*) là dữ liệu mẫu.')
 t.h2('1.2. Trách nhiệm của nhân viên')
 t.gach('**Xác nhận đã nhận** ngay khi cầm tài sản / vật tư được giao – xác nhận là bằng chứng bạn đã nhận đủ, đúng hàng.',
        '**Giữ gìn** tài sản được giao; tài sản gắn tên bạn cho tới khi được thu hồi hoặc điều chuyển cho người khác.',
@@ -46,21 +46,21 @@ t.hop('Cài ứng dụng lên điện thoại', ['Bấm **Cài đặt ứng dụ
 # =====================================================================================================
 t.h1('3. Giao diện')
 t.h2('3.1. Trên máy tính')
-t.anh('nv_01_viec_can_lam', 'Màn hình Việc cần làm của nhân viên – menu bên trái (khung đỏ)')
+t.anh('nv_01_viec_can_lam', 'Màn hình Việc cần làm của nhân viên – 2 cột menu bên trái (khung đỏ)')
 t.bang(['Mục menu', 'Dùng để'], [
     ['**Việc cần làm**', 'Mọi phiếu đang chờ bạn xác nhận. Số đỏ trên menu = số việc đang chờ. Bấm **Xác nhận** ngay trên dòng.'],
     ['**Tài sản → Tài sản của tôi**', 'Tài sản đang giữ, vật tư đã nhận, lịch sử giao nhận; báo hỏng.'],
     ['**Báo hỏng**', 'Báo hỏng tài sản và theo dõi phiếu báo hỏng của bạn.'],
     ['Cài đặt ứng dụng', 'Thêm biểu tượng ra màn hình chính điện thoại / máy tính.'],
 ], rong=[4.8, 11.7])
-t.p('Phía trên: ô **tìm kiếm**, nút **Quét QR** (mở tài sản bằng cách quét tem QR dán trên tài sản), **chuông** thông báo việc mới, tên và vai trò của bạn.')
+t.p('Thanh trên: ô **tìm kiếm**, nút **Quét QR** (mở tài sản bằng cách quét tem QR dán trên tài sản). Cuối cột 1: **Thông báo** (việc mới), **Hướng dẫn** (tài liệu này) và tên của bạn. Nút thao tác chính nằm ở **thanh dưới cùng**.')
 t.h2('3.2. Trên điện thoại')
-t.p('Trên điện thoại, menu chính nằm ở **thanh dưới cùng**: *Việc cần làm*, *Tài sản*, *Quét QR*, *Báo hỏng*, *Menu*. Bấm **☰** (góc trên trái) hoặc **Menu** để mở menu đầy đủ.')
-t.anh_doi('nv_40_mobile_viec', 'nv_41_mobile_menu', 'Việc cần làm trên điện thoại', 'Menu mở rộng', rong=5.6)
+t.p('Trên điện thoại: thanh xanh trên cùng ghi tên nhóm đang mở, bấm **nút lưới** để chuyển nhóm (Tổng quan, Tài sản…); các mục của nhóm hiện thành hàng nút ngay dưới. Danh sách hiện thành **từng thẻ** – bấm thẻ để mở chi tiết; nút thao tác chính ở thanh dưới cùng, các thao tác khác trong nút **⋯**.')
+t.anh_doi('nv_40_mobile_viec', 'nv_41_mobile_menu', 'Việc cần làm trên điện thoại', 'Chuyển nhóm', rong=5.6)
 
 # =====================================================================================================
 t.h1('4. Xác nhận đã nhận tài sản, vật tư')
-t.p('Mỗi khi HCNS, thủ kho hoặc Quản lý giao tài sản / vật tư cho bạn, hệ thống tạo phiếu và báo trong **Việc cần làm**, **chuông** và '
+t.p('Mỗi khi HCNS, thủ kho hoặc Quản lý giao tài sản / vật tư cho bạn, hệ thống tạo phiếu và báo trong **Việc cần làm**, mục **Thông báo** và '
     'mục **Cần xác nhận đã nhận** ở *Tài sản của tôi*.')
 t.hop('Quan trọng:', ['Chỉ bấm xác nhận **sau khi đã cầm hàng thực tế** và kiểm tra đúng tên, mã tài sản, số lượng.',
                       'Hàng sai / thiếu / hỏng: **không xác nhận**, báo ngay cho người giao (tên người giao ở cột *Đơn vị / Người tạo*).',
@@ -83,7 +83,7 @@ t.bang(['Tab ở Tài sản của tôi', 'Nội dung'], [
 
 # =====================================================================================================
 t.h1('5. Xem thông tin tài sản')
-t.p('Bấm **mã tài sản** (vd *TS3T-DT-0004*) hoặc **Quét QR** tem dán trên tài sản để mở thông tin chi tiết: tên, nhóm, số seri, nguyên giá, '
+t.p('Bấm **mã tài sản** (vd *TS3T-000346-001*) hoặc **Quét QR** tem dán trên tài sản để mở thông tin chi tiết: tên, nhóm, số seri, nguyên giá, '
     'ngày mua, nhà cung cấp, hạn bảo hành, người đang giữ, **hóa đơn / chứng từ / ảnh** và **lịch sử** giao nhận.')
 t.anh('nv_20_popup_tai_san', 'Chi tiết tài sản đang giữ')
 t.anh('nv_21_chung_tu_tai_san', 'Hóa đơn mua tài sản (đính kèm từ phiếu nhập NT-…) – bấm ảnh để xem bản đầy đủ')
@@ -119,7 +119,7 @@ t.p('Kế toán xem và **duyệt** phiếu: tài sản được thu về Kho t�
 t.h1('7. Câu hỏi thường gặp')
 t.bang(['Tình huống', 'Cách xử lý'], [
     ['Đăng nhập báo chưa có quyền / chờ duyệt', 'Dùng đúng Gmail đã khai trên ETX. Nếu ETX chưa có Gmail của bạn, báo HCNS bổ sung – hệ thống tự cấp tài khoản sau lần đồng bộ (hằng ngày).'],
-    ['Được giao tài sản nhưng không thấy phiếu', 'Bấm *Cập nhật lúc…* để tải lại; nếu vẫn không có, hỏi người giao đã lập phiếu cho đúng tên bạn chưa.'],
+    ['Được giao tài sản nhưng không thấy phiếu', 'Tải lại trang (F5); nếu vẫn không có, hỏi người giao đã lập phiếu cho đúng tên bạn chưa.'],
     ['Phiếu giao sai tài sản / số lượng', 'Không bấm xác nhận; báo người giao để họ lập lại phiếu đúng.'],
     ['Lỡ bấm xác nhận nhầm', 'Báo ngay HCNS / Quản lý để lập phiếu điều chỉnh.'],
     ['Tài sản đang giữ nhưng không có trong danh sách', 'Báo HCNS kiểm tra – có thể tài sản chưa được ghi nhận giao cho bạn.'],

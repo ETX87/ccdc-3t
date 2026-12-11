@@ -26,6 +26,7 @@ import { GhiChuO, LoaiChip, NgayCho } from "../components/NoiBat";
 import { ChonLoc } from "../components/ChonLoc";
 import { BangDemo, type CotBang, type Loc } from "../gd/Bang";
 import { ThanhViec } from "../components/ThanhViec";
+import { DaiLuong } from "../gd/Khoi";
 import { MaCopy } from "../components/MaCopy";
 
 interface NhanVienRow {
@@ -121,16 +122,31 @@ export function GiaoNhanScreen() {
   const [phieus, setPhieus] = useState<PhieuRow[] | null>(null);
   const [choXacNhan, setChoXacNhan] = useState<PhieuRow[]>([]);
   // v1.012 bang kieu Excel: tai ca danh sach phieu, loc / sap xep tren tieu de cot. Bo loc ban dau tu link (thang / loai / chua xac nhan) hoac bam KPI.
-  const thangNay = params.thang ?? (params.da_xac_nhan === "0" || params.loai ? "" : homNayVN().slice(0, 7));
+  const locTheoViec = params.cho_toi === "1" || params.cho_kt === "1";
+  const thangNay = params.thang ?? (params.da_xac_nhan === "0" || params.loai || locTheoViec ? "" : homNayVN().slice(0, 7));
   const locTuParams = (): Loc => {
     const F: Loc = {};
     if (thangNay) F.ngay_lap = [`${thangNay}-01`, `${thangNay}-31`];
     if (params.loai && LOAI_GIAO_NHAN[params.loai]) F.loai = [LOAI_GIAO_NHAN[params.loai]];
     if (params.da_xac_nhan === "0") F.xac_nhan = [t("Chờ xác nhận"), t("Quá 48 giờ"), t("Chờ kế toán duyệt")];
+    // v1.013 menu "Can xu ly": Cho toi nhan / Cho KT duyet
+    if (params.cho_toi === "1") F.cho_toi = [t("Chờ tôi xác nhận")];
+    if (params.cho_kt === "1") F.xac_nhan = [t("Chờ kế toán duyệt")];
     return F;
   };
   const [locBd, setLocBd] = useState<{ key: number; F: Loc }>(() => ({ key: 0, F: locTuParams() }));
-  const datLoc = (F: Loc) => setLocBd((x) => ({ key: x.key + 1, F }));
+  const [moc, setMoc] = useState<string | null>(null);
+  const datLoc = (F: Loc) => {
+    setLocBd((x) => ({ key: x.key + 1, F }));
+    setMoc(Array.isArray(F.xac_nhan) && F.xac_nhan.length === 1 && Object.keys(F).length === 1 ? F.xac_nhan[0] : null);
+  };
+  // bam muc menu khac cung man (vd "Cap phat & dieu chuyen" -> "Cho toi nhan"): ap lai bo loc theo tham so moi
+  const khoaParams = JSON.stringify([params.cho_toi, params.cho_kt, params.loai, params.thang, params.da_xac_nhan]);
+  const [khoaCu, setKhoaCu] = useState(khoaParams);
+  if (khoaCu !== khoaParams) {
+    setKhoaCu(khoaParams);
+    datLoc(locTuParams());
+  }
   const [showForm, setShowForm] = useState(false);
   const [dangTai, setDangTai] = useState(false);
   const [capNhatLuc, setCapNhatLuc] = useState<string | null>(null);
@@ -161,11 +177,11 @@ export function GiaoNhanScreen() {
   useKhiThayDoi(load);
 
   const choToi = (viec?.rows ?? []).filter((r) => r.hanh_dong === "xac_nhan_gn");
-  const thangKpi = homNayVN().slice(0, 7);
-  const phieuThang = (phieus ?? []).filter((p) => p.ngay_lap?.startsWith(thangKpi));
-  const soTs = phieuThang.reduce((s, p) => s + p.so_luong_ccdc, 0);
-  const choQuaHan = choXacNhan.filter((p) => quaHan(p.ngay_lap)).length;
-  const tenThang = `${thangKpi.slice(5)}/${thangKpi.slice(0, 4)}`;
+  const idChoToi = new Set(choToi.map((r) => r.id));
+  void choXacNhan;
+  const MOC_GN = [t("Chờ kế toán duyệt"), t("Chờ xác nhận"), t("Quá 48 giờ"), t("Đã xác nhận"), t("Kế toán từ chối")];
+  const demMoc: Record<string, number> = {};
+  for (const p of phieus ?? []) demMoc[trangThaiChu(p)] = (demMoc[trangThaiChu(p)] ?? 0) + 1;
 
   if (!user) return null;
   const loaiCoTheChon: Loai[] = myKho.length ? ["Cap phat", "Thu hoi", "Dieu chuyen", "Chuyen kho"] : ["Dieu chuyen"];
@@ -191,63 +207,23 @@ export function GiaoNhanScreen() {
     },
     { k: "nguoi_lap", l: t("Người lập"), t: "set", m: "meta" },
     { k: "ghi_chu", l: t("Ghi chú"), t: "text", r: (p) => <GhiChuO text={p.ghi_chu} /> },
+    { k: "cho_toi", l: t("Việc của tôi"), t: "set", v: (p) => (idChoToi.has(p.id) ? t("Chờ tôi xác nhận") : t("Không")), xls: true },
   ];
 
   return (
     <div className="dashboard-container">
       <PageHeader title={t("Điều chuyển tài sản")} />
 
-      <div className="kpi-grid kpi-grid-4">
-        <KpiCard
-          tone="cyan"
-          icon={<CalendarDays size={20} className="text-white" />}
-          watermark={<ArrowLeftRight size={52} />}
-          label={t("Phiếu {tenThang}", { tenThang })}
-          value={fmtSo(phieuThang.length)}
-          trend={
-            <div className="kpi-trend">
-              <span className="trend-sub">
-                {Object.entries(LOAI_GIAO_NHAN)
-                  .map(([k, v]) => `${phieuThang.filter((p) => p.loai_phieu === k).length} ${v.toLowerCase()}`)
-                  .join(" · ")}
-              </span>
-            </div>
-          }
-          onClick={() => datLoc({ ngay_lap: [`${thangKpi}-01`, `${thangKpi}-31`] })}
-        />
-        <KpiCard
-          tone="blue"
-          icon={<Laptop size={20} className="text-white" />}
-          watermark={<Laptop size={52} />}
-          label={t("Tài sản đã luân chuyển")}
-          value={fmtSo(soTs)}
-          trend={<div className="kpi-trend"><span className="trend-sub">{t("Tổng tài sản trên các phiếu")} {tenThang}</span></div>}
-        />
-        <KpiCard
-          tone={choQuaHan ? "red" : "yellow"}
-          icon={<AlertTriangle size={20} className="text-white" />}
-          watermark={<AlertTriangle size={52} />}
-          label={t("Chưa xác nhận nhận")}
-          value={fmtSo(choXacNhan.length)}
-          tangLaXau
-          trend={
-            <div className={`kpi-trend ${choQuaHan ? "trend-danger" : ""}`}>
-              <span className="trend-bold">{fmtSo(choQuaHan)}</span>
-              <span className="trend-sub">{t("phiếu quá 48 giờ (mọi tháng)")}</span>
-            </div>
-          }
-          onClick={() => datLoc({ xac_nhan: [t("Chờ xác nhận"), t("Quá 48 giờ"), t("Chờ kế toán duyệt")] })}
-        />
-        <KpiCard
-          tone="purple"
-          icon={<UserCheck size={20} className="text-white" />}
-          watermark={<UserCheck size={52} />}
-          label={t("Chờ tôi xác nhận")}
-          value={fmtSo(choToi.length)}
-          trend={<div className="kpi-trend"><span className="trend-sub">{t("Bấm mã phiếu để xác nhận đã nhận")}</span></div>}
-          onClick={choToi[0] ? () => moPhieu("giao_nhan", choToi[0].id) : undefined}
-        />
-      </div>
+      {/* v1.013 (demo): dai "Theo trang thai phieu" - bam 1 moc = loc bang ben duoi (thay 4 the so cu) */}
+      <DaiLuong
+        tieuDe={t("Theo trạng thái phiếu")}
+        defs={MOC_GN.map((k) => ({ k, l: k }))}
+        dem={demMoc}
+        loi={{ [t("Quá 48 giờ")]: demMoc[t("Quá 48 giờ")] ?? 0 }}
+        chon={moc}
+        onChon={(k) => datLoc(k ? { xac_nhan: [k] } : {})}
+        donVi={t("phiếu")}
+      />
 
       {msg && <div className="alert alert-success">{msg}</div>}
       {loi && <div className="alert alert-error">{loi}</div>}
@@ -262,7 +238,7 @@ export function GiaoNhanScreen() {
           trong={phieus === null ? t("Đang tải…") : t("Không có phiếu nào khớp bộ lọc")}
           bam={(p) => moPhieu("giao_nhan", p.id)}
           locBanDau={locBd.F}
-          anMacDinh={["nguoi_lap"]}
+          anMacDinh={["nguoi_lap", "cho_toi"]}
           soDongTrang={[20, 50, 100]}
           tenFile={`Giao_nhan_TSCD_${homNayVN()}`}
         />

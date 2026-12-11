@@ -13,7 +13,7 @@ t.bia(
     GOC + 'frontend/public/icon-512.png',
     'HƯỚNG DẪN SỬ DỤNG\nHỆ THỐNG QUẢN LÝ CÔNG CỤ DỤNG CỤ',
     'Tài liệu đào tạo dành cho vai trò Quản lý (trưởng nhóm)',
-    [f'Địa chỉ truy cập: **{URL}**', 'Phiên bản 1.0 – Tháng 10/2026', 'Công ty 3T – Lưu hành nội bộ'],
+    [f'Địa chỉ truy cập: **{URL}**', 'Phiên bản 2.0 – Tháng 12/2026 (giao diện mới)', 'Công ty 3T – Lưu hành nội bộ'],
 )
 t.chan_trang('Hướng dẫn sử dụng CCDC 3T – Vai trò Quản lý')
 t.muc_luc()
@@ -24,7 +24,7 @@ t.h2('1.1. Mục đích tài liệu')
 t.p('Tài liệu hướng dẫn **Quản lý / trưởng nhóm** sử dụng hệ thống **3T Asset Management** để nhận hàng về kho nhóm, '
     'cấp phát vật tư tiêu hao cho nhân viên, theo dõi tài sản của cả nhóm, điều chuyển tài sản giữa các thành viên và báo hỏng.')
 t.p('Hình minh họa được chụp trực tiếp từ hệ thống. Các mục có chữ *“(đào tạo)”* (quản lý *Phạm Văn Quản Lý (đào tạo)*, nhân viên '
-    '*Lê Văn Nhân Viên (đào tạo)*, *Hoàng Thị Kỹ Thuật (đào tạo)*, tài sản *TS3T-DT-…*, vật tư *Giấy A4 Double A (đào tạo)*) là dữ liệu mẫu.')
+    '*Lê Văn Nhân Viên (đào tạo)*, *Hoàng Thị Kỹ Thuật (đào tạo)*, tài sản có chữ *(đào tạo)*, vật tư *Giấy A4 Double A (đào tạo)*) là dữ liệu mẫu.')
 
 t.h2('1.2. Vai trò Quản lý trong hệ thống')
 t.p('Mỗi Quản lý có **một kho riêng** tên *Kho QL – <tên quản lý>* và tự động là **thủ kho** của kho này. '
@@ -59,20 +59,20 @@ t.anh('01_dang_nhap', 'Màn hình đăng nhập', cat=(700, 370, 1460, 980), ron
 t.p('Trên điện thoại có thể bấm **Cài đặt ứng dụng** (cuối menu) để thêm biểu tượng 3T Asset ra màn hình chính, mở như ứng dụng.')
 
 t.h2('2.2. Giao diện của Quản lý')
-t.anh('ql_01_giao_dien', 'Giao diện chính của Quản lý (menu bên trái)')
+t.anh('ql_01_giao_dien', 'Giao diện chính của Quản lý (2 cột menu bên trái)')
 t.bang(['Mục menu', 'Quản lý dùng để'], [
     ['Tổng quan', 'Số tài sản, giá trị, luồng tài sản và việc cần xử lý của kho / nhóm mình.'],
     ['**Việc cần làm**', 'Phiếu chờ mình nhận, chờ xác nhận – xử lý ngay trên dòng.'],
     ['Tài sản → **Nhóm của tôi**', 'Thành viên nhóm, tài sản từng người đang giữ, điều chuyển / báo hỏng.'],
     ['Tài sản → Tài sản của tôi', 'Tài sản và vật tư chính Quản lý đang giữ (giống nhân viên).'],
-    ['Kho & tồn', 'Tồn kho của kho nhóm.'],
-    ['**Cấp phát**', 'Nhận hàng về kho, cấp phát cho nhân viên, trả hàng về HCNS; xem tồn tiêu hao.'],
-    ['Điều chuyển', 'Lịch sử giao nhận tài sản cố định của nhóm.'],
+    ['Kho → Kho & tồn', 'Tồn kho của kho nhóm.'],
+    ['**Tiêu hao**', 'Nhận hàng về kho, cấp phát cho nhân viên, trả hàng về HCNS; xem tồn tiêu hao.'],
+    ['Tài sản → Cấp phát & điều chuyển', 'Lịch sử giao nhận tài sản cố định của nhóm.'],
     ['Báo hỏng', 'Báo hỏng tài sản, theo dõi phiếu báo hỏng.'],
     ['Báo cáo, Cảnh báo', 'Báo cáo theo nhân viên / bộ phận, cảnh báo quá hạn – trong phạm vi nhóm.'],
 ], rong=[4.8, 11.7])
-t.p('Ô **tìm kiếm** trên cùng tra nhanh mã phiếu, mã tài sản, nhân viên; **Quét QR** để mở tài sản bằng camera; **chuông** liệt kê việc mới; '
-    'nút **Cập nhật lúc…** ở mỗi màn để tải lại số liệu.')
+t.p('Ô **tìm kiếm** trên thanh trên tra nhanh mã phiếu, mã tài sản, nhân viên; **Quét QR** để mở tài sản bằng camera; **Thông báo** (cuối cột 1) liệt kê việc mới. '
+    'Nút thao tác của mỗi màn (Nhận hàng, Cấp phát NV, Chuyển kho…) nằm ở **thanh việc dưới cùng**; bảng lọc / sắp xếp ngay trên tiêu đề cột.')
 
 t.h2('2.3. Tổng quan và Việc cần làm')
 t.anh('ql_02_tong_quan', 'Tổng quan tài sản trong phạm vi kho và nhóm của Quản lý')

@@ -50,6 +50,10 @@ export interface MenuChild {
   badgeKey?: string;
   /** Tham so them khi bam luc co so do (vd loc san phieu cho duyet). */
   badgeParams?: NavParams;
+  /** v1.013: mau so dem tren menu phu (demo: red = cho chinh minh, cam = cho nguoi khac duyet); mac dinh red */
+  mau?: "red" | "cam";
+  /** v1.013: hien so ca khi = 0 (muc trong nhom "Can xu ly") */
+  luonDem?: boolean;
   show: (u: AppUser) => boolean;
 }
 
@@ -72,9 +76,11 @@ export interface MenuItem {
   show: (u: AppUser) => boolean;
 }
 
-/** Muc menu (cha don / con) co dang mo dung man hien tai khong - so ca params.tab neu muc co. */
+/** Muc menu (cha don / con) co dang mo dung man hien tai khong - so ca params.tab neu muc co; tham so khac cua muc
+ *  (vd cho_toi=1 cua "Cho toi nhan") phai trung het. Nhieu muc cung khop -> AppShell chon muc nhieu tham so nhat. */
 export function khopMuc(m: { tab?: TabKey; params?: NavParams; macDinh?: boolean }, tab: TabKey, params: NavParams): boolean {
   if (!m.tab || m.tab !== tab) return false;
+  if (m.params && Object.entries(m.params).some(([k, v]) => k !== "tab" && params[k] !== v)) return false;
   if (!m.params?.tab) return true;
   return params.tab ? params.tab === m.params.tab : !!m.macDinh;
 }
@@ -94,6 +100,10 @@ const bc = (label: string, tab: string, phan: string, show: (u: AppUser) => bool
 // moi xo ra menu con (sidebar chi mo 1 menu me 1 luc, tu mo menu me chua man dang xem).
 const PHAN_TSCD = t("Tài sản cố định");
 const PHAN_TH = t("Vật tư tiêu hao");
+const PHAN_CAN = t("Cần xử lý");
+const moGiaoNhan = (u: AppUser) => laQuanTri(u) || coKho(u) || coNhom(u);
+/** nguoi DUYET (so tren muc "Cho KT duyet" = viec cua chinh ho -> cung pham vi voi danh sach) */
+const laKeToan = (u: AppUser) => u.vai_tro === "Admin" || u.vai_tro === "Ke toan";
 export const MENU: MenuItem[] = [
   { key: "tong-quan", nhom: "chung", label: t("Tổng quan"), icon: Home, tab: "tong-quan", show: xemTongHop },
   { key: "viec-can-lam", nhom: "chung", label: t("Việc cần làm"), icon: ClipboardCheck, tab: "viec-can-lam", badgeKey: "viec-can-lam", show: moiNguoi },
@@ -104,14 +114,19 @@ export const MENU: MenuItem[] = [
     label: t("Tài sản cố định"),
     icon: Laptop,
     show: moiNguoi,
+    // v1.013 (demo sep duyet): nhom "Can xu ly" dung dau (loi tat toi danh sach da loc san, so dem luon hien), sau do "Tai san co dinh"
     children: [
-      { label: t("Danh mục tài sản"), icon: Laptop, tab: "tai-san", show: (u) => xemTongHop(u) || xemTon(u) },
-      { label: t("Tài sản của tôi"), icon: UserRound, tab: "ca-nhan", show: moiNguoi },
-      { label: t("Nhóm của tôi"), icon: Users, tab: "nhom", show: coNhom },
-      { label: t("Cấp phát & điều chuyển"), icon: ArrowLeftRight, tab: "giao-nhan", badgeKey: "giao-nhan", show: (u) => laQuanTri(u) || coKho(u) || coNhom(u) },
-      { label: t("Báo hỏng"), icon: Wrench, tab: "bao-hong", badgeKey: "bao-hong", show: moiNguoi },
-      { label: t("Thanh lý & tiêu hủy"), icon: Trash2, tab: "thanh-ly", badgeKey: "thanh-ly", show: laQuanTri },
-      { label: t("Kiểm kê"), icon: ClipboardList, tab: "kiem-ke", badgeKey: "kiem-ke", show: laQuanTri },
+      { label: t("Chờ tôi nhận"), icon: ArrowLeftRight, tab: "giao-nhan", params: { cho_toi: "1" }, phan: PHAN_CAN, badgeKey: "gn-cho-toi", luonDem: true, show: moGiaoNhan },
+      { label: t("Chờ tôi nhận"), icon: ArrowLeftRight, tab: "ca-nhan", params: { cho_toi: "1" }, phan: PHAN_CAN, badgeKey: "gn-cho-toi", luonDem: true, show: (u) => !moGiaoNhan(u) },
+      { label: t("Chờ KT duyệt"), icon: ShieldCheck, tab: "giao-nhan", params: { cho_kt: "1" }, phan: PHAN_CAN, badgeKey: "gn-cho-kt", mau: "cam", luonDem: true, show: laKeToan },
+      { label: t("Báo hỏng chờ duyệt"), icon: Wrench, tab: "bao-hong", params: { trang_thai: "Cho ke toan duyet" }, phan: PHAN_CAN, badgeKey: "bh-cho-duyet", mau: "cam", luonDem: true, show: laKeToan },
+      { label: t("Danh mục tài sản"), icon: Laptop, tab: "tai-san", phan: PHAN_TSCD, show: (u) => xemTongHop(u) || xemTon(u) },
+      { label: t("Tài sản của tôi"), icon: UserRound, tab: "ca-nhan", phan: PHAN_TSCD, show: moiNguoi },
+      { label: t("Nhóm của tôi"), icon: Users, tab: "nhom", phan: PHAN_TSCD, show: coNhom },
+      { label: t("Cấp phát & điều chuyển"), icon: ArrowLeftRight, tab: "giao-nhan", phan: PHAN_TSCD, badgeKey: "giao-nhan", show: moGiaoNhan },
+      { label: t("Báo hỏng"), icon: Wrench, tab: "bao-hong", phan: PHAN_TSCD, badgeKey: "bao-hong", mau: "cam", show: moiNguoi },
+      { label: t("Thanh lý & tiêu hủy"), icon: Trash2, tab: "thanh-ly", phan: PHAN_TSCD, badgeKey: "thanh-ly", mau: "cam", show: laQuanTri },
+      { label: t("Kiểm kê"), icon: ClipboardList, tab: "kiem-ke", phan: PHAN_TSCD, badgeKey: "kiem-ke", show: laQuanTri },
     ],
   },
   {
@@ -127,12 +142,14 @@ export const MENU: MenuItem[] = [
         tab: "cap-phat",
         params: { tab: "phieu" },
         macDinh: true,
+        phan: PHAN_TH,
         badgeKey: "cap-phat",
+        mau: "cam",
         badgeParams: { trang_thai: "Cho ke toan duyet", thang: "" },
         show: xemKhoTieuHao,
       },
-      { label: t("Tồn kho tiêu hao"), icon: Boxes, tab: "cap-phat", params: { tab: "ton-kho" }, show: (u) => xemKhoTieuHao(u) || xemTon(u) },
-      { label: t("Danh mục vật tư"), icon: Tags, tab: "cap-phat", params: { tab: "danh-muc" }, show: xemKhoTieuHao },
+      { label: t("Tồn kho tiêu hao"), icon: Boxes, tab: "cap-phat", params: { tab: "ton-kho" }, phan: PHAN_TH, show: (u) => xemKhoTieuHao(u) || xemTon(u) },
+      { label: t("Danh mục vật tư"), icon: Tags, tab: "cap-phat", params: { tab: "danh-muc" }, phan: PHAN_TH, show: xemKhoTieuHao },
     ],
   },
   {

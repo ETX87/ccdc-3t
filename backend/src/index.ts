@@ -22,6 +22,8 @@ import baoCaoEmail, { guiBaoCaoDinhKy } from "./routes/baoCaoEmail";
 import { chupSoLieu } from "./lib/thongKe";
 import { nowVN } from "./lib/vnTime";
 import { layCuaSoThongTin } from "./lib/cuaSoThongTin";
+import { verifySessionMiddleware } from "./middleware/session";
+import { loadUser } from "./middleware/loadUser";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -59,6 +61,14 @@ app.route("/api/dinh-kem", dinhKem);
 app.route("/api/settings", settings);
 app.route("/api/cong-ty", congTy);
 app.route("/api/bao-cao-email", baoCaoEmail);
+
+// v1.013: tai lieu huong dan PDF (anh chup du lieu that) - CHI nguoi da dang nhap moi tai duoc (wrangler run_worker_first
+// co "/huong-dan/*"). File khong nam trong repo (.gitignore) - chep tu docs/ vao frontend/public/huong-dan truoc khi build/deploy.
+app.get("/huong-dan/*", verifySessionMiddleware, loadUser, async (c) => {
+  const r = await c.env.ASSETS.fetch(c.req.raw);
+  if (!(r.headers.get("content-type") ?? "").includes("pdf")) return c.text("Tài liệu hướng dẫn chưa có trên bản này - liên hệ HCNS.", 404);
+  return r;
+});
 
 app.get("*", (c) => c.env.ASSETS.fetch(c.req.raw));
 

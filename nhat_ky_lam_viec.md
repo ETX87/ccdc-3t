@@ -3,6 +3,30 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 11/12/2026 — v1.013 (tiếp): Giao diện Apple — GĐ5 (so ảnh với demo, sửa 4 chỗ lệch, ảnh hướng dẫn mới)
+
+**Chưa deploy** · vẫn v1.013 (chưa lên bản thật) · không có migration.
+
+**Yêu cầu (nguyên văn):** "Chờ làm xong GĐ5" → (sau báo cáo so ảnh) "Sửa cả 4 chỗ".
+
+**Đã làm:**
+- So ảnh 24 màn với demo ở 1440 / 390 (`scripts/so_anh_demo.py`): thanh trên 1 dòng 68px, không màn nào tràn ngang; tìm ra 4 chỗ lệch và đã sửa:
+  1. **Menu phụ**: nhóm **Cần xử lý** đứng đầu nhóm Tài sản (Chờ tôi nhận · Chờ KT duyệt · Báo hỏng chờ duyệt), số luôn hiện, đỏ = việc của mình, cam = chờ người khác;
+     các mục còn lại dưới tiêu đề "Tài sản cố định" / "Vật tư tiêu hao". Bấm mục = mở danh sách đã lọc sẵn.
+  2. **Dải trạng thái bấm lọc**: Danh mục tài sản, Cấp phát & điều chuyển (thay 4 thẻ số), Tồn kho tiêu hao, Tổng quan.
+  3. **Tổng quan** dựng lại theo demo: 4 thẻ việc của bạn · 4 số chính · tài sản theo trạng thái · biểu đồ giá trị theo tháng + cảnh báo theo loại · bảng việc đang mở · thanh việc "Hôm nay".
+  4. **Cột icon**: thêm Thông báo (tấm việc mới) và Hướng dẫn (PDF theo vai trò, chỉ tải được khi đã đăng nhập); bỏ chuông trùng trên thanh trên máy tính.
+  Kèm: màn Kiểm kê mở thẳng đợt đang thực hiện.
+- Khung lệch so với demo giảm ~1 điểm % mọi màn; phần còn lại là dữ liệu thật khác, tên người dùng, và số tổng xám cạnh từng mục menu (chưa làm).
+- Chụp lại toàn bộ ảnh 4 bộ hướng dẫn (HCNS, Kế toán, Quản lý, Nhân viên) theo giao diện mới; sửa lời văn chỉ vị trí (2 cột menu, thanh trên, thanh việc dưới cùng,
+  lọc trên tiêu đề cột, Thông báo, mã tài sản tự sinh, trên điện thoại); xuất lại Word + PDF (54 / 29 / 21 / 16 trang). File Word / PDF không nằm trong repo.
+
+**Kiểm thử:** typecheck FE + BE, build xanh; bản dịch EN / ID thiếu 0. Local: menu "Chờ tôi nhận" tô đúng mục + lọc đúng (0/2 khớp số 0); bấm mốc "Trong kho"
+→ 1123/1403 dòng; Tổng quan + điện thoại 390px khớp bố cục demo; `/huong-dan/*.pdf` chưa đăng nhập → 401, đã đăng nhập → 200 PDF, thiếu file → 404.
+Kịch bản chụp chạy trên bản sao local `state_hd` (có ghi dữ liệu đào tạo — không đụng D1 thật).
+
+**Còn lại:** số tổng xám cạnh mục menu như demo (cần API đếm theo đúng phạm vi); deploy v1.013 khi được duyệt (nhớ chép PDF vào `frontend/public/huong-dan/` trước khi build).
+
 ## 11/12/2026 — v1.013: Giao diện Apple — giai đoạn sửa giao diện 2 (bảng con trong popup, ma trận tồn, báo cáo tiêu hao NV)
 
 **Chưa deploy** · v1.013 · không có migration, backend không đổi.

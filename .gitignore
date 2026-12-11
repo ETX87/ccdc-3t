@@ -20,5 +20,7 @@ scripts/import_data.sql
 # Tai lieu huong dan (sinh tu scripts/huong_dan)
 docs/*.docx
 docs/*.pdf
+# ban PDF de nut "Huong dan" mo (co anh du lieu that, Worker chi tra khi da dang nhap)
+frontend/public/huong-dan/
 __pycache__/
 .tmp_i18n/

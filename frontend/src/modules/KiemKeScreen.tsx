@@ -110,6 +110,13 @@ export function KiemKeScreen() {
   }, [loadDots]);
   useKhiThayDoi(loadDots);
 
+  // v1.013 (demo): mo man Kiem ke -> vao thang dot dang thuc hien (moi nhat); "Quay lai" ve danh sach dot va khong tu mo lai
+  const [daTuMo, setDaTuMo] = useState(!!params.dot);
+  if (!daTuMo && dots) {
+    setDaTuMo(true);
+    const mo = dots.find((d) => d.trang_thai === "Dang thuc hien");
+    if (mo) setActiveDotId(mo.id);
+  }
   const activeDot = dots?.find((d) => d.id === activeDotId) ?? null;
   if (activeDot) return <ChiTietDot dot={activeDot} onBack={() => setActiveDotId(null)} onDoi={loadDots} />;
 

@@ -92,7 +92,7 @@ dashboard.get("/tong-quan", async (c) => {
 
   const thangCuoi = den.slice(0, 7);
   const thangDau = thangLui(thangCuoi, 11);
-  const [thNay, thTruoc, tsRows, muaTieuHao, nhomRows, tonTieuHao, luongRows] = await db.batch<Record<string, unknown>>([
+  const [thNay, thTruoc, tsRows, muaTieuHao, nhomRows, tonTieuHao, luongRows, ttRows] = await db.batch<Record<string, unknown>>([
     tieuHao(tu, den),
     tieuHao(tuTruoc, denTruoc),
     // Tai san cho bieu do thang: thang mua (TS cu thieu ngay mua -> null = tinh vao so dau ky) + thang
@@ -151,6 +151,10 @@ dashboard.get("/tong-quan", async (c) => {
         ...ts.binds,
         ...ts.binds,
       ),
+    // v1.013 (giao dien Apple GD5): dai "Tai san theo trang thai" tren Tong quan - dem moi tai san dang quan ly theo trang thai, cung pham vi ts
+    db
+      .prepare(`SELECT c.trang_thai_hien_tai AS tt, COUNT(*) AS n FROM ccdc c WHERE c.vo_hieu_hoa = 0 AND ${ts.sql} GROUP BY 1`)
+      .bind(...ts.binds),
   ]);
 
   // ---- Bieu do 12 thang ----
@@ -209,6 +213,7 @@ dashboard.get("/tong-quan", async (c) => {
     theo_thang: theoThang,
     ts_thieu_ngay_mua: thieuNgayMua,
     theo_nhom: theoNhom,
+    theo_trang_thai: Object.fromEntries((ttRows.results as { tt: string; n: number }[]).map((r) => [r.tt, r.n])),
     luong: {
       nhap_hang: luong.nhap_hang,
       cho_ke_toan: chiSo.cho_ke_toan.so_luong,
@@ -658,6 +663,10 @@ dashboard.get("/viec-can-lam", async (c) => {
       kho: dem((r) => r.hanh_dong === "nhan_kho"),
       "cap-phat": dem((r) => r.hanh_dong === "ke_toan_duyet_ck"),
       "giao-nhan": dem((r) => r.hanh_dong === "xac_nhan_gn" || r.hanh_dong === "ke_toan_duyet_gn"),
+      // v1.013 menu phu nhom "Can xu ly" (demo): cho toi nhan TS / cho KT duyet giao nhan
+      "gn-cho-toi": dem((r) => r.hanh_dong === "xac_nhan_gn"),
+      "gn-cho-kt": dem((r) => r.hanh_dong === "ke_toan_duyet_gn"),
+      "bh-cho-duyet": dem((r) => r.hanh_dong === "ke_toan_duyet_xl" && r.loai === "Báo hỏng"),
       "bao-hong": laKT ? dem((r) => r.hanh_dong === "ke_toan_duyet_xl" && r.loai === "Báo hỏng") : hong,
       "thanh-ly": laKT
         ? dem((r) => r.hanh_dong === "ke_toan_duyet_xl" && (r.loai === "Thanh lý" || r.loai === "Tiêu hủy"))

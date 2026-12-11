@@ -444,6 +444,23 @@ hiện trên bundle production đã build.
   - Lưu ý khung: `congCu` của `BangDemo` chính KHÔNG hiện trên máy tính (dải `.tbar-gon` chỉ hiện khi có chip) → nút riêng của bảng chính đưa lên `sau` thanh trên.
   - GIỮ bảng cũ có chủ đích: bảng NHẬP LIỆU trong form (`QuanLyNhomModal`, `NhapExcelPhieuCk`, `SuaPhieuCk`, `DoiMaNhanVienModal`, xem trước nhập Excel tồn
     tối thiểu, `DieuChinhTonModal`) và bảng tóm tắt 2–3 dòng `TongTheoCongTy`, "Đã xuất vào điểm tiêu dùng" trong hồ sơ vật tư.
+- **v1.013 GĐ5 (so ảnh với demo + sửa 4 chỗ lệch + ảnh hướng dẫn)** — user "Sửa cả 4 chỗ":
+  - So ảnh: `scripts/so_anh_demo.py` (Playwright, demo | app theo menu ở 1440 / 390, % lệch vùng khung, ảnh ra `.wrangler/doi_chieu/` ngoài repo).
+    Không so cả trang vì app không có chế độ dữ liệu mẫu (`?mau=1`) — phần lệch còn lại là dữ liệu / tên người dùng / số tổng xám cạnh mục menu (chưa làm).
+  - Menu phụ: `MenuChild.mau` ("red" | "cam") + `luonDem`; nhóm `phan` "Cần xử lý" (Chờ tôi nhận `giao-nhan?cho_toi=1` hoặc `ca-nhan` cho NV, Chờ KT duyệt
+    `giao-nhan?cho_kt=1`, Báo hỏng chờ duyệt `bao-hong?trang_thai=Cho ke toan duyet`). `khopMuc` so cả tham số khác `tab`; AppShell chọn mục khớp nhiều tham số nhất.
+    GiaoNhanScreen đọc `cho_toi` / `cho_kt` (cột ẩn "Việc của tôi"), đổi tham số khi đang ở màn thì áp lại bộ lọc.
+  - Dải trạng thái = `DaiLuong` (gd/Khoi.tsx; mã = nhãn thì không lặp chữ): Danh mục TS (theo trạng thái), Giao nhận (thay 4 thẻ số), Tồn kho tiêu hao (theo tình trạng tồn),
+    Tổng quan (`theo_trang_thai`). Bấm mốc → `locBanDau` cột tương ứng, bấm lại bỏ lọc.
+  - Tổng quan viết lại theo demo (`TheViec`, `Kpi`, `DaiLuong`, `.bars`, `ViecTable`, `ThanhViec`); bỏ donut + luồng tài sản cũ; bộ lọc kỳ / kho lên `sau` thanh trên.
+  - Cột 1: Thông báo (TamTruot danh sách việc, `.ev`) + Hướng dẫn (TamTruot link PDF theo vai trò); chuông thanh trên ẩn ở ≥ 980px.
+    PDF ở `frontend/public/huong-dan/` (gitignore) — `index.ts` route `/huong-dan/*` qua `verifySessionMiddleware` + `loadUser`, `run_worker_first` thêm `/huong-dan/*`.
+  - Kiểm kê: vào màn tự mở đợt "Dang thuc hien" (1 lần, Quay lại về danh sách).
+  - Ảnh hướng dẫn: `scripts/huong_dan/nap_dao_tao.py` dựng `state_hd` từ bản sao dev mới nhất (`state_p1018`) + tài khoản / NV đào tạo (thuộc công ty 3T) — thay `nap_du_lieu.py`
+    (bản export 01/10 không nạp được lên DB đã migrate 0014+ vì migration có biến đổi dữ liệu). `hd.py`: `menu()` theo khung 3 cột, `chon()` (select / ChonLoc),
+    `bam_viec()` / `nut_viec()` (thanh việc, nút trong ⋯), `loc_cot()`, `chup(full)` kéo cao khung nhìn theo `.scroll`. Mã TS / VT tự sinh → kịch bản lưu mã vào
+    `.wrangler/huong_dan/{ts_moi,kt_ma,ql_ts}.json`. Thứ tự chạy: nap_dao_tao → worker `ccdc-huong-dan` → chup_hcns (theo thứ tự hàm, + `kk_tiep`) → chup_ke_toan
+    (`chuan_bi` trước) → tắt worker → nap_ql_nv → bật worker → chup_ql_nv (`chuan_bi` trước) → tao_docx_* → `cap_nhat_word.ps1` (mục lục + PDF).
 
 **Kiểm thử v1.011:** build xanh; local dữ liệu bản sao production: Tổng quan / Danh mục tài sản / popup Nhập tài sản đúng kiểu, không lỗi console;
 390px không tràn ngang (đo `scrollWidth`).

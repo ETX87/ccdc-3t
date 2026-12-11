@@ -7,6 +7,18 @@ KT = 'kt@test.local'
 NV = 'nv@test.local'
 TK_BAC = 'phungdoanh1983@gmail.com'  # thu kho Kho van Mien Bac
 TS_MOI = 'TS3T-DT-0001'
+_F_TS = ANH + '../ts_moi.txt'
+
+
+def luu_ts_moi(ma):
+    global TS_MOI
+    TS_MOI = ma
+    open(_F_TS, 'w', encoding='utf-8').write(ma)
+
+
+import os as _os
+if _os.path.exists(_F_TS):
+    TS_MOI = open(_F_TS, encoding='utf-8').read().strip()
 
 
 def c_dang_nhap():
@@ -24,7 +36,7 @@ def hd_ctx():
 
 def c_giao_dien():
     pg = dang_nhap(HCNS)
-    danh_dau(pg.locator('aside'))
+    danh_dau(pg.locator('nav.nav'), pg.locator('aside.side'))
     chup(pg, '02_giao_dien_tong')
     # Tim kiem toan cuc
     s = pg.get_by_placeholder('Tìm kiếm tài sản, phiếu, nhân viên...')
@@ -34,7 +46,7 @@ def c_giao_dien():
     chup(pg, '03_tim_kiem')
     pg.keyboard.press('Escape')
     # Chuong thong bao
-    pg.locator('.notification-bell-btn').first.click()
+    pg.locator('nav.nav a[title="Thông báo"]').click()
     pg.wait_for_timeout(800)
     chup(pg, '04_chuong')
 
@@ -51,14 +63,14 @@ def c_tong_quan():
 def c_tai_san():
     pg = dang_nhap(HCNS)
     menu(pg, 'Tài sản', 'Danh mục tài sản cố định')
-    danh_dau(pg.get_by_role('button', name='Nhập tài sản mới'), pg.get_by_role('button', name='Quản lý nhóm'), pg.get_by_role('button', name='In tem QR'))
+    danh_dau(thanh_viec(pg))
     chup(pg, '10_ds_tai_san')
     pg.get_by_role('button', name='Quản lý nhóm').click()
     cho(pg, 400)
     chup(pg, '11_quan_ly_nhom', modal(pg))
     pg.keyboard.press('Escape')
     # Chi tiet 1 tai san (bam ma)
-    pg.locator('main .code-link').first.click()
+    pg.locator('main .ma .lk, main .code-link').first.click()
     cho(pg)
     chup(pg, '12_chi_tiet_tai_san', modal(pg))
     pg.keyboard.press('Escape')
@@ -70,15 +82,20 @@ def c_nhap_ts():
     pg.get_by_role('button', name='Nhập tài sản mới').click()
     cho(pg, 400)
     m = modal(pg)
-    o(m, 'Mã tài sản').locator('input').fill(TS_MOI)
+    ma = o(m, 'Mã tài sản').locator('input')
+    if ma.is_editable():
+        ma.fill(TS_MOI)
     o(m, 'Tên tài sản').locator('input').fill('Laptop Dell Latitude 3540 (đào tạo)')
-    o(m, 'Nhóm tài sản').locator('select').select_option(label='Laptop')
+    chon(o(m, 'Nhóm tài sản'), 'Laptop', pg)
     o(m, 'Đơn vị tính').locator('input').fill('Chiếc')
     o(m, 'Số seri').locator('input').fill('DL3540-8H2K9')
     o(m, 'Nguyên giá').locator('input').fill('15900000')
     o(m, 'Ngày mua').locator('input').fill('2026-10-01')
     o(m, 'Nhà cung cấp').locator('input').fill('Công ty TNHH Phong Vũ')
     o(m, 'Hạn bảo hành').locator('input').fill('2028-10-01')
+    if not ma.is_editable():  # v1.013: ma tai san tu sinh theo nhom -> doc sau khi chon nhom, nho cho cac canh sau
+        pg.wait_for_timeout(500)
+        luu_ts_moi(ma.input_value())
     danh_dau(m.get_by_role('button', name='Tạo & gửi Kế toán duyệt'))
     chup(pg, '13_form_nhap_ts', m)
     m.get_by_role('button', name='Tạo & gửi Kế toán duyệt').click()
@@ -88,16 +105,16 @@ def c_nhap_ts():
 
 def mo_ma(pg, chua: str):
     """Bam ma phieu/ma tai san (code-link) tren dong bang co chua `chua`."""
-    pg.locator('tr', has_text=chua).locator('.code-link').first.click()
+    pg.locator('tr', has_text=chua).locator('.ma .lk, .code-link').first.click()
     cho(pg)
 
 
 def c_kt_duyet_nt():
     pg = dang_nhap(KT)
     menu(pg, 'Việc cần làm')
-    danh_dau(pg.locator('tr', has_text='NT-').first)
+    danh_dau(pg.locator('tr', has_text='Laptop Dell Latitude 3540').first)
     chup(pg, '15_kt_viec_can_lam')
-    mo_ma(pg, 'NT-')
+    mo_ma(pg, 'Laptop Dell Latitude 3540')
     danh_dau(modal(pg).get_by_role('button', name='Duyệt', exact=True))
     chup(pg, '16_kt_popup_duyet', modal(pg))
     modal(pg).get_by_role('button', name='Duyệt', exact=True).click()
@@ -113,7 +130,7 @@ def c_cap_phat_ts():
     pg.get_by_role('button', name='Lập phiếu giao nhận').click()
     cho(pg, 400)
     m = modal(pg)
-    o(m, 'Loại phiếu').locator('select').select_option('Cap phat')
+    chon(o(m, 'Loại phiếu'), 'Cap phat', pg, gia_tri=True)
     chon_search(o(m, 'Nhân viên nhận'), 'DT-NV01', pg)
     m.get_by_placeholder('Lọc theo mã, tên tài sản...').fill(TS_MOI)
     pg.wait_for_timeout(400)
@@ -150,12 +167,13 @@ def c_vat_tu():
     pg.get_by_role('button', name='Thêm vật tư').click()
     cho(pg, 400)
     m = modal(pg)
-    o(m, 'Mã vật tư').locator('input').fill(VT)
+    ma = o(m, 'Mã vật tư').locator('input')
+    if ma.is_editable(): ma.fill(VT)
     o(m, 'Tên vật tư').locator('input').fill(VT_TEN)
-    sel = o(m, 'Nhóm').locator('select')
-    opts = sel.locator('option').all_inner_texts()
-    giay = [x for x in opts if 'giấy' in x.lower() or 'văn phòng' in x.lower()]
-    if giay: sel.select_option(label=giay[0])
+    try:
+        chon(o(m, 'Nhóm'), 'Văn phòng phẩm', pg)
+    except Exception:
+        pg.keyboard.press('Escape')
     o(m, 'Đơn vị tính').locator('input').fill('Ram')
     o(m, 'Giá tham khảo').locator('input').fill('68000')
     danh_dau(m.get_by_role('button', name='Lưu'))
@@ -166,7 +184,7 @@ def c_vat_tu():
 
 def form_ck(pg, nut):
     menu(pg, 'Cấp phát', 'Phiếu cấp phát & chuyển kho')
-    pg.locator('main').get_by_role('button', name=nut, exact=True).click()
+    bam_viec(pg, nut)
     cho(pg, 500)
     return modal(pg)
 
@@ -181,7 +199,7 @@ def dong_hang(m, pg, sl, gia=None):
 def c_nhap_mua():
     pg = dang_nhap(HCNS)
     menu(pg, 'Cấp phát', 'Phiếu cấp phát & chuyển kho')
-    danh_dau(pg.locator('main').get_by_role('button', name='Nhập mua', exact=True), pg.locator('main').get_by_role('button', name='Chuyển kho', exact=True), pg.locator('main').get_by_role('button', name='Cấp phát NV', exact=True))
+    danh_dau(thanh_viec(pg))
     chup(pg, '32_phieu_cap_phat')
     m = form_ck(pg, 'Nhập mua')
     o(m, 'Nhà cung cấp').locator('input').fill('Văn phòng phẩm Hồng Hà')
@@ -207,7 +225,7 @@ def c_kt_duyet_nm():
 def c_chuyen_kho():
     pg = dang_nhap(HCNS)
     m = form_ck(pg, 'Chuyển kho')
-    o(m, 'Kho đích').locator('select').select_option(label='Kho vận Miền Bắc (Kho miền)')
+    chon(o(m, 'Kho đích'), 'Kho vận Miền Bắc', pg)
     dong_hang(m, pg, 40)
     m.locator('textarea').fill('Bổ sung giấy cho kho miền Bắc')
     danh_dau(m.get_by_role('button', name='Lập phiếu'))
@@ -249,11 +267,10 @@ def c_kho():
     pg = dang_nhap(HCNS)
     menu(pg, 'Kho & tồn')
     chup(pg, '45_kho_ton')
-    pg.locator('main').get_by_text('Cấu hình kho & thủ kho', exact=True).click()
-    cho(pg)
-    danh_dau(pg.get_by_role('button', name='Thêm kho mới'), pg.get_by_placeholder('Email thủ kho…').first)
+    menu(pg, 'Kho', 'Kho & thủ kho')
+    danh_dau(nut_viec(pg, 'Thêm kho mới'), pg.get_by_placeholder('Email thủ kho…').first)
     chup(pg, '46_kho_thu_kho')
-    pg.get_by_role('button', name='Thêm kho mới').click()
+    bam_viec(pg, 'Thêm kho mới')
     cho(pg, 300)
     modal(pg).get_by_placeholder('vd: Kho vận Miền Trung').fill('Kho vận Miền Trung')
     chup(pg, '47_them_kho', modal(pg))
@@ -261,7 +278,7 @@ def c_kho():
 
 
 def de_xuat(pg, nut, ly_do, ten_anh):
-    pg.locator('main').get_by_role('button', name=nut).first.click()
+    bam_viec(pg, nut)
     cho(pg, 800)
     m = modal(pg)
     m.get_by_placeholder('Tìm mã, tên, người giữ, kho...').fill(TS_MOI)
@@ -308,7 +325,7 @@ def c_bao_hong():
 def c_thanh_ly():
     pg = dang_nhap(HCNS)
     menu(pg, 'Thanh lý & tiêu hủy')
-    danh_dau(pg.locator('main').get_by_role('button', name='Đề xuất thanh lý'), pg.locator('main').get_by_role('button', name='Đề xuất tiêu hủy'))
+    danh_dau(thanh_viec(pg))
     chup(pg, '60_thanh_ly')
     de_xuat(pg, 'Đề xuất thanh lý', 'Laptop hỏng màn hình, chi phí sửa cao hơn giá trị còn lại', '61_form_thanh_ly')
     kt_duyet('TL-', '62_kt_duyet_thanh_ly')
@@ -331,12 +348,12 @@ def c_thanh_ly():
 def ghi_kk(pg, ma, tinh_trang, ghi_chu, anh=None):
     card = pg.locator('.content-card', has_text='Ghi nhận kiểm kê')
     chon_search(o(card, 'Tài sản'), ma, pg)
-    o(card, 'Tình trạng thực tế').locator('select').select_option(label=tinh_trang)
+    chon(o(card, 'Tình trạng thực tế'), tinh_trang, pg)
     o(card, 'Ghi chú').locator('input').fill(ghi_chu)
     if anh:
-        danh_dau(card.get_by_role('button', name='Ghi nhận'), card.get_by_role('button', name='Quét tem QR'))
-        chup(pg, anh, card)
-    card.get_by_role('button', name='Ghi nhận').click()
+        danh_dau(card, nut_viec(pg, 'Ghi nhận'))
+        chup(pg, anh)
+    nut_viec(pg, 'Ghi nhận').click()  # v1.013: nut Ghi nhan o thanh viec day
     cho(pg)
 
 
@@ -365,6 +382,19 @@ def c_kiem_ke():
         pg.keyboard.press('Escape')
 
 
+def c_kk_tiep():
+    """v1.013: man Kiem ke tu vao dot dang mo -> ghi tiep cac dong con lai roi chup dot dang kiem (73)."""
+    pg = dang_nhap(HCNS)
+    menu(pg, 'Kiểm kê')
+    for ma, tt, gc in [('TS3T-000003-001', 'Hỏng', 'Gãy chân bàn'), ('TS3T-000003-002', 'Thiếu', 'Không tìm thấy tại kho')]:
+        try:
+            ghi_kk(pg, ma, tt, gc)
+        except Exception as e:
+            print('  bo qua ghi', ma, str(e)[:80])
+            pg.keyboard.press('Escape')
+    chup(pg, '73_dot_dang_kiem', full=True)
+
+
 def c_bao_cao():
     pg = dang_nhap(HCNS)
     for i, t in enumerate(['Tổng hợp', 'Theo nhân viên', 'Theo bộ phận', 'Sắp hết bảo hành', 'Chênh lệch kiểm kê', 'Đã thanh lý / tiêu hủy']):
@@ -377,8 +407,7 @@ def c_nhan_vien():
     menu(pg, 'Cấu hình', 'Nhân viên & sơ đồ quản lý')
     danh_dau(pg.get_by_role('button', name='Đồng bộ ETX'), pg.get_by_role('button', name='Thêm nhân viên'))
     chup(pg, '90_nhan_vien')
-    pg.get_by_placeholder('Tìm mã, tên, bộ phận, email...').fill('DT-NV01')
-    cho(pg, 900)
+    loc_cot(pg, 'Mã NV', 'DT-NV01')  # v1.013: loc tren tieu de cot (bang kieu Excel)
     r = pg.locator('tr', has_text='DT-NV01').first
     danh_dau(r.get_by_role('button', name='Sửa'), r.get_by_role('button', name='Đổi mã / gộp'))
     chup(pg, '91_tim_nhan_vien')
@@ -403,9 +432,11 @@ def c_nv_nhan_th():
 def c_kk_hoan_tat():
     pg = dang_nhap(HCNS)
     menu(pg, 'Kiểm kê')
-    pg.locator('main .code-link', has_text='KK-').first.click()
-    cho(pg)
-    pg.get_by_role('button', name='Hoàn tất đợt').click()
+    kk = pg.locator('main .ma .lk, main .code-link', has_text='KK-')
+    if kk.count():  # v1.013: man Kiem ke tu vao dot dang mo; con o danh sach thi bam ma dot
+        kk.first.click()
+        cho(pg)
+    bam_viec(pg, 'Hoàn tất đợt')
     cho(pg, 400)
     chup(pg, '74_hoan_tat_dot', modal(pg))
 
@@ -414,11 +445,11 @@ def c_kk_hoan_tat():
 def c_form_gn():
     pg = dang_nhap(HCNS)
     menu(pg, 'Điều chuyển')
-    for loai, ten, nv in [('Thu hoi', '27_form_thu_hoi', 'T090000021'), ('Dieu chuyen', '28_form_dieu_chuyen', 'T090000021'), ('Chuyen kho', '29_form_chuyen_kho_ts', None)]:
-        pg.get_by_role('button', name='Lập phiếu giao nhận').click()
+    for loai, ten, nv in [('Thu hoi', '27_form_thu_hoi', 'T083001280'), ('Dieu chuyen', '28_form_dieu_chuyen', 'T083001280'), ('Chuyen kho', '29_form_chuyen_kho_ts', None)]:
+        bam_viec(pg, 'Lập phiếu giao nhận')
         cho(pg, 500)
         m = modal(pg)
-        o(m, 'Loại phiếu').locator('select').select_option(loai)
+        chon(o(m, 'Loại phiếu'), loai, pg, gia_tri=True)
         pg.wait_for_timeout(300)
         if nv:
             chon_search(o(m, 'Nhân viên đang giữ'), nv, pg)
@@ -428,9 +459,9 @@ def c_form_gn():
         if nv:
             m.locator('label.check-label input').nth(1).check()
         if loai == 'Thu hoi':
-            o(m, 'Kho nhận').locator('select').select_option(label='Kho tổng HCNS (Kho HCNS)')
+            chon(o(m, 'Kho nhận'), 'Kho tổng HCNS - 3T', pg)
         if loai == 'Chuyen kho':
-            o(m, 'Kho nhận').locator('select').select_option(label='Kho vận Miền Bắc (Kho miền)')
+            chon(o(m, 'Kho nhận'), 'Kho vận Miền Bắc', pg)
         chup(pg, ten, m)
         pg.keyboard.press('Escape')
         cho(pg, 300)
@@ -439,7 +470,7 @@ def c_form_gn():
 def c_dien_thoai():
     pg = dang_nhap(HCNS, 390, 844)
     chup(pg, '08_dien_thoai')
-    pg.locator('.topbar-menu-btn').click()
+    pg.locator('.mbar .ib').click()
     pg.wait_for_timeout(500)
     chup(pg, '09_dien_thoai_menu')
 

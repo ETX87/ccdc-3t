@@ -20,6 +20,7 @@ import { inTemQr } from "../lib/inTem";
 import { useNav } from "../lib/navigation";
 import { baoThayDoi, useKhiThayDoi } from "../lib/suKien";
 import { fmtGiaTriDong, fmtNgay, fmtSo, homNayVN } from "../lib/format";
+import { DaiLuong } from "../gd/Khoi";
 import { isHcns, laKhoTon, thongBaoLoi, TINH_TRANG_TS, TRANG_THAI_TS } from "../lib/nhan";
 import { GhiChuO, TienTe } from "../components/NoiBat";
 import { ChonLoc } from "../components/ChonLoc";
@@ -132,7 +133,11 @@ export function DanhMucCcdcScreen() {
     return F;
   };
   const [locBd, setLocBd] = useState<{ key: number; F: Loc }>(() => ({ key: 0, F: locTuParams() }));
-  const datLoc = (F: Loc) => setLocBd((x) => ({ key: x.key + 1, F }));
+  const [moc, setMoc] = useState<string | null>(null);
+  const datLoc = (F: Loc) => {
+    setLocBd((x) => ({ key: x.key + 1, F }));
+    setMoc(Array.isArray(F.trang_thai) && F.trang_thai.length === 1 && Object.keys(F).length === 1 ? F.trang_thai[0] : null);
+  };
   // Loc theo nguoi dang giu (tu bao cao "Theo nhan vien" / "Tai san cua nhom") - hien dang chip bo duoc.
   const [nguoiGiu, setNguoiGiu] = useState(params.nguoi_dang_giu ?? "");
   const [chon, setChon] = useState<Set<string>>(new Set());
@@ -444,6 +449,14 @@ export function DanhMucCcdcScreen() {
           </span>
         </div>
       )}
+
+      {/* v1.013 (demo): dai "Theo trang thai" - bam 1 moc = loc bang theo trang thai do */}
+      {rows && rows.length > 0 && (() => {
+        const dem: Record<string, number> = {};
+        for (const r of rows) { const l = ttNhan(r).label; dem[l] = (dem[l] ?? 0) + 1; }
+        const defs = Object.values(TRANG_THAI_TS).map((x) => x.label).filter((l) => dem[l]).map((l) => ({ k: l, l }));
+        return <DaiLuong tieuDe={t("Theo trạng thái")} defs={defs} dem={dem} chon={moc} onChon={(k) => datLoc(k ? { trang_thai: [k] } : {})} donVi={t("tài sản")} />;
+      })()}
 
       <div>
         <BangDemo<CcdcRow>

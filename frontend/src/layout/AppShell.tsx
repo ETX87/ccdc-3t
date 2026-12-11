@@ -1,7 +1,7 @@
 import { t } from "../lib/i18n";
 import { APP_VERSION } from "../version";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Bell, ChevronLeft, Home, LayoutGrid, type LucideIcon } from "lucide-react";
+import { Bell, ChevronLeft, CircleHelp, Home, LayoutGrid, type LucideIcon } from "lucide-react";
 import { useAuth, useRefreshUser } from "../auth/AuthContext";
 import { api } from "../api/client";
 import { useNav } from "../lib/navigation";
@@ -14,6 +14,8 @@ import { NotificationBell } from "../components/NotificationBell";
 import { ChonNgonNgu } from "../components/ChonNgonNgu";
 import { ChonCongTy } from "../components/ChonCongTy";
 import { CaiDatAppButton } from "../components/CaiDatAppButton";
+import { useMoViec } from "../components/ChiTiet";
+import { fmtNgayGio } from "../lib/format";
 import { KhungCtx, TamTruot, type CauHinhTren } from "../gd/ThanhTren";
 import type { AppUser } from "../types";
 
@@ -28,25 +30,33 @@ interface Nhom {
   key: string;
   label: string;
   icon: LucideIcon;
-  muc: { label: string; icon?: LucideIcon; m: MenuItem | MenuChild; phan?: string; badgeKey?: string }[];
+  muc: { label: string; icon?: LucideIcon; m: MenuItem | MenuChild; phan?: string; badgeKey?: string; mau?: "red" | "cam"; luonDem?: boolean }[];
   duoi?: boolean;
 }
 
 function nhomTu(menu: MenuItem[]): Nhom[] {
   const don = menu.filter((m) => !m.children);
   const ds: Nhom[] = [];
-  if (don.length) ds.push({ key: "tong", label: t("Tổng quan"), icon: Home, muc: don.map((m) => ({ label: m.label, icon: m.icon, m, badgeKey: m.badgeKey })) });
+  if (don.length) ds.push({ key: "tong", label: t("Tổng quan"), icon: Home, muc: don.map((m) => ({ label: m.label, icon: m.icon, m, badgeKey: m.badgeKey, mau: m.key === "canh-bao" ? ("cam" as const) : undefined })) });
   for (const m of menu.filter((x) => x.children)) {
     ds.push({
       key: m.key,
       label: m.key === "tscd" ? t("Tài sản") : m.key === "tieu-hao" ? t("Tiêu hao") : m.label,
       icon: m.icon,
       duoi: m.key === "cau-hinh",
-      muc: m.children!.map((c) => ({ label: c.label, icon: c.icon, m: c, phan: c.phan, badgeKey: c.badgeKey })),
+      muc: m.children!.map((c) => ({ label: c.label, icon: c.icon, m: c, phan: c.phan, badgeKey: c.badgeKey, mau: c.mau, luonDem: c.luonDem })),
     });
   }
   return ds;
 }
+
+/** v1.013 tai lieu huong dan (PDF trong public/huong-dan, tao tu scripts/huong_dan) - vai = vai_tro duoc danh dau "cua ban" */
+const HUONG_DAN: { l: string; f: string; vai: (string | null)[] }[] = [
+  { l: t("Nhân viên — nhận tài sản, báo hỏng"), f: "Huong_dan_su_dung_CCDC_3T_Nhan_vien.pdf", vai: [null, ""] },
+  { l: t("Quản lý — tài sản nhóm, cấp cho nhân viên"), f: "Huong_dan_su_dung_CCDC_3T_Quan_ly.pdf", vai: ["Quan ly"] },
+  { l: t("HCNS / thủ kho — nhập, cấp phát, kho, kiểm kê"), f: "Huong_dan_su_dung_CCDC_3T_HCNS.pdf", vai: ["HCNS"] },
+  { l: t("Kế toán — duyệt phiếu"), f: "Huong_dan_su_dung_CCDC_3T_Ke_toan.pdf", vai: ["Ke toan", "Admin"] },
+];
 
 const chuDau = (n: string) => n.split(" ").filter(Boolean).slice(-2).map((x) => x[0]).join("").toUpperCase();
 const so = (v: number) => (v > 99 ? "99+" : String(v));
@@ -72,7 +82,9 @@ function Khung({ user, children }: { user: AppUser; children: ReactNode }) {
     clearTimeout(toastT.current);
     toastT.current = window.setTimeout(() => setToastTxt(null), 2000);
   }, []);
-  const [tam, setTam] = useState<null | "luoi" | "taikhoan">(null);
+  const [tam, setTam] = useState<null | "luoi" | "taikhoan" | "thongbao" | "huongdan">(null);
+  const { viec } = useDuLieuChung();
+  const moViec = useMoViec();
   const [c2An, setC2An] = useState(() => localStorage.getItem("c2-an") === "1");
   useEffect(() => setTam(null), [tab, params]);
 
@@ -80,8 +92,11 @@ function Khung({ user, children }: { user: AppUser; children: ReactNode }) {
   const dsNhom = nhomTu(menu);
   const khop = (m: MenuItem | MenuChild) => khopMuc(m, tab, params);
   const nhom = dsNhom.find((n) => n.muc.some((x) => khop(x.m))) ?? dsNhom.find((n) => n.muc.some((x) => x.m.tab === tab)) ?? dsNhom[0];
-  const demNhom = (n: Nhom) => n.muc.reduce((s, x) => s + (x.badgeKey ? badges[x.badgeKey] ?? 0 : 0), 0);
-  const mucDang = nhom?.muc.find((x) => khop(x.m)) ?? nhom?.muc.find((x) => x.m.tab === tab);
+  // v1.013: nhieu muc cung khop (vd "Cho toi nhan" cho_toi=1 va "Cap phat & dieu chuyen" cung tab giao-nhan) -> muc nhieu tham so nhat
+  const soTs = (x: Nhom["muc"][number]) => Object.keys(x.m.params ?? {}).length;
+  // so tren cot 1 = tong so cac muc con (bo muc lap trong nhom "Can xu ly" de khong dem 2 lan)
+  const demNhom = (n: Nhom) => n.muc.reduce((s, x) => s + (x.badgeKey && !x.luonDem ? badges[x.badgeKey] ?? 0 : 0), 0);
+  const mucDang = nhom?.muc.filter((x) => khop(x.m)).sort((a, b) => soTs(b) - soTs(a))[0] ?? nhom?.muc.find((x) => x.m.tab === tab);
   const moMuc = (x: Nhom["muc"][number]) => {
     const n = x.badgeKey ? badges[x.badgeKey] ?? 0 : 0;
     const bp = "badgeParams" in x.m ? x.m.badgeParams : undefined;
@@ -129,6 +144,13 @@ function Khung({ user, children }: { user: AppUser; children: ReactNode }) {
               );
             })}
             <div className="sp" />
+            {/* v1.013 (demo): Thong bao + Huong dan o chan cot 1 (chuong tren thanh tren chi con tren dien thoai) */}
+            <a role="button" title={t("Thông báo")} onClick={() => setTam("thongbao")}>
+              <Bell />{t("Thông báo")}{(badges["thong-bao"] ?? 0) > 0 && <span className="bd">{so(badges["thong-bao"])}</span>}
+            </a>
+            <a role="button" title={t("Hướng dẫn")} onClick={() => setTam("huongdan")}>
+              <CircleHelp />{t("Hướng dẫn")}
+            </a>
             {dsNhom.filter((n) => n.duoi).map((n) => {
               const Icon = n.icon;
               return (
@@ -152,11 +174,11 @@ function Khung({ user, children }: { user: AppUser; children: ReactNode }) {
               const n = x.badgeKey ? badges[x.badgeKey] ?? 0 : 0;
               const dau = x.phan && x.phan !== nhom.muc[i - 1]?.phan;
               return (
-                <div key={`${x.m.tab}-${x.m.params?.tab ?? ""}`} style={{ display: "contents" }}>
+                <div key={`${x.m.tab}-${JSON.stringify(x.m.params ?? {})}-${x.label}`} style={{ display: "contents" }}>
                   {dau && <div className="grp">{x.phan}</div>}
                   <button className={`it${x === mucDang ? " on" : ""}`} onClick={() => moMuc(x)}>
                     {Icon && <Icon />}<span className="l">{x.label}</span>
-                    {n > 0 && <span className="n red">{so(n)}</span>}
+                    {(n > 0 || x.luonDem) && <span className={`n${n > 0 ? ` ${x.mau ?? "red"}` : ""}`}>{so(n)}</span>}
                   </button>
                 </div>
               );
@@ -218,6 +240,33 @@ function Khung({ user, children }: { user: AppUser; children: ReactNode }) {
               </div>
             </div>
           </>
+        )}
+        {tam === "thongbao" && (
+          <TamTruot tieuDe={t("Thông báo")} onClose={() => setTam(null)} nutOk={t("Xem tất cả việc ›")} onOk={() => { setTam(null); navigate("viec-can-lam"); }}>
+            {!(viec?.rows.length) && <div className="empty">{t("Không có việc nào cần xử lý.")}</div>}
+            {[...(viec?.rows ?? [])].sort((a, b) => Number(b.qua_han) - Number(a.qua_han) || b.thoi_gian.localeCompare(a.thoi_gian)).slice(0, 12).map((r) => (
+              <div key={r.key} className="ev" role="button" style={{ cursor: "pointer" }} onClick={() => { setTam(null); moViec(r); }}>
+                <i style={{ background: r.qua_han ? "#ff3b30" : r.tab === "cho-duyet" ? "#ff9500" : "#2fb350" }} />
+                <div>
+                  <b style={{ fontWeight: 600 }}>{r.loai}{r.ma_phieu ? ` · ${r.ma_phieu}` : ""}</b>
+                  <div>{r.noi_dung}</div>
+                  <div className="w">{fmtNgayGio(r.thoi_gian)}{r.qua_han ? ` · ${t("Quá hạn 48 giờ")}` : ""}</div>
+                </div>
+              </div>
+            ))}
+          </TamTruot>
+        )}
+        {tam === "huongdan" && (
+          <TamTruot tieuDe={t("Hướng dẫn theo vai trò")} onClose={() => setTam(null)}>
+            <div className="alist">
+              {HUONG_DAN.map((h) => (
+                <a key={h.f} className="btn" href={`/huong-dan/${h.f}`} target="_blank" rel="noreferrer">
+                  {h.l}{h.vai.includes(user.vai_tro ?? "") ? ` · ${t("vai trò của bạn")}` : ""}
+                </a>
+              ))}
+            </div>
+            <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>{t("Tài liệu PDF mở ở thẻ mới; có thể tải về hoặc in.")}</div>
+          </TamTruot>
         )}
         {tam === "taikhoan" && (
           <TamTruot tieuDe={t("Tài khoản")} onClose={() => setTam(null)} nutOk={t("Đăng xuất")} okCls="warn" onOk={dangXuat}>

@@ -166,3 +166,10 @@ body:has(.modal-overlay) .gd .pop{z-index:1102}
 .bang-phu .tbar{margin:8px 0 8px}
 .bang-phu .tw{max-height:min(60vh,calc(100dvh - 260px))}
 .bang-phu .tbar .sec:empty{display:none}
+/* v1.013: chuong thong bao chuyen xuong chan cot 1 (demo) - thanh tren may tinh khong con chuong; dien thoai giu */
+@media (min-width:980px){.gd .top .tren-chuong{display:none}}
+.gd .rsheet .ev{display:flex;gap:10px;padding:9px 4px;border-bottom:.5px solid var(--line)}
+.gd .rsheet .ev i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px}
+.gd .rsheet .ev .w{color:var(--ink5,#86868b);font-size:12px}
+.gd .rsheet .alist{display:flex;flex-direction:column;gap:8px}
+.gd .rsheet .alist .btn{justify-content:flex-start;text-decoration:none}

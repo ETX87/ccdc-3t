@@ -455,6 +455,18 @@ export function BaoCaoScreen() {
   useThanhTren(
     {
       tieuDe: subTabs.find((x) => x.key === tab)?.label ?? t("Báo cáo"),
+      // v1.013: Tieu hao cap NV - 3 goc nhin thanh tab chu tren thanh tren (truoc o trong the bang)
+      ...(tab === "tieu-hao-nv"
+        ? {
+            tabs: [
+              { k: "bo-phan", l: t("Phòng ban") },
+              { k: "nhan-vien", l: t("Nhân viên") },
+              { k: "vat-tu", l: t("Vật tư") },
+            ],
+            tab: cheDoTh,
+            onTab: (k: string) => setCheDoTh(k as CheDoTh),
+          }
+        : {}),
       sau: (
         <span className="tren-chon tren-ky">
           {tab !== "theo-cong-ty" && tab !== "tieu-dung" && <KhoFilter value={khoId} onChange={setKhoId} />}
@@ -462,7 +474,7 @@ export function BaoCaoScreen() {
         </span>
       ),
     },
-    [tab, khoId, soNgay, nam, dotId, thangTd, kyTh, dots.length],
+    [tab, khoId, soNgay, nam, dotId, thangTd, kyTh, dots.length, cheDoTh],
   );
   const nvLink = (ma: string, ten: string) => navigate("tai-san", { nguoi_dang_giu: ma, ten });
 

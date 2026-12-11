@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import { Modal } from "./Modal";
 import { SearchSelect } from "./SearchSelect";
 import { StatusBadge } from "./StatusBadge";
+import { BangLoc, type CotBang } from "./BangLoc";
 import { useChiTiet } from "./ChiTiet";
 import { useDuLieuChung } from "../lib/duLieuChung";
 import { baoThayDoi } from "../lib/suKien";
@@ -40,6 +41,44 @@ export function TheKhoModal({ khoId, tenKho, vt, onClose }: { khoId: number; ten
   const rows = useMemo(() => [...(data?.rows ?? [])].reverse(), [data]);
   const tongNhap = rows.reduce((s, r) => s + (r.ton_luy_ke != null ? Number(r.nhap) : 0), 0);
   const tongXuat = rows.reduce((s, r) => s + Number(r.xuat), 0);
+  // v1.013: bang dung chung (loc / sap xep tren tieu de, Excel) thay bang tinh
+  const cotTheKho = useMemo<CotBang<DongTheKho>[]>(
+    () => [
+      { key: "ngay", nhan: t("Ngày"), kieu: "ngay", giaTri: (r) => r.ngay, hien: (r) => <span className="text-secondary">{fmtNgayGio(r.ngay)}</span> },
+      {
+        key: "ma",
+        nhan: t("Mã phiếu"),
+        kieu: "chu",
+        giaTri: (r) => r.ma_phieu ?? r.id.slice(0, 8),
+        hien: (r) => (
+          <span className="code-link" role="button" tabIndex={0} onClick={() => moPhieu("chuyen_kho", r.id)}>
+            {r.ma_phieu ?? r.id.slice(0, 8)}
+          </span>
+        ),
+      },
+      {
+        key: "loai",
+        nhan: t("Loại"),
+        kieu: "chon",
+        giaTri: (r) => LOAI_PHIEU_CK[r.loai] ?? r.loai,
+        hien: (r) => (
+          <>
+            {LOAI_PHIEU_CK[r.loai] ?? r.loai}
+            {r.ton_luy_ke == null && (
+              <div>
+                <StatusBadge label={TRANG_THAI_CK[r.trang_thai]?.label ?? r.trang_thai} tone="warning" />
+              </div>
+            )}
+          </>
+        ),
+      },
+      { key: "doi_tac", nhan: t("Từ / đến"), kieu: "chon", giaTri: (r) => r.doi_tac ?? "" },
+      { key: "nhap", nhan: t("Nhập"), kieu: "so", canPhai: true, giaTri: (r) => Number(r.nhap) || null, hien: (r) => <span className="text-teal">{Number(r.nhap) ? `+${fmtSo(Number(r.nhap), 2)}` : ""}</span> },
+      { key: "xuat", nhan: t("Xuất"), kieu: "so", canPhai: true, giaTri: (r) => Number(r.xuat) || null, hien: (r) => <span className="text-red">{Number(r.xuat) ? `−${fmtSo(Number(r.xuat), 2)}` : ""}</span> },
+      { key: "ton", nhan: t("Tồn"), kieu: "so", canPhai: true, giaTri: (r) => r.ton_luy_ke, hien: (r) => <span className="strong">{r.ton_luy_ke == null ? "-" : fmtSo(r.ton_luy_ke, 2)}</span> },
+    ],
+    [moPhieu],
+  );
   return (
     <Modal size="lg" title={t("Thẻ kho: {vt} · {kho}", { vt: vt.ten_vt, kho: tenKho })} onClose={onClose}>
       {err && <div className="alert alert-error">{err}</div>}
@@ -62,52 +101,14 @@ export function TheKhoModal({ khoId, tenKho, vt, onClose }: { khoId: number; ten
               </div>
             </div>
           </div>
-          <div className="table-scroll" style={{ marginTop: 12 }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t("Ngày")}</th>
-                  <th>{t("Mã phiếu")}</th>
-                  <th>{t("Loại")}</th>
-                  <th>{t("Từ / đến")}</th>
-                  <th className="num">{t("Nhập")}</th>
-                  <th className="num">{t("Xuất")}</th>
-                  <th className="num">{t("Tồn")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="task-empty">
-                      {t("Chưa có phát sinh.")}
-                    </td>
-                  </tr>
-                )}
-                {rows.map((r, i) => (
-                  <tr key={`${r.id}-${i}`}>
-                    <td className="text-secondary">{fmtNgayGio(r.ngay)}</td>
-                    <td>
-                      <span className="code-link" role="button" tabIndex={0} onClick={() => moPhieu("chuyen_kho", r.id)}>
-                        {r.ma_phieu ?? r.id.slice(0, 8)}
-                      </span>
-                    </td>
-                    <td>
-                      {LOAI_PHIEU_CK[r.loai] ?? r.loai}
-                      {r.ton_luy_ke == null && (
-                        <div>
-                          <StatusBadge label={TRANG_THAI_CK[r.trang_thai]?.label ?? r.trang_thai} tone="warning" />
-                        </div>
-                      )}
-                    </td>
-                    <td className="text-secondary">{r.doi_tac ?? "-"}</td>
-                    <td className="num text-teal">{Number(r.nhap) ? `+${fmtSo(Number(r.nhap), 2)}` : ""}</td>
-                    <td className="num text-red">{Number(r.xuat) ? `−${fmtSo(Number(r.xuat), 2)}` : ""}</td>
-                    <td className="num strong">{r.ton_luy_ke == null ? "-" : fmtSo(r.ton_luy_ke, 2)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <BangLoc
+            id="phu:the-kho"
+            cot={cotTheKho}
+            rows={rows}
+            rowKey={(r, i) => `${r.id}-${i}`}
+            tenFile={`The_kho_${vt.id}`}
+            rong={t("Chưa có phát sinh.")}
+          />
           <p className="muted small">{t("Dòng \"Đang chuyển\" là hàng trên đường tới kho - chưa cộng vào tồn cho tới khi kho xác nhận nhận.")}</p>
         </>
       )}

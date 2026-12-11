@@ -159,3 +159,10 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
 }
 @media (min-width:980px) and (max-width:1500px){.gd .top .rl .gio,.gd .top .seg .nh{display:none}.gd .tabs button{padding-left:6px;padding-right:6px}.gd .tabs button.on::after{left:6px;right:6px}}
 .gd .top .tb-noi input,.gd .top .tb-noi select{height:32px;min-height:0;padding-top:0;padding-bottom:0}
+/* v1.013 bang phu trong popup (.modal-overlay z 100): o loc cot / tam Cot ▾ / ☆ Bo loc phai noi TREN popup */
+body:has(.modal-overlay) .gd .scrim{z-index:1100}
+body:has(.modal-overlay) .gd .rsheet,body:has(.modal-overlay) .gd .sheet{z-index:1101}
+body:has(.modal-overlay) .gd .pop{z-index:1102}
+.bang-phu .tbar{margin:8px 0 8px}
+.bang-phu .tw{max-height:min(60vh,calc(100dvh - 260px))}
+.bang-phu .tbar .sec:empty{display:none}

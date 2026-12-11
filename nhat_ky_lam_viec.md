@@ -3,6 +3,30 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 11/12/2026 — v1.013: Giao diện Apple — giai đoạn sửa giao diện 2 (bảng con trong popup, ma trận tồn, báo cáo tiêu hao NV)
+
+**Chưa deploy** · v1.013 · không có migration, backend không đổi.
+
+**Yêu cầu (nguyên văn):** "tiếp tục giai đoạn sửa giao diện 2" (phần còn lại sau v1.012: bảng con trong popup / modal, ma trận tồn theo kho, báo cáo tiêu hao cấp NV).
+
+**Đã làm:**
+- Bảng phụ `BangLoc` (popup phiếu, hồ sơ tài sản, hồ sơ nhân viên) chạy bằng bảng dùng chung kiểu Apple: lọc + sắp xếp trên tiêu đề, chip đang lọc, Cột ▾,
+  ☆ Bộ lọc, ↓ Excel đủ cột, phân trang, thẻ trên điện thoại. Ô lọc / tấm chọn cột nổi trên popup; Esc chỉ đóng ô lọc, không đóng popup.
+- Chuyển sang bảng dùng chung: Thẻ kho; Nhập xuất tồn 1 kho (ô tìm + "chỉ mặt hàng có phát sinh" thành cột lọc, dòng tổng giá trị theo các dòng đang lọc);
+  Hồ sơ vật tư (Tồn theo kho · Lịch sử phiếu · Người nhận — bấm kho / người nhận vẫn tự lọc lịch sử); Tồn tối thiểu TSCĐ; Tồn 1 vật tư ở từng kho.
+- Ma trận **Tồn theo từng kho**: bảng dùng chung (lọc / sắp xếp mọi cột kho, Excel), nút "Kho hiển thị (n) ▾" lên thanh trên, mở tấm trượt chọn kho
+  kèm "Chỉ kho có hàng" và "Gồm tồn ≤ 0".
+- Báo cáo **Tiêu hao cấp cho NV**: 3 chế độ thành tab thanh trên (Phòng ban / Nhân viên / Vật tư), bỏ ô tìm riêng (lọc trên tiêu đề cột), dòng tổng theo
+  các dòng đang lọc, bấm phòng ban → bảng nhân viên lọc sẵn phòng ban; cột phụ (mã NV, chức vụ, kho xuất, mức nhận…) ẩn sẵn nhưng có trong Excel.
+- Giữ bảng cũ có chủ đích: bảng nhập liệu trong form (sửa phiếu, nhập Excel, đổi mã NV, điều chỉnh tồn, quản lý nhóm) và bảng tóm tắt 2–3 dòng theo công ty.
+
+**Kiểm thử (local, bản sao dữ liệu):** typecheck + build xanh; bản dịch EN / ID thiếu 0. Bấm thử ở 1440px: popup phiếu (ô lọc nổi trên popup, Esc chỉ đóng
+ô lọc), Kho & tồn → Nhập xuất tồn (dòng tổng) → Thẻ kho (popup chồng), hồ sơ vật tư (bấm người nhận → lịch sử lọc "Cấp phát NV" + tên, 1/19 dòng),
+Tồn tối thiểu TSCĐ, ma trận Tồn theo từng kho (thanh trên 1 dòng không tràn, tấm chọn kho), báo cáo Tiêu hao cấp NV (bấm phòng ban → 85/216 NV).
+390px: popup hồ sơ vật tư thành thẻ, không tràn ngang, ô lọc thành tấm đáy nổi trên popup. 0 lỗi JS mới. Không bấm nút ghi dữ liệu.
+
+**Còn lại:** so ảnh với demo + ảnh hướng dẫn sử dụng theo giao diện mới (GĐ5); deploy khi được duyệt.
+
 ## 11/12/2026 — v1.012: Giao diện Apple — giai đoạn 3–4 (bảng dùng chung + thanh việc đáy)
 
 **Đã lên bản thật 02:18 11/12/2026 (giờ VN)** · v1.012 · commit 905aeed · Worker version e6059e64 (gồm cả v1.011 khung 3 cột — chưa deploy riêng). Không có migration.

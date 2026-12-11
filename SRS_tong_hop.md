@@ -37,6 +37,8 @@ tự tạo từ ETX.
 - Mọi bảng danh sách dùng bảng dùng chung `gd/Bang` (`BangDemo`): lọc + sắp xếp trên tiêu đề cột (chữ tìm không dấu, giá trị chọn nhiều, ngày / số
   theo khoảng), chip đang lọc + ×, "x / y dòng", ☆ bộ lọc lưu trên máy, Cột ▾, Excel mọi cột đúng dòng đang lọc, điện thoại thành thẻ.
   Danh sách lớn (phiếu tiêu hao, nhân viên) lọc / sắp xếp / phân trang PHÍA SERVER (50 dòng / trang); còn lại tải đủ rồi lọc trên trình duyệt.
+  Bảng con trong popup chi tiết (dòng phiếu, lịch sử, thẻ kho, nhập xuất tồn, hồ sơ vật tư / nhân viên, tồn tối thiểu) cũng theo kiểu này (v1.013);
+  ô lọc / chọn cột nổi trên popup, Esc chỉ đóng ô lọc. Ngoại lệ: bảng nhập liệu trong form, bảng tóm tắt vài dòng.
 - Nút tác động / xác nhận ở thanh việc đáy (1 nút chính + nút phụ / ⋯); tick nhiều dòng → thao tác hàng loạt (in tem, làm nhanh việc, bỏ qua cảnh báo).
 - Không dùng hộp thoại trình duyệt (`prompt/alert/confirm`), dùng Modal.
 - Đa ngôn ngữ VI / EN / ID; PWA cài được lên điện thoại; quét QR cần HTTPS, luôn có ô nhập mã tay.

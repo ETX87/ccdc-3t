@@ -319,9 +319,9 @@ khoản Google THẬT do Admin kết nối (thẻ "Lưu trữ hóa đơn…" ở
 - **Excel từ popup chi tiết phiếu** (2026-12-01, v1.010): cột `chiXuat` của `BangLoc` = chỉ có trong file, không hiện trên bảng —
   PhieuModal (ChiTiet.tsx) thêm thông tin phiếu (mã, loại, ngày, từ, đến, trạng thái, người lập, GHI CHÚ phiếu; giao nhận thêm ghi chú
   dòng) vào mỗi dòng file. User báo: bảng có ghi chú nhưng file tải về không có.
-- **`components/BangLoc.tsx`** = bảng kiểu Excel dùng chung (lọc theo kiểu cột chữ/chọn/ngày/số + sắp xếp trên tiêu đề, đếm
-  dòng sau lọc, xoá lọc, xuất Excel dòng đang lọc, phân trang 50) — LỌC Ở TRÌNH DUYỆT, chỉ cho bảng đã tải đủ dữ liệu.
-  Bảng mới dùng component này; các bảng cũ chưa chuyển (bảng phân trang server cần gửi lọc lên server).
+- **`components/BangLoc.tsx`** = bảng PHỤ kiểu Excel (popup / tab trong chi tiết). Từ v1.013 chỉ là lớp chuyển đổi sang `gd/Bang` (`BangDemo`,
+  `lenTren={false}`, `noq`) — giữ API cũ (`cot: {key, nhan, kieu, giaTri, hien, canPhai, khongLoc, khongXuat, chiXuat}`, `rows`, `rowKey`, `onRowClick`,
+  `rowClass`, `tenFile`), thêm `id`, `chanCot`, `anMacDinh`, `locBanDau`. Màn chính dùng thẳng `BangDemo`.
 
 ## Đa ngôn ngữ VI / EN / ID (2026-10-07)
 
@@ -431,8 +431,19 @@ hiện trên bundle production đã build.
   nút tác vụ trong trang → `ThanhViec` (tick dòng → đổi thành thao tác hàng loạt). Bảng phụ đặt `lenTren={false}`; 2 bảng cạnh nhau dùng `.luoi-bang`, danh sách + chi tiết `.luoi-ds`.
 - `ViecTable` (Tổng quan + Việc cần làm) dùng `BangDemo`, xuất `NHANH` để màn Việc cần làm "Làm nhanh n việc" (chỉ việc 1 chạm). Cảnh báo: tick → "Bỏ qua n mục".
 - `LuongNgang` (popup chi tiết) đổi vẻ ngoài sang mốc Apple trong `apple-cu.css` (không đổi component / dữ liệu).
-- CÒN bảng cũ (vẫn kiểu Apple qua lớp phủ, chưa lọc trên tiêu đề): bảng con trong popup / modal (`ChiTiet`, `ChiTietVatTu`, `ChiTietNhanVien`, `TheKho`,
-  `NhapXuatTon`, `TonToiThieu`, `QuanLyNhomModal`, `NhapExcelPhieuCk`, `SuaPhieuCk`, `DoiMaNhanVienModal`), ma trận `TonTheoKho`, `TongTheoCongTy`, báo cáo `BaoCaoTieuHaoNv`.
+- **v1.013 (GĐ sửa giao diện 2)** — bảng con trong popup + ma trận + báo cáo tiêu hao NV chuyển sang bảng dùng chung:
+  - `BangLoc` → adapter `BangDemo` (bọc `div.bang-phu.gd-p` vì Modal nằm ngoài `.gd-p` — CSS bảng demo chỉ áp trong `.gd-p`). Tự gán vị trí thẻ điện thoại:
+    cột 1 = title, cột số đầu tiên = amt, cột 2–4 = sub, còn lại meta. Lọc ngày so 10 ký tự đầu (giá trị có giờ vẫn khớp "đến ngày").
+  - Ô lọc cột / tấm Cột ▾ / ☆ Bộ lọc nổi TRÊN Modal: `bo-sung.css` nâng z-index `.pop/.scrim/.rsheet/.sheet` khi `body:has(.modal-overlay)` (Modal z 100).
+    Esc trong ô lọc / tấm trượt chỉ đóng nó (nghe ở `document` + `stopPropagation`, Modal nghe ở `window`).
+  - Đã chuyển: popup phiếu + hồ sơ TS + hồ sơ NV (qua `BangLoc`), `TheKho`, `NxtKhoModal` (ô tìm + "chỉ mặt hàng có phát sinh" → cột lọc; dòng tổng giá trị
+    theo cột), `VatTuModal` (3 tab; ô Kho ở tab Lịch sử GIỮ là ô chế độ vì đổi nghĩa cột SL có dấu; bấm kho / người nhận → `locBanDau` + đổi `key`),
+    `TonToiThieuTsModal`, `TonVtCacKhoModal`, ma trận `TonTheoKho` (`BangDemo` chính, cột kho động; nút "Kho hiển thị (n) ▾" đưa lên thanh trên qua
+    prop `onCongCu` → `sau` của `TonTieuHaoScreen`; tấm trượt chọn kho chứa "Chỉ kho có hàng" + "Gồm tồn ≤ 0"), `BaoCaoTieuHaoNv` (3 bảng `BangDemo`,
+    3 chế độ thành tab thanh trên "Phòng ban / Nhân viên / Vật tư", bấm phòng ban → bảng NV lọc sẵn; popup vật tư đã nhận qua `BangLoc`).
+  - Lưu ý khung: `congCu` của `BangDemo` chính KHÔNG hiện trên máy tính (dải `.tbar-gon` chỉ hiện khi có chip) → nút riêng của bảng chính đưa lên `sau` thanh trên.
+  - GIỮ bảng cũ có chủ đích: bảng NHẬP LIỆU trong form (`QuanLyNhomModal`, `NhapExcelPhieuCk`, `SuaPhieuCk`, `DoiMaNhanVienModal`, xem trước nhập Excel tồn
+    tối thiểu, `DieuChinhTonModal`) và bảng tóm tắt 2–3 dòng `TongTheoCongTy`, "Đã xuất vào điểm tiêu dùng" trong hồ sơ vật tư.
 
 **Kiểm thử v1.011:** build xanh; local dữ liệu bản sao production: Tổng quan / Danh mục tài sản / popup Nhập tài sản đúng kiểu, không lỗi console;
 390px không tràn ngang (đo `scrollWidth`).

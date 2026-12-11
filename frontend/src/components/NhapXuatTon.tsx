@@ -1,15 +1,13 @@
 import { t } from "../lib/i18n";
 import { useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
 import { api } from "../api/client";
 import { Modal } from "./Modal";
-import { ChonLoc, boDau } from "./ChonLoc";
+import { ChonLoc } from "./ChonLoc";
+import { BangLoc, type CotBang } from "./BangLoc";
 import { SoTon, TienTe } from "./NoiBat";
 import { TheKhoModal } from "./TheKho";
-import { PhanTrang, useTrangKhach } from "./PhanTrang";
 import { fmtGiaTri, fmtNgay, fmtSo, homNayVN } from "../lib/format";
 import { thongBaoLoi } from "../lib/nhan";
-import { exportRowsToExcel } from "../lib/exportExcel";
 
 // Nhap - xuat - ton tieu hao theo ky (2026-10-14, user: "o moi kho can xem SL nhap, SL xuat, ton; chon theo ngay /
 // thang / nam"). So lieu: GET /kho/nhap-xuat-ton (cung quy tac v_ton_kho - ky ket thuc hom nay thi ton cuoi = ton hien tai).
@@ -127,8 +125,6 @@ export function NxtKhoModal({ kho, ky, onClose }: { kho: { id: number; ten_kho: 
   const { tu, den } = khoangKyNxt(ky);
   const [rows, setRows] = useState<DongNxtVt[] | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
-  const [tim, setTim] = useState("");
-  const [chiPhatSinh, setChiPhatSinh] = useState(false);
   const [theKho, setTheKho] = useState<DongNxtVt | null>(null);
 
   useEffect(() => {
@@ -138,121 +134,69 @@ export function NxtKhoModal({ kho, ky, onClose }: { kho: { id: number; ten_kho: 
       .catch((e) => setLoi(thongBaoLoi(e, t("Không tải được số liệu nhập xuất tồn."))));
   }, [tu, den, kho.id]);
 
-  const loc = useMemo(() => {
-    const q = boDau(tim.trim());
-    return (rows ?? []).filter((r) => (!q || boDau(r.ten_vt).includes(q) || boDau(r.vt_id).includes(q)) && (!chiPhatSinh || r.nhap || r.xuat));
-  }, [rows, tim, chiPhatSinh]);
-  const tr = useTrangKhach(loc, [tim, chiPhatSinh]);
-  const tong = loc.reduce((a, r) => ({ dau: a.dau + r.gt_dau, nhap: a.nhap + r.gt_nhap, xuat: a.xuat + r.gt_xuat, cuoi: a.cuoi + r.gt_cuoi }), { dau: 0, nhap: 0, xuat: 0, cuoi: 0 });
-
-  function xuatExcel() {
-    exportRowsToExcel(
-      loc.map((r) => ({
-        ma: r.vt_id,
-        ten: r.ten_vt,
-        dvt: r.don_vi_tinh ?? "",
-        ton_dau: r.ton_dau,
-        nhap: r.nhap,
-        xuat: r.xuat,
-        ton_cuoi: r.ton_cuoi,
-        gt_cuoi: r.gt_cuoi,
-      })),
-      `NXT_${kho.ten_kho.replace(/[^\w-]+/g, "_")}_${tu}_${den}.xlsx`,
-      "NXT",
-      { ma: t("Mã"), ten: t("Mặt hàng"), dvt: t("ĐVT"), ton_dau: t("Tồn đầu kỳ"), nhap: t("Nhập"), xuat: t("Xuất"), ton_cuoi: t("Tồn cuối kỳ"), gt_cuoi: t("Giá trị tồn cuối") },
-    );
-  }
+  // v1.013: bang dung chung - o tim / "chi mat hang co phat sinh" thanh bo loc tren tieu de cot (Mat hang, Phat sinh trong ky)
+  const cotNxt = useMemo<CotBang<DongNxtVt>[]>(
+    () => [
+      {
+        key: "ten",
+        nhan: t("Mặt hàng"),
+        kieu: "chu",
+        giaTri: (r) => `${r.ten_vt} · ${r.vt_id}`,
+        hien: (r) => (
+          <>
+            <div className="strong">{r.ten_vt}</div>
+            <div className="muted small">{r.vt_id}</div>
+          </>
+        ),
+      },
+      { key: "ma", nhan: t("Mã"), kieu: "chu", giaTri: (r) => r.vt_id, chiXuat: true },
+      { key: "dvt", nhan: t("ĐVT"), kieu: "chon", giaTri: (r) => r.don_vi_tinh ?? "", chiXuat: true },
+      { key: "ps", nhan: t("Phát sinh trong kỳ"), kieu: "chon", giaTri: (r) => (r.nhap || r.xuat ? t("Có phát sinh") : t("Không phát sinh")), chiXuat: true },
+      { key: "ton_dau", nhan: t("Tồn đầu kỳ"), kieu: "so", canPhai: true, giaTri: (r) => r.ton_dau, hien: (r) => <SoTon so={r.ton_dau} dvt={r.don_vi_tinh} /> },
+      { key: "nhap", nhan: t("Nhập"), kieu: "so", canPhai: true, giaTri: (r) => r.nhap, hien: (r) => <SoPhatSinh so={r.nhap} gt={r.gt_nhap} dau="+" /> },
+      { key: "xuat", nhan: t("Xuất"), kieu: "so", canPhai: true, giaTri: (r) => r.xuat, hien: (r) => <SoPhatSinh so={r.xuat} gt={r.gt_xuat} dau="-" /> },
+      {
+        key: "ton_cuoi",
+        nhan: t("Tồn cuối kỳ"),
+        kieu: "so",
+        canPhai: true,
+        giaTri: (r) => r.ton_cuoi,
+        hien: (r) => (
+          <>
+            <SoTon so={r.ton_cuoi} dvt={r.don_vi_tinh} />
+            {r.gt_cuoi > 0 && (
+              <div className="muted small">
+                <TienTe so={r.gt_cuoi} />
+              </div>
+            )}
+          </>
+        ),
+      },
+      { key: "gt_cuoi", nhan: t("Giá trị tồn cuối"), kieu: "so", canPhai: true, giaTri: (r) => r.gt_cuoi, chiXuat: true },
+    ],
+    [],
+  );
 
   return (
     <Modal size="lg" title={t("Nhập xuất tồn: {kho} · {ky}", { kho: kho.ten_kho, ky: nhanKy(ky) })} onClose={onClose}>
       {loi && <div className="alert alert-error">{loi}</div>}
-      <div className="filter-bar">
-        <div className="topbar-search filter-search">
-          <Search size={15} className="search-icon" />
-          <input className="search-input" placeholder={t("Tìm mặt hàng...")} value={tim} onChange={(e) => setTim(e.target.value)} />
-        </div>
-        <label className="check-label">
-          <input type="checkbox" checked={chiPhatSinh} onChange={(e) => setChiPhatSinh(e.target.checked)} />
-          {t("Chỉ mặt hàng có phát sinh trong kỳ")}
-        </label>
-        <button type="button" className="btn btn-outline btn-sm" onClick={xuatExcel} disabled={!loc.length}>
-          {t("Xuất Excel")}
-        </button>
-      </div>
-      <div className="task-table-wrapper">
-        <table className="task-table">
-          <thead>
-            <tr>
-              <th>{t("Mặt hàng")}</th>
-              <th style={{ textAlign: "right" }}>{t("Tồn đầu kỳ")}</th>
-              <th style={{ textAlign: "right" }}>{t("Nhập")}</th>
-              <th style={{ textAlign: "right" }}>{t("Xuất")}</th>
-              <th style={{ textAlign: "right" }}>{t("Tồn cuối kỳ")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows === null && !loi && (
-              <tr>
-                <td colSpan={5} className="task-empty">
-                  {t("Đang tải…")}
-                </td>
-              </tr>
-            )}
-            {rows !== null && loc.length === 0 && (
-              <tr>
-                <td colSpan={5} className="task-empty">
-                  {t("Không có mặt hàng nào trong kỳ.")}
-                </td>
-              </tr>
-            )}
-            {tr.dongTrang.map((r) => (
-              <tr key={r.vt_id} className={`row-clickable${r.ton_cuoi < 0 ? " row-canh-bao" : ""}`} onClick={() => setTheKho(r)} title={t("Xem thẻ kho")}>
-                <td data-label={t("Mặt hàng")}>
-                  <div className="strong">{r.ten_vt}</div>
-                  <div className="muted small">{r.vt_id}</div>
-                </td>
-                <td data-label={t("Tồn đầu kỳ")} style={{ textAlign: "right" }}>
-                  <SoTon so={r.ton_dau} dvt={r.don_vi_tinh} />
-                </td>
-                <td data-label={t("Nhập")} style={{ textAlign: "right" }}>
-                  <SoPhatSinh so={r.nhap} gt={r.gt_nhap} dau="+" />
-                </td>
-                <td data-label={t("Xuất")} style={{ textAlign: "right" }}>
-                  <SoPhatSinh so={r.xuat} gt={r.gt_xuat} dau="-" />
-                </td>
-                <td data-label={t("Tồn cuối kỳ")} style={{ textAlign: "right" }}>
-                  <SoTon so={r.ton_cuoi} dvt={r.don_vi_tinh} />
-                  {r.gt_cuoi > 0 && (
-                    <div className="muted small">
-                      <TienTe so={r.gt_cuoi} />
-                    </div>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          {loc.length > 0 && (
-            <tfoot>
-              <tr className="nb-tong">
-                <td>{t("Tổng giá trị ({n} mặt hàng)", { n: loc.length })}</td>
-                <td style={{ textAlign: "right" }}>
-                  <TienTe so={tong.dau} />
-                </td>
-                <td style={{ textAlign: "right" }}>
-                  <TienTe so={tong.nhap} />
-                </td>
-                <td style={{ textAlign: "right" }}>
-                  <TienTe so={tong.xuat} />
-                </td>
-                <td style={{ textAlign: "right" }}>
-                  <TienTe so={tong.cuoi} />
-                </td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
-      <PhanTrang trang={tr.trang} tong={tr.tong} onDoi={tr.setTrang} donVi={t("mặt hàng")} />
+      {rows === null && !loi && <div className="empty-state">{t("Đang tải…")}</div>}
+      {rows !== null && (
+        <BangLoc
+          id="phu:nxt-kho"
+          cot={cotNxt}
+          rows={rows}
+          rowKey={(r) => r.vt_id}
+          onRowClick={(r) => setTheKho(r)}
+          rowClass={(r) => (r.ton_cuoi < 0 ? "row-canh-bao" : "")}
+          tenFile={`NXT_${kho.ten_kho.replace(/[^\w-]+/g, "_")}_${tu}_${den}`}
+          rong={t("Không có mặt hàng nào trong kỳ.")}
+          chanCot={(rs) => {
+            const g = rs.reduce((a, r) => ({ dau: a.dau + r.gt_dau, nhap: a.nhap + r.gt_nhap, xuat: a.xuat + r.gt_xuat, cuoi: a.cuoi + r.gt_cuoi }), { dau: 0, nhap: 0, xuat: 0, cuoi: 0 });
+            return { ton_dau: <TienTe so={g.dau} />, nhap: <TienTe so={g.nhap} />, xuat: <TienTe so={g.xuat} />, ton_cuoi: <TienTe so={g.cuoi} /> };
+          }}
+        />
+      )}
       <div className="field-hint">{t("Giá trị tính theo giá tham khảo hiện tại của mặt hàng. Bấm 1 dòng để xem thẻ kho (từng phiếu).")}</div>
       {theKho && (
         <TheKhoModal khoId={kho.id} tenKho={kho.ten_kho} vt={{ id: theKho.vt_id, ten_vt: theKho.ten_vt, don_vi_tinh: theKho.don_vi_tinh }} onClose={() => setTheKho(null)} />

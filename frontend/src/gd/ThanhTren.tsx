@@ -67,8 +67,9 @@ export function TamTruot({ tieuDe, onClose, children, chan, nutOk, onOk, okCls =
   const [mo, setMo] = useState(false);
   useEffect(() => { const t = requestAnimationFrame(() => setMo(true)); return () => cancelAnimationFrame(t); }, []);
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
+    // v1.013: nghe o document + chan lan len window -> Esc chi dong tam truot, khong dong luon popup (Modal) phia sau
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
+    document.addEventListener("keydown", h); return () => document.removeEventListener("keydown", h);
   }, [onClose]);
   return createPortal(<>
     <div className="scrim open" onClick={onClose} style={z ? { zIndex: z - 1 } : undefined} />

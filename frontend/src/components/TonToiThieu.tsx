@@ -6,7 +6,7 @@ import { Modal } from "./Modal";
 import { StatusBadge } from "./StatusBadge";
 import { ChonLoc } from "./ChonLoc";
 import { TruongCongTy } from "./ChonCongTy";
-import { PhanTrang, useTrangKhach } from "./PhanTrang";
+import { BangLoc, type CotBang } from "./BangLoc";
 import { fmtSo } from "../lib/format";
 import { thongBaoLoi } from "../lib/nhan";
 import { baoThayDoi } from "../lib/suKien";
@@ -320,7 +320,6 @@ export function TonToiThieuTsModal({
   const [form, setForm] = useState<{ cong_ty_id: number | null; ten_ts: string; ton_toi_thieu: string; thoi_gian_dat_hang: string } | null>(null);
   const [xoa, setXoa] = useState<DongTs | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tim, setTim] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -333,11 +332,75 @@ export function TonToiThieuTsModal({
     load();
   }, [load]);
 
-  const hienThi = useMemo(() => {
-    const k = chuan(tim);
-    return (data?.rows ?? []).filter((r) => !k || chuan(r.ten_ts).includes(k));
-  }, [data, tim]);
-  const trang = useTrangKhach(hienThi, [tim]);
+  // v1.013: bang dung chung - o tim ten thanh bo loc tren tieu de cot; danh gia / cong ty chon nhieu
+  const cotTs = useMemo<CotBang<DongTs>[]>(
+    () => [
+      {
+        key: "ten",
+        nhan: t("Tên tài sản"),
+        kieu: "chu",
+        giaTri: (r) => r.ten_ts,
+        hien: (r) => (
+          <>
+            <button type="button" className="so-link" onClick={() => onXemTs(r.ten_ts)}>
+              {r.ten_ts}
+            </button>
+            <div className="muted small">
+              {ctTao.ds.length > 1 ? `${maCt(r.cong_ty_id)} · ` : ""}
+              {t("{n} tài sản đang quản lý", { n: fmtSo(r.tong_ts) })}
+            </div>
+          </>
+        ),
+      },
+      ...(ctTao.ds.length > 1 ? [{ key: "ct", nhan: t("Công ty"), kieu: "chon" as const, giaTri: (r: DongTs) => maCt(r.cong_ty_id), chiXuat: true }] : []),
+      { key: "tong", nhan: t("Đang quản lý"), kieu: "so", giaTri: (r) => r.tong_ts, chiXuat: true },
+      { key: "ton", nhan: t("Trong kho / Tối thiểu"), kieu: "so", canPhai: true, giaTri: (r) => r.ton, hien: (r) => <><b>{fmtSo(r.ton)}</b> / {fmtSo(r.ton_toi_thieu)}</> },
+      { key: "min", nhan: t("Tối thiểu"), kieu: "so", giaTri: (r) => r.ton_toi_thieu, chiXuat: true },
+      { key: "dg", nhan: t("Đánh giá"), kieu: "chon", giaTri: (r) => tS(r.danh_gia), hien: (r) => <MucTonBadge muc={r.muc} danhGia={r.danh_gia} /> },
+      {
+        key: "dx",
+        nhan: t("Đề xuất xử lý"),
+        kieu: "chu",
+        giaTri: (r) => tS(r.de_xuat) + (r.thieu > 0 ? ` (${t("thiếu {x}", { x: fmtSo(r.thieu) })})` : ""),
+        hien: (r) => (
+          <>
+            {tS(r.de_xuat)}
+            {r.thieu > 0 && <b> ({t("thiếu {x}", { x: fmtSo(r.thieu) })})</b>}
+            {r.thoi_gian_dat_hang && <div className="muted small">{r.thoi_gian_dat_hang}</div>}
+          </>
+        ),
+      },
+      ...(canEdit
+        ? [
+            {
+              key: "tt",
+              nhan: t("Thao tác"),
+              kieu: "chu" as const,
+              khongLoc: true,
+              khongXuat: true,
+              canPhai: true,
+              giaTri: () => "",
+              hien: (r: DongTs) => (
+                <div className="row-actions">
+                  <button
+                    className="btn btn-outline btn-sm btn-icon"
+                    title={t("Sửa")}
+                    aria-label={t("Sửa")}
+                    onClick={() => setForm({ cong_ty_id: r.cong_ty_id, ten_ts: r.ten_ts, ton_toi_thieu: String(r.ton_toi_thieu), thoi_gian_dat_hang: r.thoi_gian_dat_hang ?? "" })}
+                  >
+                    <Edit size={12} />
+                  </button>
+                  <button className="btn btn-outline btn-sm btn-icon danger-outline" title={t("Xoá")} aria-label={t("Xoá")} onClick={() => setXoa(r)}>
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              ),
+            },
+          ]
+        : []),
+    ],
+    [canEdit, ctTao.ds.length, maCt, onXemTs],
+  );
   const dem = (f: (r: DongTs) => boolean) => (data?.rows ?? []).filter(f).length;
 
   async function luu() {
@@ -375,7 +438,6 @@ export function TonToiThieuTsModal({
         {t("Cài theo dòng hàng (các tài sản cùng tên). Tồn = số tài sản đang \"Trong kho\", không hỏng, ở các kho của công ty. Dưới mức → cảnh báo + báo cáo email.")}
       </div>
       <div className="filter-bar">
-        <input className="search-input" style={{ maxWidth: 280 }} placeholder={t("Tìm tên tài sản...")} value={tim} onChange={(e) => setTim(e.target.value)} />
         <span className="muted small">
           {t("{n} dòng hàng · {d} dưới mức · {s} sắp chạm", { n: fmtSo(data?.rows.length ?? 0), d: fmtSo(dem((r) => r.muc === "het" || r.muc === "duoi")), s: fmtSo(dem((r) => r.muc === "sap")) })}
         </span>
@@ -386,77 +448,19 @@ export function TonToiThieuTsModal({
         )}
       </div>
       {loi && <div className="alert alert-error">{loi}</div>}
-      <div className="task-table-wrapper" style={{ maxHeight: 420, overflow: "auto" }}>
-        <table className="task-table">
-          <thead>
-            <tr>
-              <th>{t("Tên tài sản")}</th>
-              <th style={{ textAlign: "right" }}>{t("Trong kho / Tối thiểu")}</th>
-              <th>{t("Đánh giá")}</th>
-              <th>{t("Đề xuất xử lý")}</th>
-              {canEdit && <th style={{ textAlign: "right" }}>{t("Thao tác")}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {data === null && (
-              <tr>
-                <td colSpan={5} className="task-empty">
-                  {t("Đang tải…")}
-                </td>
-              </tr>
-            )}
-            {data && hienThi.length === 0 && (
-              <tr>
-                <td colSpan={5} className="task-empty">
-                  {t("Chưa cài tồn tối thiểu cho dòng hàng nào.")}
-                </td>
-              </tr>
-            )}
-            {trang.dongTrang.map((r) => (
-              <tr key={r.id} className={lopDongTon(r.muc)}>
-                <td data-label={t("Tên tài sản")}>
-                  <button type="button" className="so-link" onClick={() => onXemTs(r.ten_ts)}>
-                    {r.ten_ts}
-                  </button>
-                  <div className="muted small">
-                    {ctTao.ds.length > 1 ? `${maCt(r.cong_ty_id)} · ` : ""}
-                    {t("{n} tài sản đang quản lý", { n: fmtSo(r.tong_ts) })}
-                  </div>
-                </td>
-                <td data-label={t("Trong kho / Tối thiểu")} style={{ textAlign: "right" }}>
-                  <b>{fmtSo(r.ton)}</b> / {fmtSo(r.ton_toi_thieu)}
-                </td>
-                <td data-label={t("Đánh giá")}>
-                  <MucTonBadge muc={r.muc} danhGia={r.danh_gia} />
-                </td>
-                <td data-label={t("Đề xuất xử lý")}>
-                  {tS(r.de_xuat)}
-                  {r.thieu > 0 && <b> ({t("thiếu {x}", { x: fmtSo(r.thieu) })})</b>}
-                  {r.thoi_gian_dat_hang && <div className="muted small">{r.thoi_gian_dat_hang}</div>}
-                </td>
-                {canEdit && (
-                  <td data-label={t("Thao tác")} style={{ textAlign: "right" }}>
-                    <div className="row-actions">
-                      <button
-                        className="btn btn-outline btn-sm btn-icon"
-                        title={t("Sửa")}
-                        aria-label={t("Sửa")}
-                        onClick={() => setForm({ cong_ty_id: r.cong_ty_id, ten_ts: r.ten_ts, ton_toi_thieu: String(r.ton_toi_thieu), thoi_gian_dat_hang: r.thoi_gian_dat_hang ?? "" })}
-                      >
-                        <Edit size={12} />
-                      </button>
-                      <button className="btn btn-outline btn-sm btn-icon danger-outline" title={t("Xoá")} aria-label={t("Xoá")} onClick={() => setXoa(r)}>
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <PhanTrang trang={trang.trang} tong={trang.tong} onDoi={trang.setTrang} donVi={t("dòng hàng")} />
+      {data === null ? (
+        <div className="empty-state">{t("Đang tải…")}</div>
+      ) : (
+        <BangLoc
+          id="phu:ton-toi-thieu-ts"
+          cot={cotTs}
+          rows={data.rows}
+          rowKey={(r) => String(r.id)}
+          rowClass={(r) => lopDongTon(r.muc)}
+          tenFile="Ton_toi_thieu_TSCD"
+          rong={t("Chưa cài tồn tối thiểu cho dòng hàng nào.")}
+        />
+      )}
 
       {form && (
         <Modal title={t("Tồn tối thiểu dòng hàng")} onClose={() => setForm(null)}>

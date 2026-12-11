@@ -62,6 +62,7 @@ export function TonTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
   const [loi, setLoi] = useState<string | null>(null);
   // "vt" = danh sach theo vat tu (1 kho / cong don); "kho" = ma tran vat tu x kho.
   const [cheDo, setCheDo] = useState<"vt" | "kho">(params.che_do === "kho" ? "kho" : "vt");
+  const [ccKho, setCcKho] = useState<ReactNode>(null); // v1.013: nut cua ma tran ton theo kho -> thanh tren
   const [theKho, setTheKho] = useState<TonRow | null>(null);
   const [cacKho, setCacKho] = useState<TonRow | null>(null); // ton 1 vat tu o tung kho
   const [dieuChinh, setDieuChinh] = useState<string[] | null>(null);
@@ -135,9 +136,11 @@ export function TonTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
             </ChonLoc>
             <ChevronDown size={13} className="dropdown-arrow" />
           </label>
-        ) : undefined,
+        ) : (
+          ccKho
+        ),
     },
-    [cheDo, khoId, khos, toanBo],
+    [cheDo, khoId, khos, toanBo, ccKho],
   );
   const cot: CotBang<TonRow>[] = [
     { k: "id", l: t("Mã"), t: "text", r: (r) => <MaCopy ma={r.id} onMo={() => moVatTu(r.id)} />, m: "title" },
@@ -227,7 +230,7 @@ export function TonTieuHaoScreen({ tabs }: { tabs?: ReactNode }) {
 
       {cheDo === "kho" ? (
         <div className="content-card task-card-full">
-          <TonTheoKho tim="" />
+          <TonTheoKho tim="" onCongCu={setCcKho} />
         </div>
       ) : (
         <div>

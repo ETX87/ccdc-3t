@@ -1,14 +1,14 @@
 import { t } from "../lib/i18n";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, Filter, Warehouse } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import { Modal } from "./Modal";
-import { PhanTrang, useTrangKhach } from "./PhanTrang";
+import { BangDemo, type CotBang as CotDemo } from "../gd/Bang";
+import { BangLoc } from "./BangLoc";
+import { TamTruot } from "../gd/ThanhTren";
 import { TheKhoModal } from "./TheKho";
 import { useChiTiet } from "./ChiTiet";
 import { KhoTag, SoTon } from "./NoiBat";
 import { boDau } from "./ChonLoc";
-import { exportRowsToExcel } from "../lib/exportExcel";
 import { fmtSo, homNayVN } from "../lib/format";
 import { useKhiThayDoi } from "../lib/suKien";
 import { LOAI_KHO, thongBaoLoi } from "../lib/nhan";
@@ -47,7 +47,7 @@ function docCot(): number[] | null {
   }
 }
 
-export function TonTheoKho({ tim, onDangTai }: { tim: string; onDangTai?: (b: boolean) => void }) {
+export function TonTheoKho({ tim, onDangTai, onCongCu }: { tim: string; onDangTai?: (b: boolean) => void; /** v1.013: dua nut cua bang (chon kho, chi kho co hang, gom ton <= 0) len thanh tren cua man */ onCongCu?: (n: ReactNode) => void }) {
   const { moVatTu } = useChiTiet();
   const [data, setData] = useState<DuLieuTon | null>(null);
   const [cot, setCot] = useState<number[] | null>(docCot);
@@ -102,7 +102,6 @@ export function TonTheoKho({ tim, onDangTai }: { tim: string; onDangTai?: (b: bo
       (data?.vt ?? []).filter((v) => caHetHang || tongVt.has(v.id)).filter((v) => !q || boDau(v.id).includes(q) || boDau(v.ten_vt).includes(q) || boDau(v.ten_nhom ?? "").includes(q)),
     [data, tongVt, q, caHetHang],
   );
-  const trang = useTrangKhach(dong, [q, khoCot.map((k) => k.id).join(","), caHetHang]);
   const idCot = useMemo(() => new Set(khoCot.map((k) => k.id)), [khoCot]);
   const khoKhac = (vtId: string) => {
     let tong = 0;
@@ -133,130 +132,141 @@ export function TonTheoKho({ tim, onDangTai }: { tim: string; onDangTai?: (b: bo
     if (ids.length) luuCot(ids);
   }
 
-  async function xuatExcel() {
-    const hdr: Record<string, string> = { id: t("Mã vật tư"), ten_vt: t("Tên vật tư"), don_vi_tinh: t("ĐVT") };
-    khoCot.forEach((k) => (hdr[`k${k.id}`] = k.ten_kho));
-    hdr.khac = t("Kho khác");
-    hdr.tong = t("Tổng");
-    await exportRowsToExcel(
-      dong.map((v) => {
-        const r: Record<string, unknown> = { id: v.id, ten_vt: v.ten_vt, don_vi_tinh: v.don_vi_tinh ?? "" };
-        khoCot.forEach((k) => (r[`k${k.id}`] = tonMap.get(`${k.id}|${v.id}`) ?? 0));
-        r.khac = khoKhac(v.id).tong;
-        r.tong = tongVt.get(v.id)?.tong ?? 0;
-        return r;
-      }),
-      `Ton_theo_kho_${homNayVN()}.xlsx`,
-      "Ton theo kho",
-      hdr,
+  // v1.013: bang dung chung (BangDemo) - cot kho dong theo lua chon; loc / sap xep tren tieu de moi cot; Excel du cot dang hien + Kho khac + Tong
+  const cotBang = useMemo<CotDemo<Vt>[]>(
+    () => [
+      {
+        k: "ten_vt",
+        l: t("Vật tư"),
+        t: "text",
+        m: "title",
+        v: (v) => `${v.ten_vt} · ${v.id}`,
+        x: (v) => v.ten_vt,
+        r: (v) => (
+          <>
+            <button type="button" className="so-link strong" title={t("Xem tồn từng kho, lịch sử phiếu")} onClick={() => moVatTu(v.id)}>
+              {v.ten_vt}
+            </button>
+            <div className="muted small">{v.id}</div>
+          </>
+        ),
+      },
+      { k: "id", l: t("Mã vật tư"), t: "text", v: (v) => v.id, xls: true },
+      { k: "nhom", l: t("Nhóm"), t: "set", m: "sub", v: (v) => v.ten_nhom ?? "" },
+      { k: "dvt", l: t("ĐVT"), t: "set", m: "sub", v: (v) => v.don_vi_tinh ?? "" },
+      ...khoCot.map<CotDemo<Vt>>((k) => ({
+        k: `k${k.id}`,
+        l: k.ten_kho,
+        t: "num",
+        al: "r",
+        m: "meta",
+        v: (v) => tonMap.get(`${k.id}|${v.id}`) ?? null,
+        x: (v) => tonMap.get(`${k.id}|${v.id}`) ?? 0,
+        r: (v) => {
+          const x = tonMap.get(`${k.id}|${v.id}`);
+          return (
+            <button type="button" className={`so-link${x != null && x < 0 ? " so-am" : x ? "" : " so-nhat"}`} title={t("Xem thẻ kho")} onClick={() => setTheKho({ kho: k, vt: v })}>
+              {x == null ? "-" : fmtSo(x, 2)}
+            </button>
+          );
+        },
+      })),
+      {
+        k: "khac",
+        l: t("Kho khác"),
+        t: "num",
+        al: "r",
+        v: (v) => khoKhac(v.id).tong,
+        r: (v) => {
+          const khac = khoKhac(v.id);
+          return khac.so ? (
+            <button type="button" className="so-link" title={t("Xem tồn từng kho")} onClick={() => setCacKho(v)}>
+              {fmtSo(khac.tong, 2)}
+              <span className="nb-dvt">{t("({x} kho)", { x: khac.so })}</span>
+            </button>
+          ) : (
+            <span className="muted">-</span>
+          );
+        },
+      },
+      {
+        k: "tong",
+        l: t("Tổng"),
+        t: "num",
+        al: "r",
+        m: "amt",
+        v: (v) => tongVt.get(v.id)?.tong ?? 0,
+        r: (v) => (
+          <button type="button" className="so-link" title={t("Xem tồn từng kho")} onClick={() => setCacKho(v)}>
+            {fmtSo(tongVt.get(v.id)?.tong ?? 0, 2)}
+          </button>
+        ),
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [khoCot, tonMap, tongVt, idCot, data, moVatTu],
+  );
+
+  useEffect(() => {
+    onCongCu?.(
+      <button type="button" className="btn sm xls" onClick={() => setChonCot(true)} title={t("Chọn các kho làm cột của bảng · chỉ kho có hàng · gồm tồn ≤ 0")}>
+        {t("Kho hiển thị ({x})", { x: khoCot.length })}
+        {caHetHang ? " · ≤0" : ""} ▾
+      </button>,
     );
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [khoCot, caHetHang, dong, onCongCu]);
+  useEffect(() => () => onCongCu?.(null), [onCongCu]);
 
   return (
     <>
       {loi && <div className="alert alert-error">{loi}</div>}
-      <div className="filter-bar" style={{ marginTop: 0 }}>
-        <button type="button" className="btn btn-outline btn-sm" onClick={() => setChonCot(!chonCot)}>
-          <Warehouse size={13} /> {t("Chọn kho hiển thị ({x})", { x: khoCot.length })}
-        </button>
-        <button type="button" className="btn btn-outline btn-sm" onClick={chiKhoCoHang} disabled={!dong.length} title={t("Hiện đúng các kho đang có tồn của những vật tư đang lọc")}>
-          <Filter size={13} /> {t("Chỉ kho có hàng")}
-        </button>
-        <button type="button" className="btn btn-outline btn-sm" onClick={xuatExcel} disabled={!dong.length}>
-          <Download size={13} /> {t("Xuất Excel")}
-        </button>
-        <label className="check-label" title={t("Hiện cả vật tư đang hết hàng / tồn âm ở mọi kho trong danh mục")}>
-          <input type="checkbox" checked={caHetHang} onChange={(e) => setCaHetHang(e.target.checked)} />
-          {t("Gồm cả tồn ≤ 0")}
-        </label>
-        <span className="muted small">{t("Bấm vào 1 ô để xem thẻ kho; cột \"Kho khác\" = tồn ở các kho đang không hiển thị.")}</span>
-      </div>
+      <p className="muted small" style={{ margin: "0 2px 8px" }}>{t("Bấm vào 1 ô để xem thẻ kho; cột \"Kho khác\" = tồn ở các kho đang không hiển thị.")}</p>
       {chonCot && data && (
-        <div className="pick-list" style={{ marginBottom: 10 }}>
-          {data.kho.map((k) => (
-            <label key={k.id} className="check-label">
-              <input
-                type="checkbox"
-                checked={idCot.has(k.id)}
-                onChange={(e) => luuCot(e.target.checked ? [...khoCot.map((x) => x.id), k.id] : khoCot.map((x) => x.id).filter((id) => id !== k.id))}
-              />
-              {k.ten_kho}
-            </label>
-          ))}
-        </div>
+        <TamTruot
+          tieuDe={t("Kho hiển thị thành cột")}
+          onClose={() => setChonCot(false)}
+          nutOk={t("Xong")}
+          onOk={() => setChonCot(false)}
+          chan={
+            <button type="button" className="btn sm" onClick={chiKhoCoHang} disabled={!dong.length} title={t("Hiện đúng các kho đang có tồn của những vật tư đang lọc")}>
+              {t("Chỉ kho có hàng")}
+            </button>
+          }
+        >
+          <label style={{ display: "flex", gap: 8, alignItems: "center", padding: "4px 2px 10px", fontSize: 14 }} title={t("Hiện cả vật tư đang hết hàng / tồn âm ở mọi kho trong danh mục")}>
+            <input type="checkbox" style={{ accentColor: "var(--brand-h)" }} checked={caHetHang} onChange={(e) => setCaHetHang(e.target.checked)} />
+            {t("Gồm cả vật tư tồn ≤ 0 (hết hàng / âm ở mọi kho)")}
+          </label>
+          <div className="lst" style={{ background: "var(--s100)", borderRadius: 12, padding: 6 }}>
+            {data.kho.map((k) => (
+              <label key={k.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "7px 8px", fontSize: 14 }}>
+                <input
+                  type="checkbox"
+                  style={{ accentColor: "var(--brand-h)" }}
+                  checked={idCot.has(k.id)}
+                  onChange={(e) => luuCot(e.target.checked ? [...khoCot.map((x) => x.id), k.id] : khoCot.map((x) => x.id).filter((id) => id !== k.id))}
+                />
+                {k.ten_kho}
+              </label>
+            ))}
+          </div>
+        </TamTruot>
       )}
-      <div className="task-table-wrapper">
-        <table className="task-table">
-          <thead>
-            <tr>
-              <th>{t("Vật tư")}</th>
-              <th>{t("ĐVT")}</th>
-              {khoCot.map((k) => (
-                <th key={k.id} style={{ textAlign: "right" }}>
-                  {k.ten_kho}
-                </th>
-              ))}
-              <th style={{ textAlign: "right" }}>{t("Kho khác")}</th>
-              <th style={{ textAlign: "right" }}>{t("Tổng")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {!data && (
-              <tr>
-                <td colSpan={khoCot.length + 4} className="task-empty">
-                  {t("Đang tải…")}
-                </td>
-              </tr>
-            )}
-            {data && dong.length === 0 && (
-              <tr>
-                <td colSpan={khoCot.length + 4} className="task-empty">
-                  {t("Không có vật tư khớp bộ lọc.")}
-                </td>
-              </tr>
-            )}
-            {trang.dongTrang.map((v) => {
-              const khac = khoKhac(v.id);
-              const tong = tongVt.get(v.id);
-              return (
-                <tr key={v.id}>
-                  <td data-label={t("Vật tư")}>
-                    <button type="button" className="so-link strong" title={t("Xem tồn từng kho, lịch sử phiếu")} onClick={() => moVatTu(v.id)}>
-                      {v.ten_vt}
-                    </button>
-                    <div className="muted small">{v.id}</div>
-                  </td>
-                  <td data-label={t("ĐVT")}>{v.don_vi_tinh ?? "-"}</td>
-                  {khoCot.map((k) => {
-                    const x = tonMap.get(`${k.id}|${v.id}`);
-                    return (
-                      <td key={k.id} data-label={k.ten_kho} style={{ textAlign: "right" }} className="o-link" title={t("Xem thẻ kho")} onClick={() => setTheKho({ kho: k, vt: v })}>
-                        <span className={`so-link${x != null && x < 0 ? " so-am" : x ? "" : " so-nhat"}`}>{x == null ? "-" : fmtSo(x, 2)}</span>
-                      </td>
-                    );
-                  })}
-                  <td data-label={t("Kho khác")} style={{ textAlign: "right" }}>
-                    {khac.so ? (
-                      <button type="button" className="so-link" title={t("Xem tồn từng kho")} onClick={() => setCacKho(v)}>
-                        {fmtSo(khac.tong, 2)}
-                        <span className="nb-dvt">{t("({x} kho)", { x: khac.so })}</span>
-                      </button>
-                    ) : (
-                      <span className="muted">-</span>
-                    )}
-                  </td>
-                  <td data-label={t("Tổng")} style={{ textAlign: "right" }}>
-                    <button type="button" className="so-link" title={t("Xem tồn từng kho")} onClick={() => setCacKho(v)}>
-                      {fmtSo(tong?.tong ?? 0, 2)}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <PhanTrang trang={trang.trang} tong={trang.tong} onDoi={trang.setTrang} donVi={t("vật tư")} />
+      {!data ? (
+        <div className="empty-state">{t("Đang tải…")}</div>
+      ) : (
+        <BangDemo<Vt>
+          id="ton-theo-kho"
+          tieuDe={t("Tồn theo kho")}
+          cot={cotBang}
+          dong={dong}
+          anMacDinh={["id"]}
+          soDongTrang={[20, 50, 100, 200]}
+          tenFile={`Ton_theo_kho_${homNayVN()}`}
+          trong={t("Không có vật tư khớp bộ lọc.")}
+        />
+      )}
       {theKho && <TheKhoModal khoId={theKho.kho.id} tenKho={theKho.kho.ten_kho} vt={theKho.vt} onClose={() => setTheKho(null)} />}
       {cacKho && <TonVtCacKhoModal vt={cacKho} duLieu={data} onClose={() => setCacKho(null)} />}
     </>
@@ -313,39 +323,20 @@ export function TonVtCacKhoModal({ vt, duLieu, onClose }: { vt: Vt | { id: strin
               </div>
             )}
           </div>
-          <div className="table-scroll" style={{ marginTop: 12 }}>
-            <table className="task-table">
-              <thead>
-                <tr>
-                  <th>{t("Kho")}</th>
-                  <th>{t("Loại kho")}</th>
-                  <th style={{ textAlign: "right" }}>{t("Tồn")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ds.length === 0 && (
-                  <tr>
-                    <td colSpan={3} className="task-empty">
-                      {t("Không kho nào còn tồn vật tư này.")}
-                    </td>
-                  </tr>
-                )}
-                {ds.map(({ kho, ton }) => (
-                  <tr key={kho.id} className={`row-clickable${ton < 0 ? " row-canh-bao" : ""}`} title={t("Xem thẻ kho")} onClick={() => setTheKho(kho)}>
-                    <td data-label={t("Kho")}>
-                      <KhoTag ten={kho.ten_kho} loai={kho.loai} />
-                    </td>
-                    <td data-label={t("Loại kho")} className="text-secondary">
-                      {LOAI_KHO[kho.loai as LoaiKho] ?? kho.loai}
-                    </td>
-                    <td data-label={t("Tồn")} style={{ textAlign: "right" }}>
-                      <SoTon so={ton} dvt={vt.don_vi_tinh} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <BangLoc
+            id="phu:ton-vt-cac-kho"
+            cot={[
+              { key: "kho", nhan: t("Kho"), kieu: "chu", giaTri: (x) => x.kho.ten_kho, hien: (x) => <KhoTag ten={x.kho.ten_kho} loai={x.kho.loai} /> },
+              { key: "loai", nhan: t("Loại kho"), kieu: "chon", giaTri: (x) => LOAI_KHO[x.kho.loai as LoaiKho] ?? x.kho.loai },
+              { key: "ton", nhan: t("Tồn"), kieu: "so", canPhai: true, giaTri: (x) => x.ton, hien: (x) => <SoTon so={x.ton} dvt={vt.don_vi_tinh} /> },
+            ]}
+            rows={ds}
+            rowKey={(x) => String(x.kho.id)}
+            onRowClick={(x) => setTheKho(x.kho)}
+            rowClass={(x) => (x.ton < 0 ? "row-canh-bao" : "")}
+            tenFile={`Ton_cac_kho_${vt.id}`}
+            rong={t("Không kho nào còn tồn vật tư này.")}
+          />
         </>
       )}
       {theKho && <TheKhoModal khoId={theKho.id} tenKho={theKho.ten_kho} vt={vt} onClose={() => setTheKho(null)} />}

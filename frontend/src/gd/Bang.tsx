@@ -27,6 +27,8 @@ export interface CotBang<R> {
   x?: (r: R) => string | number | null | undefined;
   /** v0.184: LUON xuat Excel ke ca khi cot dang an tren bang (vd Don PO: ID CRM, ID dat hang, kho, ghi chu, cac ngay) */
   xls?: boolean;
+  /** khong dua vao file Excel (vd cot chi co nut / anh) */
+  noX?: boolean;
 }
 export type Loc = Record<string, string | string[]>;
 export type SapXep = { k: string | null; d: 1 | -1 };
@@ -47,7 +49,7 @@ export const ngayVN = (s?: string | null) => { if (!s) return "—"; const [y, m
 
 const docLS = <T,>(k: string, mac: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : mac; } catch { return mac; } };
 
-export function BangDemo<R>({ id, cot, dong, tieuDe = t("Danh sách"), khoa = (r: any) => r.id, chon, onChon, bam, chan, chanCot, tongTxt, congCu, max = 200, trong, noq, tenFile, anMacDinh = [], lenTren = true, soDongTrang, ngoai, locBanDau }: {
+export function BangDemo<R>({ id, cot, dong, tieuDe = t("Danh sách"), khoa = (r: any) => r.id, chon, onChon, bam, chan, chanCot, tongTxt, congCu, max = 200, trong, noq, tenFile, anMacDinh = [], lenTren = true, soDongTrang, ngoai, locBanDau, lopDong }: {
   id: string; cot: CotBang<R>[]; dong: R[];
   tieuDe?: ReactNode; khoa?: (r: R) => string | number;
   /** chon nhieu: tap khoa dang chon + doi */
@@ -72,6 +74,8 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = t("Danh sách"), khoa = (r
   locBanDau?: Loc;
   /** che do loc / sap xep / phan trang phia server */
   ngoai?: BangNgoai<R>;
+  /** class them cho dong (vd to dong tre han) */
+  lopDong?: (r: R) => string;
 }) {
   const q = useTimKiem();
   // v0.189 (chu he thong 02/12 "nhan vien vao xem lk ton nhung lai ko nhin thay gi ca"): o tim thanh tren dang loc bang -> hien ro + xoa 1 cham
@@ -100,7 +104,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = t("Danh sách"), khoa = (r
       if (c.t === "text") return boDau(V(c, r)).includes(boDau(f));
       if (c.t === "set") return vals(c, r).some((v) => (f as string[]).includes(v));
       if (c.t === "num") { const x = Number(V(c, r)); return (f[0] === "" || x >= +f[0]) && (f[1] === "" || x <= +f[1]); }
-      if (c.t === "date") { const d = String(V(c, r) ?? ""); return (!f[0] || d >= f[0]) && (!f[1] || d <= f[1]); }
+      if (c.t === "date") { const d = String(V(c, r) ?? "").slice(0, 10); return (!f[0] || d >= f[0]) && (!f[1] || d <= f[1]); }
       return true;
     });
   };
@@ -142,7 +146,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = t("Danh sách"), khoa = (r
   const byM = (m: string) => cols.filter((c) => c.m === m);
   const sc = S.k ? cot.find((c) => c.k === S.k) : null;
   // v0.194 (chu he thong 02/12 "file excel tai ve thieu cac cot"): Excel LUON du moi cot thong tin (ke ca dang an tren bang); bo cot chi co nut (khong nhan / khong gia tri)
-  const xuat = async () => exportRowsToXlsx(ngoai?.xuat ? await ngoai.xuat() : rs, cot.filter((c) => c.l && (c.t || c.v || c.x)).map((c) => ({ header: c.l, get: (r: R) => { const v = c.x ? c.x(r) : V(c, r); return Array.isArray(v) ? v.join(", ") : (v as any); } })),
+  const xuat = async () => exportRowsToXlsx(ngoai?.xuat ? await ngoai.xuat() : rs, cot.filter((c) => c.l && !c.noX && (c.t || c.v || c.x)).map((c) => ({ header: c.l, get: (r: R) => { const v = c.x ? c.x(r) : V(c, r); return Array.isArray(v) ? v.join(", ") : (v as any); } })),
     `${tenFile ?? id}.xlsx`);
 
   const rongTxt: ReactNode = q && !noq && dong.length ? <>{t("Không có dòng nào khớp ô tìm “")}{q}” <button className="lnk" onClick={() => datQ("")}>{t("Xoá ô tìm ×")}</button></>
@@ -187,7 +191,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = t("Danh sách"), khoa = (r
           </tr></thead>
           <tbody>
             {shown.length ? shown.map((r) => { const k = khoa(r); return (
-              <tr key={String(k)} className={`${bam ? "ck" : ""} ${sel.has(k) ? "sel" : ""}`}
+              <tr key={String(k)} className={`${bam ? "ck" : ""} ${sel.has(k) ? "sel" : ""} ${lopDong?.(r) ?? ""}`}
                 onClick={(e) => { if (bam && !(e.target as HTMLElement).closest("button,input,a,select")) bam(r, rs); }}>
                 {onChon && <td><input type="checkbox" checked={sel.has(k)} onChange={(e) => doiChon(k, e.target.checked)} /></td>}
                 {cols.map((c) => <td key={c.k} className={c.al ?? ""}>{o(c, r)}</td>)}
@@ -268,7 +272,7 @@ function PopLoc<R>({ c, x, y, f, sapDang, demGiaTri, onSap, onDat, onClose }: {
   useEffect(() => {
     const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node) && !(e.target as HTMLElement).closest(".th .f,.mfil button")) onClose(); };
     // v0.183: Esc dong o loc cot (may tinh + tam day dien thoai)
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }; // v1.013: khong de Esc dong luon popup phia sau
     document.addEventListener("mousedown", h); document.addEventListener("keydown", k);
     return () => { document.removeEventListener("mousedown", h); document.removeEventListener("keydown", k); };
   }, [onClose]);

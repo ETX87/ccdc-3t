@@ -1,3 +1,4 @@
+import { t } from "../lib/i18n";
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TamTruot, gocGd, useDangKyDock } from "../gd/ThanhTren";
@@ -22,7 +23,7 @@ export function ThanhViec({ buoc, vaiTro, moTa, chinh, phu = [], hienPhu = 3, bu
   const [mo, setMo] = useState<null | "may" | "dt">(null);
   const chay = (x: ViecPhu) => { setMo(null); x.onClick(); };
   return (
-    <div className="dock gd-p" role="region" aria-label="Việc cần làm">
+    <div className="dock gd-p" role="region" aria-label={t("Việc cần làm")}>
       <div className="dinfo">
         <div className="drow"><span className={`stepp${buocXanh ? " blue" : ""}`}>{buoc}</span>{vaiTro && <span className="role">{vaiTro}</span>}</div>
         {moTa && <span className="msg">{moTa}</span>}
@@ -33,18 +34,18 @@ export function ThanhViec({ buoc, vaiTro, moTa, chinh, phu = [], hienPhu = 3, bu
         {phu.slice(0, hienPhu).map((x, i) => <button key={i} className={`btn sm${x.nguyHiem ? " warn-o" : ""}`} title={x.title} onClick={x.onClick}>{x.label}</button>)}
         {phu.length > hienPhu && <button className="btn sm" onClick={() => setMo("may")}>⋯</button>}
       </div>
-      {phu.length > 0 && <button className="more" aria-label="Thao tác khác" onClick={() => setMo("dt")}>⋯</button>}
+      {phu.length > 0 && <button className="more" aria-label={t("Thao tác khác")} onClick={() => setMo("dt")}>⋯</button>}
       {mo === "may" && (
-        <TamTruot tieuDe={<>{buoc} — thao tác khác</>} onClose={() => setMo(null)}>
+        <TamTruot tieuDe={<>{buoc} {t("— thao tác khác")}</>} onClose={() => setMo(null)}>
           <div className="alist">{phu.map((x, i) => <button key={i} className={`btn${x.nguyHiem ? " warn-o" : ""}`} onClick={() => chay(x)}>{x.label}</button>)}</div>
         </TamTruot>
       )}
       {mo === "dt" && createPortal(<>
         <div className="scrim open" onClick={() => setMo(null)} />
-        <div className="sheet gd-p open" role="dialog" aria-label="Thao tác khác"><div className="grab" /><h5>{buoc} — thao tác khác</h5>
+        <div className="sheet gd-p open" role="dialog" aria-label={t("Thao tác khác")}><div className="grab" /><h5>{buoc} {t("— thao tác khác")}</h5>
           <div className="alist">
             {phu.map((x, i) => <button key={i} className={`btn${x.nguyHiem ? " warn-o" : ""}`} onClick={() => chay(x)}>{x.label}</button>)}
-            <button className="btn" style={{ fontWeight: 600, marginTop: 4 }} onClick={() => setMo(null)}>Huỷ</button>
+            <button className="btn" style={{ fontWeight: 600, marginTop: 4 }} onClick={() => setMo(null)}>{t("Huỷ")}</button>
           </div>
         </div>
       </>, gocGd())}

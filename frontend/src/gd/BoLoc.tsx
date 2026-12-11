@@ -2,6 +2,7 @@
  * v0.179 NGAN "≡ BO LOC" (demo tool 'boloc' - "Bo loc khac"): bo loc it dung cua man, mo tu nut ≡ BO LOC tren thanh tren.
  * Nhom chon nhieu (nhan tick: HOAC trong 1 o, VA giua cac o), khoang ngay "theo" + tu / den, o tick don. Bam "Ap dung" moi doi bo loc man.
  */
+import { t } from "../lib/i18n";
 import { useState } from "react";
 import { TamTruot } from "./ThanhTren";
 
@@ -22,9 +23,9 @@ export function NganBoLoc({ gt, onApDung, onClose, nhom, ngay, co }: {
   const doi = (k: string, v: string) => setG((x) => { const ds = x.chon[k] ?? []; return { ...x, chon: { ...x.chon, [k]: ds.includes(v) ? ds.filter((y) => y !== v) : [...ds, v] } }; });
   const fld = (l: string, el: React.ReactNode) => <div><label className="fl">{l}</label>{el}</div>;
   return (
-    <TamTruot tieuDe="Bộ lọc khác" onClose={onClose} nutOk="Áp dụng" onOk={() => onApDung(g)}
-      chan={<button className="btn warn-o" onClick={() => onApDung({ chon: {}, co: {}, ngayTheo: g.ngayTheo })}>Xoá hết lọc</button>}>
-      <div className="muted" style={{ fontSize: 12.5, marginBottom: 10 }}>Bộ lọc ít dùng — chọn nhiều giá trị (HOẶC trong 1 ô, VÀ giữa các ô). Lọc theo cột nằm trên tiêu đề bảng.</div>
+    <TamTruot tieuDe={t("Bộ lọc khác")} onClose={onClose} nutOk={t("Áp dụng")} onOk={() => onApDung(g)}
+      chan={<button className="btn warn-o" onClick={() => onApDung({ chon: {}, co: {}, ngayTheo: g.ngayTheo })}>{t("Xoá hết lọc")}</button>}>
+      <div className="muted" style={{ fontSize: 12.5, marginBottom: 10 }}>{t("Bộ lọc ít dùng — chọn nhiều giá trị (HOẶC trong 1 ô, VÀ giữa các ô). Lọc theo cột nằm trên tiêu đề bảng.")}</div>
       {nhom.map(([k, l, ds], i) => (
         <div key={k} style={i ? { marginTop: 10 } : undefined}>{fld(l, <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {ds.map((v) => <label key={v} className="badge" style={{ padding: "6px 12px" }}><input type="checkbox" style={{ accentColor: "var(--brand-h)" }}
@@ -33,10 +34,10 @@ export function NganBoLoc({ gt, onApDung, onClose, nhom, ngay, co }: {
         </div>)}</div>
       ))}
       {ngay && <><div style={{ height: 10 }} /><div className="fg" style={{ gridTemplateColumns: "1fr 1fr" }}>
-        {fld("Khoảng ngày theo", <select className="inp" value={g.ngayTheo} onChange={(e) => setG({ ...g, ngayTheo: e.target.value })}>{ngay.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>)}
+        {fld(t("Khoảng ngày theo"), <select className="inp" value={g.ngayTheo} onChange={(e) => setG({ ...g, ngayTheo: e.target.value })}>{ngay.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>)}
         <div />
-        {fld("Từ ngày", <input className="inp" type="date" value={g.tu ?? ""} onChange={(e) => setG({ ...g, tu: e.target.value })} />)}
-        {fld("Đến ngày", <input className="inp" type="date" value={g.den ?? ""} onChange={(e) => setG({ ...g, den: e.target.value })} />)}
+        {fld(t("Từ ngày"), <input className="inp" type="date" value={g.tu ?? ""} onChange={(e) => setG({ ...g, tu: e.target.value })} />)}
+        {fld(t("Đến ngày"), <input className="inp" type="date" value={g.den ?? ""} onChange={(e) => setG({ ...g, den: e.target.value })} />)}
       </div></>}
       {(co ?? []).map(([k, l], i) => (
         <label key={k} style={{ display: "flex", gap: 8, alignItems: "center", marginTop: i ? 8 : 12, fontSize: 13.5 }}>

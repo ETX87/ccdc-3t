@@ -50,6 +50,16 @@ phieuChuyenKho.use("*", verifySessionMiddleware, loadUser);
 const LOAI = ["Nhap mua", "Chuyen kho", "Cap phat NV"] as const;
 type Loai = (typeof LOAI)[number];
 
+// Sap xep theo cot bang (chi cac cot cho phep - khong ghep chuoi client vao SQL).
+const COT_SAP: Record<string, string> = {
+  ma_phieu: "p.ma_phieu", loai: "p.loai", created_at: "p.created_at", trang_thai: "p.trang_thai", nguoi_lap: "p.nguoi_lap",
+  tu_kho_ten: "tu_kho_ten", den: "COALESCE(den_kho_ten, den_nhan_vien_ten, p.nguoi_nhan_ten_tu_do)", so_dong: "so_dong", tong_sl: "tong_sl", tong_tien: "tong_tien",
+};
+function thuTu(sap?: string, chieu?: string) {
+  const cot = sap ? COT_SAP[sap] : undefined;
+  return cot ? `${cot} ${chieu === "desc" ? "DESC" : "ASC"}, p.created_at DESC` : "p.created_at DESC";
+}
+
 phieuChuyenKho.get("/", async (c) => {
   const user = c.get("user");
   const q = (k: string) => c.req.query(k);
@@ -57,17 +67,46 @@ phieuChuyenKho.get("/", async (c) => {
   const conditions: string[] = [pham.sql];
   const binds: unknown[] = [...pham.binds];
 
-  if (q("kho_id")) {
-    conditions.push("(p.tu_kho_id = ? OR p.den_kho_id = ?)");
-    binds.push(Number(q("kho_id")), Number(q("kho_id")));
+  // v1.012 bang kieu Excel loc phia server: moi tham so nhan 1 hoac NHIEU gia tri noi "|" (loc IN, giu tuong thich link 1 gia tri cu).
+  const ds = (k: string) => (q(k) ?? "").split("|").map((x) => x.trim()).filter(Boolean);
+  const trongDs = (cot: string, vals: unknown[]) => {
+    conditions.push(`${cot} IN (SELECT value FROM json_each(?))`);
+    binds.push(JSON.stringify(vals));
+  };
+  if (ds("kho_id").length) {
+    const ks = JSON.stringify(ds("kho_id").map(Number));
+    conditions.push("(p.tu_kho_id IN (SELECT value FROM json_each(?)) OR p.den_kho_id IN (SELECT value FROM json_each(?)))");
+    binds.push(ks, ks);
   }
-  if (q("loai")) {
-    conditions.push("p.loai = ?");
-    binds.push(q("loai"));
+  if (ds("tu_kho_id").length) trongDs("p.tu_kho_id", ds("tu_kho_id").map(Number));
+  // tu_kho_ten: ten kho hien tren bang ("[3T] Kho HCNS") hoac ten tran - bang kieu Excel loc theo gia tri o hien thi.
+  if (ds("tu_kho_ten").length) {
+    const ts = JSON.stringify(ds("tu_kho_ten"));
+    conditions.push(`p.tu_kho_id IN (SELECT k.id FROM kho k WHERE ${TEN_KHO("k")} IN (SELECT value FROM json_each(?)) OR k.ten_kho IN (SELECT value FROM json_each(?)))`);
+    binds.push(ts, ts);
   }
-  if (q("trang_thai")) {
-    conditions.push("p.trang_thai = ?");
-    binds.push(q("trang_thai"));
+  if (ds("loai").length) trongDs("p.loai", ds("loai"));
+  if (ds("trang_thai").length) trongDs("p.trang_thai", ds("trang_thai"));
+  if (ds("nguoi_lap").length) trongDs("p.nguoi_lap", ds("nguoi_lap"));
+  if (/^\d{4}-\d{2}-\d{2}$/.test(q("tu_ngay") ?? "")) {
+    conditions.push("substr(p.created_at, 1, 10) >= ?");
+    binds.push(q("tu_ngay"));
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(q("den_ngay") ?? "")) {
+    conditions.push("substr(p.created_at, 1, 10) <= ?");
+    binds.push(q("den_ngay"));
+  }
+  // q: tim theo tu (ma phieu, ghi chu, ten kho / nguoi nhan, ten vat tu trong phieu) - LIKE co ESCAPE.
+  const tim = (q("q") ?? "").trim();
+  if (tim) {
+    const like = `%${tim.replace(/[!%_]/g, (m) => "!" + m)}%`;
+    conditions.push(
+      `(p.ma_phieu LIKE ? ESCAPE '!' OR p.ghi_chu LIKE ? ESCAPE '!' OR p.nguoi_nhan_ten_tu_do LIKE ? ESCAPE '!' OR p.nha_cung_cap LIKE ? ESCAPE '!'
+        OR p.tu_kho_id IN (SELECT id FROM kho WHERE ten_kho LIKE ? ESCAPE '!') OR p.den_kho_id IN (SELECT id FROM kho WHERE ten_kho LIKE ? ESCAPE '!')
+        OR p.den_nhan_vien_id IN (SELECT ma_nv FROM nhan_vien WHERE ho_ten LIKE ? ESCAPE '!' OR ma_nv LIKE ? ESCAPE '!')
+        OR EXISTS (SELECT 1 FROM phieu_chuyen_kho_ct x JOIN vt_tieu_hao v ON v.id = x.vt_id WHERE x.phieu_id = p.id AND v.ten_vt LIKE ? ESCAPE '!'))`,
+    );
+    binds.push(like, like, like, like, like, like, like, like, like);
   }
   if (q("thang")) {
     conditions.push("substr(p.created_at, 1, 7) = ?");
@@ -106,7 +145,7 @@ phieuChuyenKho.get("/", async (c) => {
      LEFT JOIN kho kd ON kd.id = p.den_kho_id
      LEFT JOIN nhan_vien nv ON nv.ma_nv = p.den_nhan_vien_id
      ${where}
-     ORDER BY p.created_at DESC`;
+     ORDER BY ${thuTu(q("sap"), q("chieu"))}`;
   // ?page=N: 1 trang KICH_THUOC_TRANG dong (bang tren man hinh); khong co page: toi da `limit` dong
   // (xuat Excel / cac cho can ca danh sach).
   const trang = docTrang(c);

@@ -3,6 +3,18 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 11/12/2026 — v1.012 (đang làm): Giao diện Apple — giai đoạn 3–4 (bảng dùng chung + thanh việc đáy)
+
+**Yêu cầu:** "Chờ xong GĐ 3–4" (deploy một lần sau khi xong giai đoạn 3–4).
+
+**Đã làm (cập nhật dần):**
+- Bảng dùng chung `gd/Bang.tsx` (`BangDemo`): bọc `t()` + bản dịch EN / ID; thêm chế độ lọc PHÍA SERVER (`ngoai`: báo bộ lọc + sắp xếp lên màn, phân trang server, Excel lấy toàn bộ dòng khớp lọc) và `locBanDau` (bấm KPI / link đặt bộ lọc).
+- `components/MaCopy.tsx`: mã / ID có nút sao chép ⧉.
+- API `GET /phieu-chuyen-kho`: lọc nhiều giá trị nối "|" (loại, trạng thái, kho, kho nguồn theo tên, người lập), ô tìm chữ (mã, ghi chú, kho, người nhận, tên vật tư), khoảng ngày, sắp xếp theo cột (danh sách cột cho phép); link 1 giá trị cũ vẫn chạy.
+- Màn **Phiếu cấp phát & chuyển kho**: bảng kiểu Excel lọc phía server (13.567 phiếu), mặc định tháng này, bấm KPI = đặt lọc; nút lập phiếu chuyển xuống thanh việc đáy; bảng "Hàng đang chuyển tới kho của tôi" dùng bảng dùng chung.
+
+**Kiểm thử:** typecheck xanh; local bản sao dữ liệu: mở từ menu có số đỏ → tự lọc "Chờ KT duyệt" (3 phiếu); bỏ lọc → 13.567 phiếu phân trang; sắp xếp Giá trị giảm gửi `sap=tong_tien&chieu=desc`; lọc 2 loại gửi `loai=Chuyen kho|Nhap mua` → 3.298 phiếu.
+
 ## 11/12/2026 — v1.011: Giao diện Apple — giai đoạn 0–2 (demo, CSS, khung 3 cột)
 
 **Yêu cầu (nguyên văn):** "phân tích skill giao diện apple áp dụng vào app này có vấn đề gì không? dự kiến mất bao lâu" → "Làm trọn bộ 3 cột" → "Sếp duyệt, làm tiếp".

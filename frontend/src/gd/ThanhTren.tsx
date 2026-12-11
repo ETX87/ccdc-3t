@@ -3,6 +3,7 @@
  * Trang da chuyen goi useThanhTren({...}) de day tieu de / tab chu / o tim / bo loc len thanh tren cua khung (giong demo: tabs nam tren thanh tren).
  * Tim kiem: o tim tren thanh tren -> useTimKiem() tra chuoi dang go (BangDemo tu loc theo chuoi nay).
  */
+import { t } from "../lib/i18n";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -55,7 +56,7 @@ export function useDangKyDock() {
 export const gocGd = () => document.getElementById("gd-goc") ?? document.body;
 
 /** TAM TRUOT (demo sheet(): phai tren may tinh, day tren dien thoai) - markup .rsheet + .scrim cua demo */
-export function TamTruot({ tieuDe, onClose, children, chan, nutOk, onOk, okCls = "pri", huy = "Đóng", ft, rong, z }: {
+export function TamTruot({ tieuDe, onClose, children, chan, nutOk, onOk, okCls = "pri", huy = t("Đóng"), ft, rong, z }: {
   tieuDe: ReactNode; onClose: () => void; children: ReactNode;
   /** noi dung chan trai (truoc nut Dong) */ chan?: ReactNode;
   nutOk?: ReactNode; onOk?: () => void; okCls?: string; huy?: string;
@@ -73,7 +74,7 @@ export function TamTruot({ tieuDe, onClose, children, chan, nutOk, onOk, okCls =
     <div className="scrim open" onClick={onClose} style={z ? { zIndex: z - 1 } : undefined} />
     <div className={`rsheet gd-p${mo ? " open" : ""}`} role="dialog" aria-label={typeof tieuDe === "string" ? tieuDe : undefined}
       style={{ ...(z ? { zIndex: z } : {}), ...(rong && rong > 560 ? { width: `min(${rong}px, calc(100vw - 24px))` } : {}) }}>
-      <div className="hd" style={{ position: "relative" }}><b>{tieuDe}</b><button className="xb" onClick={onClose} aria-label="Đóng">×</button></div>
+      <div className="hd" style={{ position: "relative" }}><b>{tieuDe}</b><button className="xb" onClick={onClose} aria-label={t("Đóng")}>×</button></div>
       <div className="bd">{children}</div>
       {ft !== undefined ? (ft ? <div className="ft">{ft}</div> : null) : <div className="ft">{chan}<button className="btn" onClick={onClose}>{huy}</button><span style={{ flex: 1 }} />
         {nutOk && <button className={`btn ${okCls}`} onClick={onOk}>{nutOk}</button>}</div>}

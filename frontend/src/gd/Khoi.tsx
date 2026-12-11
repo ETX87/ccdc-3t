@@ -3,6 +3,7 @@
  *  Kpi (kpi) · TheViec (vc) · BieuDoCot (colChart - LUON co so tren dau cot) · Thanh (bars) · TheHop (box dl - TONG HOP 3 the)
  *  DaiLuong (strip - dai giai doan bam loc) · LuongMoc (flowPO - luong chi tiet 1 PO) · Sec · BadgeGd / BadgeTT / MaLoi
  */
+import { t } from "../lib/i18n";
 import type { CSSProperties, ReactNode } from "react";
 import { soVN } from "./Bang";
 
@@ -65,22 +66,22 @@ export function TheHop({ tieuDe, dong }: { tieuDe: ReactNode; dong: [ReactNode, 
 
 export interface MocDai { k: string; l: string }
 /** dai giai doan bam loc (demo strip): dem[k] = so muc, loi[k] = so co loi (cham do); chon = moc dang loc */
-export function DaiLuong({ tieuDe = "Theo giai đoạn", defs, dem, loi, chon, onChon, donVi = "mục" }: {
+export function DaiLuong({ tieuDe = t("Theo giai đoạn"), defs, dem, loi, chon, onChon, donVi = t("mục") }: {
   tieuDe?: ReactNode; defs: MocDai[]; dem: Record<string, number>; loi?: Record<string, number>; chon?: string | null; onChon: (k: string | null) => void; donVi?: string;
 }) {
   const d = chon ? defs.find((x) => x.k === chon) : null;
   return (
     <div className="card" style={{ padding: "16px 18px 12px" }}>
-      <div className="fhead"><h3>{tieuDe}</h3><span className="badge">{d ? `Đang lọc: ${d.k} · ${d.l}` : "Bấm 1 mốc để lọc"}</span><div className="sp" />
-        {d && <button className="lnk" onClick={() => onChon(null)}>Bỏ lọc ×</button>}</div>
+      <div className="fhead"><h3>{tieuDe}</h3><span className="badge">{d ? t("Đang lọc: {k} · {l}", { k: d.k, l: d.l }) : t("Bấm 1 mốc để lọc")}</span><div className="sp" />
+        {d && <button className="lnk" onClick={() => onChon(null)}>{t("Bỏ lọc ×")}</button>}</div>
       <div className={`flow${defs.length > 8 ? " many" : ""}`}>
         {defs.map((x) => { const n = dem[x.k] ?? 0, e = loi?.[x.k] ?? 0; return (
           <div key={x.k} className={`st ${chon === x.k ? "sel" : n ? "has" : "zero"}`} onClick={() => onChon(chon === x.k ? null : x.k)}
-            title={`${x.k} · ${x.l} — ${n} ${donVi}${e ? ` · ${e} có lỗi` : ""}`}>
+            title={`${x.k} · ${x.l} — ${n} ${donVi}${e ? t(" · {e} có lỗi", { e }) : ""}`}>
             <div className="dot">{n}{e > 0 && <span className="ex">{e}</span>}</div><div className="k">{x.k}</div><div className="nm">{x.k} · {x.l}</div>
           </div>); })}
       </div>
-      {d && <div className="fsum blue"><b>{d.k} · {d.l}</b><span>{dem[d.k] ?? 0} {donVi}</span><button className="lnk" onClick={() => onChon(null)}>Bỏ lọc ×</button></div>}
+      {d && <div className="fsum blue"><b>{d.k} · {d.l}</b><span>{dem[d.k] ?? 0} {donVi}</span><button className="lnk" onClick={() => onChon(null)}>{t("Bỏ lọc ×")}</button></div>}
     </div>
   );
 }
@@ -92,13 +93,12 @@ export function LuongMoc({ ds, chon, onChon }: { ds: MocLuong[]; chon?: string |
   return (
     <div className="flow">
       {ds.map((m, i) => (
-        <div key={m.k} className={`st ${m.tt}${onChon ? " bam" : ""}${chon === m.k ? " loc" : ""}`} title={onChon ? `${m.tip ?? ""}
-Bấm để ${chon === m.k ? "bỏ lọc" : "lọc danh sách bên dưới theo bước này"}` : m.tip}
+        <div key={m.k} className={`st ${m.tt}${onChon ? " bam" : ""}${chon === m.k ? " loc" : ""}`} title={onChon ? `${m.tip ? m.tip + "\n" : ""}${t("Bấm để {x}", { x: chon === m.k ? t("bỏ lọc") : t("lọc danh sách bên dưới theo bước này") })}` : m.tip}
           onClick={onChon ? () => onChon(chon === m.k ? null : m.k) : undefined} role={onChon ? "button" : undefined} aria-pressed={onChon ? chon === m.k : undefined}>
           <div className="dot">{m.tt === "done" ? "✓" : i + 1}{(m.loi ?? 0) > 0 && <span className="ex">{m.loi}</span>}</div>
           <div className="k">{m.k}</div><div className="nm">{m.k} · {m.l}</div>
-          <div className="dl tnum">{m.tt === "done" ? m.ngay : m.tt === "cur" && m.ngay ? `Hạn ${m.ngay}` : ""}</div>
-          {m.tt && <span className={`tg ${m.loi ? "late" : m.tt === "cur" ? "wait" : "ok"}`}>{m.loi ? `${m.loi} lỗi` : m.tt === "cur" ? "Đang xử lý" : "Đúng hạn"}</span>}
+          <div className="dl tnum">{m.tt === "done" ? m.ngay : m.tt === "cur" && m.ngay ? t("Hạn {ngay}", { ngay: m.ngay }) : ""}</div>
+          {m.tt && <span className={`tg ${m.loi ? "late" : m.tt === "cur" ? "wait" : "ok"}`}>{m.loi ? t("{loi} lỗi", { loi: m.loi }) : m.tt === "cur" ? t("Đang xử lý") : t("Đúng hạn")}</span>}
         </div>
       ))}
     </div>
@@ -107,11 +107,11 @@ Bấm để ${chon === m.k ? "bỏ lọc" : "lọc danh sách bên dưới theo 
 
 /** nhan giai doan (demo badgeGd): G1-G3 den, G5 cam, G6/G8 xanh, XONG xanh la */
 export function BadgeGd({ k, l }: { k: string; l: string }) {
-  if (k === "XONG") return <span className="badge b-ok">✓ Đủ hàng</span>;
+  if (k === "XONG") return <span className="badge b-ok">{t("✓ Đủ hàng")}</span>;
   return <span className={`badge ${k === "G6" || k === "G8" ? "b-info" : k === "G5" ? "b-warn" : k < "G4" ? "b-dark" : ""}`}>{k} · {l}</span>;
 }
 export const TT_LOI: Record<string, [string, string]> = {
-  CHO: ["Chờ giải trình", "b-warn"], QUA_HAN: ["Sắp hết hạn GT", "b-err"], VI_PHAM: ["Tính vi phạm", "b-vio"], DA_GT: ["Đã giải trình", "b-ok"], TU: ["Tự khắc phục", "b-info"],
+  CHO: [t("Chờ giải trình"), "b-warn"], QUA_HAN: [t("Sắp hết hạn GT"), "b-err"], VI_PHAM: [t("Tính vi phạm"), "b-vio"], DA_GT: [t("Đã giải trình"), "b-ok"], TU: [t("Tự khắc phục"), "b-info"],
 };
 export const BadgeTT = ({ t }: { t: string }) => <span className={`badge ${TT_LOI[t]?.[1] ?? ""}`}>{TT_LOI[t]?.[0] ?? t}</span>;
 /** ma loi ngan (demo maBadge): cam = doi tac, do = noi bo */

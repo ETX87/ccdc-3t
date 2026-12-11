@@ -7,6 +7,7 @@
  *  - chon nhieu (chon): o tick dau dong + "chon tat ca"; trang doc ds da chon de doi thanh viec.
  * Bang phan trang phia server: truyen `ngoai` (dong da loc san) - dot sau.
  */
+import { t } from "../lib/i18n";
 import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { gocGd, KhungCtx, TamTruot, useChiemTb, useMayTinh, useTimKiem, useToast } from "./ThanhTren";
@@ -27,15 +28,26 @@ export interface CotBang<R> {
   /** v0.184: LUON xuat Excel ke ca khi cot dang an tren bang (vd Don PO: ID CRM, ID dat hang, kho, ghi chu, cac ngay) */
   xls?: boolean;
 }
-type Loc = Record<string, string | string[]>;
+export type Loc = Record<string, string | string[]>;
+export type SapXep = { k: string | null; d: 1 | -1 };
+/** Bang phan trang PHIA SERVER (vd phieu tieu hao 13k+ dong): bang KHONG tu loc / sap xep - bao bo loc + sap xep len trang de gui server
+ *  (luat chu he thong 07/11/2026 "bang phan trang server thi loc / sap xep phai gui len server"). */
+export interface BangNgoai<R> {
+  /** tong so dong khop bo loc (server tra) */ tong: number;
+  /** trang dang xem (tu 1) + so dong / trang (server co dinh) */ trang: number; coTrang: number; onTrang: (n: number) => void;
+  /** bo loc / sap xep doi -> trang goi lai API (ve trang 1) */ onLoc: (F: Loc, S: SapXep) => void;
+  /** gia tri cho o chon nhieu cua cot "set" (server khong tra het dong nen bang khong tu dem duoc) */ giaTri?: Record<string, string[]>;
+  /** Excel: lay TOAN BO dong khop bo loc (khong chi trang dang xem) */ xuat?: () => Promise<R[]>;
+  dangTai?: boolean;
+}
 
-export const boDau = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+export const boDau = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 export const soVN = (n: unknown) => Number(n || 0).toLocaleString("vi-VN");
 export const ngayVN = (s?: string | null) => { if (!s) return "—"; const [y, m, d] = String(s).slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
 
 const docLS = <T,>(k: string, mac: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : mac; } catch { return mac; } };
 
-export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: any) => r.id, chon, onChon, bam, chan, chanCot, tongTxt, congCu, max = 200, trong, noq, tenFile, anMacDinh = [], lenTren = true, soDongTrang }: {
+export function BangDemo<R>({ id, cot, dong, tieuDe = t("Danh sách"), khoa = (r: any) => r.id, chon, onChon, bam, chan, chanCot, tongTxt, congCu, max = 200, trong, noq, tenFile, anMacDinh = [], lenTren = true, soDongTrang, ngoai, locBanDau }: {
   id: string; cot: CotBang<R>[]; dong: R[];
   tieuDe?: ReactNode; khoa?: (r: R) => string | number;
   /** chon nhieu: tap khoa dang chon + doi */
@@ -56,6 +68,10 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
   /** nut them tren thanh bang (truoc ↓ Excel) */
   congCu?: ReactNode;
   max?: number; trong?: string; noq?: boolean; tenFile?: string;
+  /** bo loc ban dau (vd bam the KPI / link tu man khac) - doi = dat lai bo loc bang (trang doi `key` cua bang de ap dung) */
+  locBanDau?: Loc;
+  /** che do loc / sap xep / phan trang phia server */
+  ngoai?: BangNgoai<R>;
 }) {
   const q = useTimKiem();
   // v0.189 (chu he thong 02/12 "nhan vien vao xem lk ton nhung lai ko nhin thay gi ca"): o tim thanh tren dang loc bang -> hien ro + xoa 1 cham
@@ -64,7 +80,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
   const mayTinh = useMayTinh();
   const slot = useChiemTb(`${id}${uid}`, lenTren && mayTinh);
   const toast = useToast();
-  const [F, setF] = useState<Loc>(() => docLS<{ ten: string; F: Loc; mac?: boolean }[]>(`bang-luu:${id}`, []).find((x) => x.mac)?.F ?? {});
+  const [F, setF] = useState<Loc>(() => locBanDau ?? docLS<{ ten: string; F: Loc; mac?: boolean }[]>(`bang-luu:${id}`, []).find((x) => x.mac)?.F ?? {});
   const [S, setS] = useState<{ k: string | null; d: 1 | -1 }>({ k: null, d: 1 });
   // v0.184: cot moi them sau lan nguoi dung luu "Cot ▾" (khong co trong danh sach cot da biet luc luu) -> theo mac dinh (an neu nam trong anMacDinh)
   const [an, setAn] = useState<string[]>(() => {
@@ -76,7 +92,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
   const [pop, setPop] = useState<{ k: string; x: number; y: number } | null>(null);
   const [tam, setTam] = useState<null | "cot" | "luu">(null);
   const V = (c: CotBang<R>, r: R): unknown => (c.v ? c.v(r) : (r as any)[c.k]);
-  const vals = (c: CotBang<R>, r: R) => ([] as unknown[]).concat(V(c, r) ?? "").map((x) => (x === "" ? "(Trống)" : String(x)));
+  const vals = (c: CotBang<R>, r: R) => ([] as unknown[]).concat(V(c, r) ?? "").map((x) => (x === "" ? t("(Trống)") : String(x)));
   const qua = (r: R, bo?: string) => {
     if (q && !noq) { const s = boDau(q); if (!cot.some((c) => c.t === "text" && boDau(V(c, r)).includes(s))) return false; }
     return cot.every((c) => {
@@ -89,6 +105,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
     });
   };
   const rs = useMemo(() => {
+    if (ngoai) return dong;
     let a = dong.filter((r) => qua(r));
     if (S.k) {
       const c = cot.find((x) => x.k === S.k)!;
@@ -100,7 +117,9 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
     }
     return a;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dong, F, S, q, cot]);
+  }, [dong, F, S, q, cot, ngoai]);
+  const daBao = useRef(false);
+  useEffect(() => { if (!ngoai) return; if (!daBao.current) { daBao.current = true; if (!Object.keys(F).length && !S.k) return; } ngoai.onLoc(F, S); }, [F, S]); // eslint-disable-line react-hooks/exhaustive-deps
   const cols = cot.filter((c) => !an.includes(c.k));
   // v0.197 phan trang (soDongTrang): so dong / trang luu tren may theo id bang; doi bo loc / sap xep / o tim -> ve trang 1
   const [coTrang, setCoTrang] = useState<number>(() => { const v = Number(localStorage.getItem(`bang-trang:${id}`)); return soDongTrang?.includes(v) ? v : soDongTrang?.includes(20) ? 20 : soDongTrang?.[0] ?? max; });
@@ -108,7 +127,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
   useEffect(() => { setTrang(0); }, [F, S, q, dong.length]);
   const soTrang = soDongTrang ? Math.max(1, Math.ceil(rs.length / coTrang)) : 1;
   const trangDung = Math.min(trang, soTrang - 1);
-  const shown = soDongTrang ? rs.slice(trangDung * coTrang, trangDung * coTrang + coTrang) : rs.slice(0, max);
+  const shown = ngoai ? rs : soDongTrang ? rs.slice(trangDung * coTrang, trangDung * coTrang + coTrang) : rs.slice(0, max);
   const sel = chon ?? new Set<string | number>();
   const doiChon = (k: string | number, on: boolean) => { if (!onChon) return; const s = new Set(sel); on ? s.add(k) : s.delete(k); onChon(s); };
   const allOn = rs.length > 0 && rs.every((r) => sel.has(khoa(r)));
@@ -123,24 +142,24 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
   const byM = (m: string) => cols.filter((c) => c.m === m);
   const sc = S.k ? cot.find((c) => c.k === S.k) : null;
   // v0.194 (chu he thong 02/12 "file excel tai ve thieu cac cot"): Excel LUON du moi cot thong tin (ke ca dang an tren bang); bo cot chi co nut (khong nhan / khong gia tri)
-  const xuat = () => exportRowsToXlsx(rs, cot.filter((c) => c.l && (c.t || c.v || c.x)).map((c) => ({ header: c.l, get: (r: R) => { const v = c.x ? c.x(r) : V(c, r); return Array.isArray(v) ? v.join(", ") : (v as any); } })),
+  const xuat = async () => exportRowsToXlsx(ngoai?.xuat ? await ngoai.xuat() : rs, cot.filter((c) => c.l && (c.t || c.v || c.x)).map((c) => ({ header: c.l, get: (r: R) => { const v = c.x ? c.x(r) : V(c, r); return Array.isArray(v) ? v.join(", ") : (v as any); } })),
     `${tenFile ?? id}.xlsx`);
 
-  const rongTxt: ReactNode = q && !noq && dong.length ? <>Không có dòng nào khớp ô tìm “{q}” <button className="lnk" onClick={() => datQ("")}>Xoá ô tìm ×</button></>
-    : trong ?? "Không có dòng nào khớp bộ lọc";
+  const rongTxt: ReactNode = q && !noq && dong.length ? <>{t("Không có dòng nào khớp ô tìm “")}{q}” <button className="lnk" onClick={() => datQ("")}>{t("Xoá ô tìm ×")}</button></>
+    : trong ?? t("Không có dòng nào khớp bộ lọc");
   return (
     <>
       {(() => {
         const ten = <><div className="sec">{tieuDe}</div>
-          <span className="cnt tnum" title={tongTxt ? tongTxt(rs) : undefined}>{rs.length} / {dong.length} dòng{!slot && tongTxt ? " · " + tongTxt(rs) : ""}{!soDongTrang && rs.length > shown.length ? ` · hiện ${shown.length}` : ""}</span></>;
+          <span className="cnt tnum" title={tongTxt ? tongTxt(rs) : undefined}>{ngoai ? `${soVN(ngoai.tong)} ${t("dòng")}${ngoai.dangTai ? " · …" : ""}` : <>{rs.length} / {dong.length} {t("dòng")}</>}{!slot && tongTxt ? " · " + tongTxt(rs) : ""}{!soDongTrang && rs.length > shown.length ? t(" · hiện {length}", { length: shown.length }) : ""}</span></>;
         const chips = (q && !noq) || cot.some((c) => F[c.k]) ? <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }} className="chipsx">
-          {q && !noq && <span className="chip qchip" title="Chữ đang gõ ở ô tìm trên cùng cũng lọc bảng này">Ô tìm: “{q}”<button onClick={() => datQ("")} aria-label="Xoá ô tìm">×</button></span>}
-          {cot.filter((c) => F[c.k]).map((c) => <span key={c.k} className="chip">{c.l}: {fs(c)}<button onClick={() => xoa(c.k)} aria-label="Xoá lọc">×</button></span>)}
+          {q && !noq && <span className="chip qchip" title={t("Chữ đang gõ ở ô tìm trên cùng cũng lọc bảng này")}>{t("Ô tìm: “")}{q}”<button onClick={() => datQ("")} aria-label={t("Xoá ô tìm")}>×</button></span>}
+          {cot.filter((c) => F[c.k]).map((c) => <span key={c.k} className="chip">{c.l}: {fs(c)}<button onClick={() => xoa(c.k)} aria-label={t("Xoá lọc")}>×</button></span>)}
         </span> : null;
         const nutLoc = <>
-          <button className="btn sm xls" title="Bộ lọc cá nhân lưu trên máy" onClick={() => setTam("luu")}>☆ Bộ lọc</button>
-          <button className="btn sm xls" title="Chọn cột hiển thị" onClick={() => setTam("cot")}>Cột ▾</button>
-          <button className="btn sm xls" title="Xuất Excel mọi cột, đúng các dòng đang lọc" onClick={() => { xuat(); toast("Đã xuất Excel đúng các dòng đang lọc"); }}>↓ Excel</button>
+          <button className="btn sm xls" title={t("Bộ lọc cá nhân lưu trên máy")} onClick={() => setTam("luu")}>{t("☆ Bộ lọc")}</button>
+          <button className="btn sm xls" title={t("Chọn cột hiển thị")} onClick={() => setTam("cot")}>{t("Cột ▾")}</button>
+          <button className="btn sm xls" title={t("Xuất Excel mọi cột, đúng các dòng đang lọc")} onClick={() => { xuat().then(() => toast(t("Đã xuất Excel đúng các dòng đang lọc"))); }}>↓ Excel</button>
         </>;
         if (slot) return <>
           {createPortal(<div className="tb-noi">{ten}{nutLoc}</div>, slot)}
@@ -149,19 +168,19 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
         return <div className="tbar">{ten}{chips}<div className="sp" />{nutLoc}{congCu}</div>;
       })()}
       <div className="mfil">
-        {(() => { const c0 = sc ?? cot.find((c) => c.t); return c0 ? <button className={sc ? "so" : ""} onClick={(e) => moPop(c0.k, e.currentTarget)}>⇅ {sc ? sc.l + (S.d > 0 ? " ▲" : " ▼") : "Sắp xếp"}</button> : null; })()}
+        {(() => { const c0 = sc ?? cot.find((c) => c.t); return c0 ? <button className={sc ? "so" : ""} onClick={(e) => moPop(c0.k, e.currentTarget)}>⇅ {sc ? sc.l + (S.d > 0 ? " ▲" : " ▼") : t("Sắp xếp")}</button> : null; })()}
         {cot.filter((c) => c.t).map((c) => <button key={c.k} className={F[c.k] ? "on" : ""} onClick={(e) => moPop(c.k, e.currentTarget)}>{c.l}{F[c.k] ? ": " + fs(c) : ""} ▾</button>)}
       </div>
       <div className="tw">
         <table className="tbl">
           <thead><tr>
-            {onChon && <th style={{ width: 34 }}><input type="checkbox" checked={allOn} aria-label="Chọn tất cả" onChange={(e) => onChon(e.target.checked ? new Set([...sel, ...rs.map(khoa)]) : new Set())} /></th>}
+            {onChon && <th style={{ width: 34 }}><input type="checkbox" checked={allOn} aria-label={t("Chọn tất cả")} onChange={(e) => onChon(e.target.checked ? new Set([...sel, ...rs.map(khoa)]) : new Set())} /></th>}
             {cols.map((c) => (
               <th key={c.k} className={`${c.al ?? ""} ${F[c.k] ? "act" : ""}`}>
                 <span className="th">
                   <button className="s" onClick={() => setS((s) => (s.k === c.k ? (s.d > 0 ? { k: c.k, d: -1 } : { k: null, d: 1 }) : { k: c.k, d: 1 }))}>
                     {c.l}<span className="ar">{S.k === c.k ? (S.d > 0 ? "▲" : "▼") : ""}</span></button>
-                  {c.t && <button className="f" aria-label={`Lọc ${c.l}`} onClick={(e) => { e.stopPropagation(); moPop(c.k, e.currentTarget); }}><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg></button>}
+                  {c.t && <button className="f" aria-label={t("Lọc {l}", { l: c.l })} onClick={(e) => { e.stopPropagation(); moPop(c.k, e.currentTarget); }}><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg></button>}
                 </span>
               </th>
             ))}
@@ -176,7 +195,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
               : <tr><td colSpan={cols.length + 1} className="empty">{rongTxt}</td></tr>}
           </tbody>
           {chan && <tfoot><tr>{onChon && <td />}{chan(rs)}</tr></tfoot>}
-          {chanCot && (() => { const t = chanCot(rs); return <tfoot><tr>{onChon && <td />}{cols.map((c, i) => <td key={c.k} className={c.al ?? ""}>{i === 0 ? `Cộng ${rs.length} dòng` : t[c.k] ?? ""}</td>)}</tr></tfoot>; })()}
+          {chanCot && (() => { const tc = chanCot(rs); return <tfoot><tr>{onChon && <td />}{cols.map((c, i) => <td key={c.k} className={c.al ?? ""}>{i === 0 ? t("Cộng {length} dòng", { length: rs.length }) : tc[c.k] ?? ""}</td>)}</tr></tfoot>; })()}
         </table>
       </div>
       <div className="mcards">
@@ -193,24 +212,35 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
           </div>); })
           : <div className="empty">{rongTxt}</div>}
       </div>
-      {soDongTrang && rs.length > 0 && (
+      {ngoai && ngoai.tong > ngoai.coTrang && (() => { const soT = Math.ceil(ngoai.tong / ngoai.coTrang), tr = ngoai.trang; return (
         <div className="tpg">
-          <span className="muted">Hiển thị {trangDung * coTrang + 1}–{Math.min(rs.length, (trangDung + 1) * coTrang)} / {rs.length}</span>
-          <select className="inp" value={coTrang} aria-label="Số dòng mỗi trang"
+          <span className="muted">{t("Hiển thị")} {soVN((tr - 1) * ngoai.coTrang + 1)}–{soVN(Math.min(ngoai.tong, tr * ngoai.coTrang))} / {soVN(ngoai.tong)}</span>
+          <div className="sp" />
+          <button className="btn sm" disabled={tr <= 1} onClick={() => ngoai.onTrang(1)} aria-label={t("Trang đầu")}>«</button>
+          <button className="btn sm" disabled={tr <= 1} onClick={() => ngoai.onTrang(tr - 1)} aria-label={t("Trang trước")}>‹</button>
+          <span className="tnum">{t("Trang {x} / {y}", { x: tr, y: soT })}</span>
+          <button className="btn sm" disabled={tr >= soT} onClick={() => ngoai.onTrang(tr + 1)} aria-label={t("Trang sau")}>›</button>
+          <button className="btn sm" disabled={tr >= soT} onClick={() => ngoai.onTrang(soT)} aria-label={t("Trang cuối")}>»</button>
+        </div>); })()}
+      {!ngoai && soDongTrang && rs.length > 0 && (
+        <div className="tpg">
+          <span className="muted">{t("Hiển thị")} {trangDung * coTrang + 1}–{Math.min(rs.length, (trangDung + 1) * coTrang)} / {rs.length}</span>
+          <select className="inp" value={coTrang} aria-label={t("Số dòng mỗi trang")}
             onChange={(e) => { const v = Number(e.target.value); setCoTrang(v); setTrang(0); localStorage.setItem(`bang-trang:${id}`, String(v)); }}>
             {soDongTrang.map((n) => <option key={n} value={n}>{n}</option>)}
-          </select><span className="muted">dòng / trang</span>
+          </select><span className="muted">{t("dòng / trang")}</span>
           <div className="sp" />
-          <button className="btn sm" disabled={trangDung === 0} onClick={() => setTrang(0)} aria-label="Trang đầu">«</button>
-          <button className="btn sm" disabled={trangDung === 0} onClick={() => setTrang(trangDung - 1)} aria-label="Trang trước">‹</button>
+          <button className="btn sm" disabled={trangDung === 0} onClick={() => setTrang(0)} aria-label={t("Trang đầu")}>«</button>
+          <button className="btn sm" disabled={trangDung === 0} onClick={() => setTrang(trangDung - 1)} aria-label={t("Trang trước")}>‹</button>
           <span className="tnum">Trang {trangDung + 1} / {soTrang}</span>
           <button className="btn sm" disabled={trangDung >= soTrang - 1} onClick={() => setTrang(trangDung + 1)} aria-label="Trang sau">›</button>
-          <button className="btn sm" disabled={trangDung >= soTrang - 1} onClick={() => setTrang(soTrang - 1)} aria-label="Trang cuối">»</button>
+          <button className="btn sm" disabled={trangDung >= soTrang - 1} onClick={() => setTrang(soTrang - 1)} aria-label={t("Trang cuối")}>»</button>
         </div>
       )}
 
       {pop && <PopLoc c={cot.find((c) => c.k === pop.k)!} x={pop.x} y={pop.y} f={F[pop.k]} sapDang={S.k === pop.k ? S.d : 0}
         demGiaTri={() => { const n: Record<string, number> = {}; const c = cot.find((x) => x.k === pop.k)!;
+          if (ngoai) { (ngoai.giaTri?.[c.k] ?? []).forEach((v) => (n[v] = -1)); dong.forEach((r) => vals(c, r).forEach((v) => (n[v] = -1))); return n; } // server: khong biet so dem -> -1 = an so
           dong.forEach((r) => vals(c, r).forEach((v) => (n[v] = n[v] ?? 0))); dong.filter((r) => qua(r, pop.k)).forEach((r) => vals(c, r).forEach((v) => (n[v] += 1))); return n; }}
         onSap={(d) => { setS({ k: pop.k, d }); setPop(null); }}
         onDat={(v) => { setF((x) => { const y = { ...x }; if (v == null) delete y[pop.k]; else y[pop.k] = v; return y; }); setPop(null); }}
@@ -250,28 +280,28 @@ function PopLoc<R>({ c, x, y, f, sapDang, demGiaTri, onSap, onDat, onClose }: {
   };
   return createPortal(<>
     {dt && <div className="scrim open" onClick={onClose} />}
-    <div ref={ref} className="pop gd-p open" role="dialog" aria-label="Bộ lọc cột" style={{ left: x, top: y }}>
-      <div className="h">{c.l}<button className="lnk" style={{ fontSize: 12, textTransform: "none", letterSpacing: 0 }} onClick={() => onDat(null)}>Xoá lọc</button></div>
-      <div className="sortr"><button className={sapDang > 0 ? "on" : ""} onClick={() => onSap(1)}>▲ Tăng dần</button><button className={sapDang < 0 ? "on" : ""} onClick={() => onSap(-1)}>▼ Giảm dần</button></div>
-      {c.t === "text" && <input className="inp" placeholder="Tìm theo từ (không dấu)…" autoFocus={!dt} value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apDung()} />}
+    <div ref={ref} className="pop gd-p open" role="dialog" aria-label={t("Bộ lọc cột")} style={{ left: x, top: y }}>
+      <div className="h">{c.l}<button className="lnk" style={{ fontSize: 12, textTransform: "none", letterSpacing: 0 }} onClick={() => onDat(null)}>{t("Xoá lọc")}</button></div>
+      <div className="sortr"><button className={sapDang > 0 ? "on" : ""} onClick={() => onSap(1)}>{t("▲ Tăng dần")}</button><button className={sapDang < 0 ? "on" : ""} onClick={() => onSap(-1)}>{t("▼ Giảm dần")}</button></div>
+      {c.t === "text" && <input className="inp" placeholder={t("Tìm theo từ (không dấu)…")} autoFocus={!dt} value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apDung()} />}
       {(c.t === "num" || c.t === "date") && (
         <div className="two">
-          <div><label>{c.t === "date" ? "Từ ngày" : "Từ"}</label><input className="inp" type={c.t === "date" ? "date" : "number"} value={a} onChange={(e) => setA(e.target.value)} /></div>
-          <div><label>{c.t === "date" ? "Đến ngày" : "Đến"}</label><input className="inp" type={c.t === "date" ? "date" : "number"} value={b} onChange={(e) => setB(e.target.value)} /></div>
+          <div><label>{c.t === "date" ? t("Từ ngày") : t("Từ")}</label><input className="inp" type={c.t === "date" ? "date" : "number"} value={a} onChange={(e) => setA(e.target.value)} /></div>
+          <div><label>{c.t === "date" ? t("Đến ngày") : t("Đến")}</label><input className="inp" type={c.t === "date" ? "date" : "number"} value={b} onChange={(e) => setB(e.target.value)} /></div>
         </div>
       )}
       {c.t === "set" && <>
-        <input className="inp" placeholder="Tìm giá trị…" autoFocus={!dt} value={tim} onChange={(e) => setTim(e.target.value)} />
-        <div className="qa"><button onClick={() => setTick(ds.filter((v) => boDau(v).includes(boDau(tim))))}>Chọn tất cả</button><button onClick={() => setTick([])}>Bỏ chọn</button></div>
+        <input className="inp" placeholder={t("Tìm giá trị…")} autoFocus={!dt} value={tim} onChange={(e) => setTim(e.target.value)} />
+        <div className="qa"><button onClick={() => setTick(ds.filter((v) => boDau(v).includes(boDau(tim))))}>{t("Chọn tất cả")}</button><button onClick={() => setTick([])}>{t("Bỏ chọn")}</button></div>
         <div className="lst">
           {ds.map((v) => (
             <label key={v} style={boDau(v).includes(boDau(tim)) ? undefined : { display: "none" }}>
-              <input type="checkbox" checked={tick.includes(v)} onChange={(e) => setTick((t) => (e.target.checked ? [...t, v] : t.filter((x) => x !== v)))} />{v}<span className="n">{n[v]}</span>
+              <input type="checkbox" checked={tick.includes(v)} onChange={(e) => setTick((t) => (e.target.checked ? [...t, v] : t.filter((x) => x !== v)))} />{v}{n[v] >= 0 && <span className="n">{n[v]}</span>}
             </label>
           ))}
         </div>
       </>}
-      <div className="ft"><button className="btn sm" onClick={onClose}>Đóng</button><button className="btn sm pri" onClick={apDung}>Áp dụng</button></div>
+      <div className="ft"><button className="btn sm" onClick={onClose}>{t("Đóng")}</button><button className="btn sm pri" onClick={apDung}>{t("Áp dụng")}</button></div>
     </div>
   </>, gocGd());
 }
@@ -279,11 +309,11 @@ function PopLoc<R>({ c, x, y, f, sapDang, demGiaTri, onSap, onDat, onClose }: {
 function ChonCot<R>({ cot, an, onXong, onClose }: { cot: CotBang<R>[]; an: string[]; onXong: (a: string[]) => void; onClose: () => void }) {
   const [a, setA] = useState(an);
   return (
-    <TamTruot tieuDe="Chọn cột hiển thị" onClose={onClose} nutOk="Xong" onOk={() => onXong(a)}>
+    <TamTruot tieuDe={t("Chọn cột hiển thị")} onClose={onClose} nutOk="Xong" onOk={() => onXong(a)}>
       <div className="lst" style={{ background: "var(--s100)", borderRadius: 12, padding: 6 }}>
         {cot.map((c) => (
           <label key={c.k} style={{ display: "flex", gap: 8, alignItems: "center", padding: "7px 8px", fontSize: 14 }}>
-            <input type="checkbox" checked={!a.includes(c.k)} style={{ accentColor: "var(--brand-h)" }} onChange={(e) => setA((x) => (e.target.checked ? x.filter((y) => y !== c.k) : [...x, c.k]))} /> {c.l || "(thao tác)"}
+            <input type="checkbox" checked={!a.includes(c.k)} style={{ accentColor: "var(--brand-h)" }} onChange={(e) => setA((x) => (e.target.checked ? x.filter((y) => y !== c.k) : [...x, c.k]))} /> {c.l || t("(thao tác)")}
           </label>
         ))}
       </div>
@@ -298,20 +328,20 @@ function BoLocLuu({ id, F, onApDung, onClose }: { id: string; F: Loc; onApDung: 
   const [ten, setTen] = useState("");
   const luu = (x: typeof ds) => { setDs(x); localStorage.setItem(k, JSON.stringify(x)); };
   return (
-    <TamTruot tieuDe="Bộ lọc đã lưu (trên máy này)" onClose={onClose} nutOk="＋ Lưu bộ lọc hiện tại"
+    <TamTruot tieuDe={t("Bộ lọc đã lưu (trên máy này)")} onClose={onClose} nutOk={t("＋ Lưu bộ lọc hiện tại")}
       onOk={() => { if (!ten.trim() || !Object.keys(F).length) return; luu([...ds, { ten: ten.trim(), F }]); setTen(""); }}>
-      {!ds.length && <div className="empty">Chưa lưu bộ lọc nào.</div>}
+      {!ds.length && <div className="empty">{t("Chưa lưu bộ lọc nào.")}</div>}
       {ds.map((x, i) => (
         <div key={i} className="card" style={{ padding: "10px 14px", marginBottom: 8, display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ flex: 1 }}>{x.mac ? "★" : "☆"} {x.ten}</span>
-          {x.mac ? <span className="badge b-warn">Mặc định khi mở</span> : <button className="lnk" onClick={() => luu(ds.map((y, j) => ({ ...y, mac: j === i })))}>Đặt mặc định</button>}
-          <button className="lnk" onClick={() => onApDung(x.F)}>Áp dụng</button>
-          <button className="icb" onClick={() => luu(ds.filter((_, j) => j !== i))} aria-label="Xoá">×</button>
+          {x.mac ? <span className="badge b-warn">{t("Mặc định khi mở")}</span> : <button className="lnk" onClick={() => luu(ds.map((y, j) => ({ ...y, mac: j === i })))}>{t("Đặt mặc định")}</button>}
+          <button className="lnk" onClick={() => onApDung(x.F)}>{t("Áp dụng")}</button>
+          <button className="icb" onClick={() => luu(ds.filter((_, j) => j !== i))} aria-label={t("Xoá")}>×</button>
         </div>
       ))}
-      <label className="fl" style={{ marginTop: 10 }}>Lưu bộ lọc hiện tại thành</label>
-      <input className="inp" placeholder="Tên bộ lọc…" value={ten} onChange={(e) => setTen(e.target.value)} />
-      {!Object.keys(F).length && <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Chưa có bộ lọc nào đang bật trên bảng.</div>}
+      <label className="fl" style={{ marginTop: 10 }}>{t("Lưu bộ lọc hiện tại thành")}</label>
+      <input className="inp" placeholder={t("Tên bộ lọc…")} value={ten} onChange={(e) => setTen(e.target.value)} />
+      {!Object.keys(F).length && <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>{t("Chưa có bộ lọc nào đang bật trên bảng.")}</div>}
     </TamTruot>
   );
 }

@@ -5,6 +5,8 @@
 
 ## 13/12/2026 — v1.015: Nhân viên đã nghỉ vẫn chọn được trong phiếu xuất nhập + cảnh báo
 
+**Đã lên bản thật 19:25 13/12/2026 (giờ VN)** · v1.015 · commit f43404f · Worker version 3a2e1534 · không có migration · kèm 4 PDF hướng dẫn. Kiểm: trang chủ / `/api/health` 200, bundle `index-C6jO1ZXt.js` chứa 1.015, PDF chưa đăng nhập → 401.
+
 **Yêu cầu (nguyên văn):** "nhân viên đã nghỉ vẫn còn phải làm hồ sơ bàn giao + cân đối tài sản nên vẫn phải hiện trong danh sách xuất nhập tài sản
 (chỉ cần thêm 1 cảnh báo, đây là nhân viên đã nghỉ việc để nhắc người thao tác)".
 Bối cảnh: hỏi vì sao không tìm thấy "Thị Đào" — hồ sơ NS-051 bị đồng bộ ETX chuyển nghỉ việc ngày 20/11/2026 nhưng vẫn còn giữ 3 tài sản.

@@ -5,6 +5,8 @@
 
 ## 13/12/2026 — v1.014: Số tổng xám cạnh mục menu + sửa tô menu ở báo cáo
 
+**Đã lên bản thật 19:05 13/12/2026 (giờ VN)** · v1.014 · commit 9923ccc · Worker version b0a79deb · không có migration · kèm 4 PDF hướng dẫn. Kiểm: trang chủ / `/api/health` 200, bundle `index-C5XIcurM.js`, PDF chưa đăng nhập → 401.
+
 **Yêu cầu:** "Làm tiếp" (phần còn lại sau v1.013: số tổng xám cạnh mục menu phụ như demo; lỗi menu vẫn tô "Theo bộ phận" khi chuyển sang báo cáo Theo nhân viên).
 
 **Đã làm:**

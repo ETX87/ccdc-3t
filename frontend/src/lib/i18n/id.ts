@@ -2021,4 +2021,5 @@ export const ID: Record<string, string> = {
   "vai trò của bạn": "peran Anda",
   "{x} việc đang chờ bạn · {y} việc quá hạn": "{x} tugas menunggu Anda · {y} terlambat",
   "{x}% tổng tài sản": "{x}% dari total aset",
+  "Tổng số dòng của danh sách khi mở (theo bộ lọc mặc định)": "Total baris daftar saat dibuka (filter bawaan)",
 };

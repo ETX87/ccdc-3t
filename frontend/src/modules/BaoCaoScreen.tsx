@@ -196,7 +196,7 @@ export function BaoCaoScreen() {
   const [tab, setTab] = useState<SubTab>(subTabs.some((x) => x.key === params.tab) ? (params.tab as SubTab) : "tong-quan");
   const [khoId, setKhoId] = useState(params.kho_id ?? "");
   // v1.012: bo loc cot (bang dung chung) thay o tim rieng; locNv = bo loc dat san cho bang Theo nhan vien (bam bo phan / NV da nghi).
-  const [locNv, setLocNv] = useState<{ key: number; F: Loc }>({ key: 0, F: params.q ? { ten_nv: params.q } : {} });
+  const [locNv, setLocNv] = useState<{ key: number; F: Loc }>({ key: 0, F: { ...(params.q ? { ten_nv: params.q } : {}), ...(params.bo_phan ? { bo_phan: [params.bo_phan] } : {}) } });
   const [soNgay, setSoNgay] = useState("30");
   const [nam, setNam] = useState("");
   const [dotId, setDotId] = useState("");
@@ -821,7 +821,7 @@ export function BaoCaoScreen() {
                   ]}
                   dong={d.rows}
                   khoa={(r) => r.bo_phan}
-                  bam={(r) => { doiTab("theo-nhan-vien"); setLocNv((x) => ({ key: x.key + 1, F: (r.bo_phan === "Chưa rõ bộ phận" ? {} : { bo_phan: [tS(r.bo_phan)] }) as Loc })); }}
+                  bam={(r) => navigate("bao-cao", { tab: "theo-nhan-vien", ...(r.bo_phan === "Chưa rõ bộ phận" ? {} : { bo_phan: tS(r.bo_phan) }) })}
                   soDongTrang={[20, 50, 100]}
                   trong={t("Không có dữ liệu.")}
                   tenFile="Bao_cao_theo_bo_phan"

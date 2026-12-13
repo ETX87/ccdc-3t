@@ -2021,4 +2021,5 @@ export const EN: Record<string, string> = {
   "vai trò của bạn": "your role",
   "{x} việc đang chờ bạn · {y} việc quá hạn": "{x} tasks waiting for you · {y} overdue",
   "{x}% tổng tài sản": "{x}% of all assets",
+  "Tổng số dòng của danh sách khi mở (theo bộ lọc mặc định)": "Total rows of the list when opened (default filters)",
 };

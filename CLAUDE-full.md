@@ -462,6 +462,10 @@ hiện trên bundle production đã build.
     `.wrangler/huong_dan/{ts_moi,kt_ma,ql_ts}.json`. Thứ tự chạy: nap_dao_tao → worker `ccdc-huong-dan` → chup_hcns (theo thứ tự hàm, + `kk_tiep`) → chup_ke_toan
     (`chuan_bi` trước) → tắt worker → nap_ql_nv → bật worker → chup_ql_nv (`chuan_bi` trước) → tao_docx_* → `cap_nhat_word.ps1` (mục lục + PDF).
 
+**v1.014 — số tổng xám cạnh mục menu phụ:** `lib/demMenu.ts` (`DEM_MENU`, khoá = `demKey` của mục trong `lib/menu.ts`). Mỗi hàm gọi đúng API của màn với
+đúng bộ lọc mặc định của màn (luật "số trên menu = cùng nguồn + cùng phạm vi với danh sách khi bấm vào") — ĐỔI bộ lọc mặc định của màn nào thì sửa hàm đếm tương ứng.
+AppShell chỉ đếm nhóm đang mở, đếm lại khi `baoThayDoi`; số việc đỏ / cam (badge) ưu tiên hơn số xám; số xám hiện đủ (`fmtSo`), không cắt 99+.
+
 **Kiểm thử v1.011:** build xanh; local dữ liệu bản sao production: Tổng quan / Danh mục tài sản / popup Nhập tài sản đúng kiểu, không lỗi console;
 390px không tràn ngang (đo `scrollWidth`).
 

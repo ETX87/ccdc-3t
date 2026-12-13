@@ -54,6 +54,8 @@ export interface MenuChild {
   mau?: "red" | "cam";
   /** v1.013: hien so ca khi = 0 (muc trong nhom "Can xu ly") */
   luonDem?: boolean;
+  /** v1.014: so tong XAM (khoa trong lib/demMenu.ts) - hien khi khong co so viec mau */
+  demKey?: string;
   show: (u: AppUser) => boolean;
 }
 
@@ -120,12 +122,12 @@ export const MENU: MenuItem[] = [
       { label: t("Chờ tôi nhận"), icon: ArrowLeftRight, tab: "ca-nhan", params: { cho_toi: "1" }, phan: PHAN_CAN, badgeKey: "gn-cho-toi", luonDem: true, show: (u) => !moGiaoNhan(u) },
       { label: t("Chờ KT duyệt"), icon: ShieldCheck, tab: "giao-nhan", params: { cho_kt: "1" }, phan: PHAN_CAN, badgeKey: "gn-cho-kt", mau: "cam", luonDem: true, show: laKeToan },
       { label: t("Báo hỏng chờ duyệt"), icon: Wrench, tab: "bao-hong", params: { trang_thai: "Cho ke toan duyet" }, phan: PHAN_CAN, badgeKey: "bh-cho-duyet", mau: "cam", luonDem: true, show: laKeToan },
-      { label: t("Danh mục tài sản"), icon: Laptop, tab: "tai-san", phan: PHAN_TSCD, show: (u) => xemTongHop(u) || xemTon(u) },
-      { label: t("Tài sản của tôi"), icon: UserRound, tab: "ca-nhan", phan: PHAN_TSCD, show: moiNguoi },
-      { label: t("Nhóm của tôi"), icon: Users, tab: "nhom", phan: PHAN_TSCD, show: coNhom },
-      { label: t("Cấp phát & điều chuyển"), icon: ArrowLeftRight, tab: "giao-nhan", phan: PHAN_TSCD, badgeKey: "giao-nhan", show: moGiaoNhan },
-      { label: t("Báo hỏng"), icon: Wrench, tab: "bao-hong", phan: PHAN_TSCD, badgeKey: "bao-hong", mau: "cam", show: moiNguoi },
-      { label: t("Thanh lý & tiêu hủy"), icon: Trash2, tab: "thanh-ly", phan: PHAN_TSCD, badgeKey: "thanh-ly", mau: "cam", show: laQuanTri },
+      { label: t("Danh mục tài sản"), icon: Laptop, tab: "tai-san", phan: PHAN_TSCD, demKey: "tai-san", show: (u) => xemTongHop(u) || xemTon(u) },
+      { label: t("Tài sản của tôi"), icon: UserRound, tab: "ca-nhan", phan: PHAN_TSCD, demKey: "ca-nhan", show: moiNguoi },
+      { label: t("Nhóm của tôi"), icon: Users, tab: "nhom", phan: PHAN_TSCD, demKey: "nhom", show: coNhom },
+      { label: t("Cấp phát & điều chuyển"), icon: ArrowLeftRight, tab: "giao-nhan", phan: PHAN_TSCD, badgeKey: "giao-nhan", demKey: "giao-nhan", show: moGiaoNhan },
+      { label: t("Báo hỏng"), icon: Wrench, tab: "bao-hong", phan: PHAN_TSCD, badgeKey: "bao-hong", mau: "cam", demKey: "bao-hong", show: moiNguoi },
+      { label: t("Thanh lý & tiêu hủy"), icon: Trash2, tab: "thanh-ly", phan: PHAN_TSCD, badgeKey: "thanh-ly", mau: "cam", demKey: "thanh-ly", show: laQuanTri },
       { label: t("Kiểm kê"), icon: ClipboardList, tab: "kiem-ke", phan: PHAN_TSCD, badgeKey: "kiem-ke", show: laQuanTri },
     ],
   },
@@ -146,10 +148,11 @@ export const MENU: MenuItem[] = [
         badgeKey: "cap-phat",
         mau: "cam",
         badgeParams: { trang_thai: "Cho ke toan duyet", thang: "" },
+        demKey: "phieu-tieu-hao",
         show: xemKhoTieuHao,
       },
-      { label: t("Tồn kho tiêu hao"), icon: Boxes, tab: "cap-phat", params: { tab: "ton-kho" }, phan: PHAN_TH, show: (u) => xemKhoTieuHao(u) || xemTon(u) },
-      { label: t("Danh mục vật tư"), icon: Tags, tab: "cap-phat", params: { tab: "danh-muc" }, phan: PHAN_TH, show: xemKhoTieuHao },
+      { label: t("Tồn kho tiêu hao"), icon: Boxes, tab: "cap-phat", params: { tab: "ton-kho" }, phan: PHAN_TH, demKey: "ton-kho", show: (u) => xemKhoTieuHao(u) || xemTon(u) },
+      { label: t("Danh mục vật tư"), icon: Tags, tab: "cap-phat", params: { tab: "danh-muc" }, phan: PHAN_TH, demKey: "danh-muc-vt", show: xemKhoTieuHao },
     ],
   },
   {
@@ -188,9 +191,9 @@ export const MENU: MenuItem[] = [
     icon: Settings,
     show: moiNguoi,
     children: [
-      { label: t("Nhân viên & sơ đồ quản lý"), icon: Network, tab: "nhan-vien", show: laQuanTri },
+      { label: t("Nhân viên & sơ đồ quản lý"), icon: Network, tab: "nhan-vien", demKey: "nhan-vien", show: laQuanTri },
       { label: t("Tài khoản & phân quyền"), icon: ShieldCheck, tab: "tai-khoan", show: (u) => u.vai_tro === "Admin" },
-      { label: t("Công ty (pháp nhân)"), icon: Building2, tab: "cong-ty", show: (u) => u.vai_tro === "Admin" },
+      { label: t("Công ty (pháp nhân)"), icon: Building2, tab: "cong-ty", demKey: "cong-ty", show: (u) => u.vai_tro === "Admin" },
       { label: t("Báo cáo email định kỳ"), icon: Mail, tab: "bao-cao-email", show: laHcnsHoacAdmin },
     ],
   },

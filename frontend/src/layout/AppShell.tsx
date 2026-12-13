@@ -15,9 +15,11 @@ import { ChonNgonNgu } from "../components/ChonNgonNgu";
 import { ChonCongTy } from "../components/ChonCongTy";
 import { CaiDatAppButton } from "../components/CaiDatAppButton";
 import { useMoViec } from "../components/ChiTiet";
-import { fmtNgayGio } from "../lib/format";
+import { fmtNgayGio, fmtSo } from "../lib/format";
 import { KhungCtx, TamTruot, type CauHinhTren } from "../gd/ThanhTren";
 import type { AppUser } from "../types";
+import { DEM_MENU } from "../lib/demMenu";
+import { useKhiThayDoi } from "../lib/suKien";
 
 /**
  * KHUNG 3 COT kieu Apple (v1.011, sep duyet demo docs/demo-apple/demo-ccdc-apple.html 11/12/2026).
@@ -30,7 +32,7 @@ interface Nhom {
   key: string;
   label: string;
   icon: LucideIcon;
-  muc: { label: string; icon?: LucideIcon; m: MenuItem | MenuChild; phan?: string; badgeKey?: string; mau?: "red" | "cam"; luonDem?: boolean }[];
+  muc: { label: string; icon?: LucideIcon; m: MenuItem | MenuChild; phan?: string; badgeKey?: string; mau?: "red" | "cam"; luonDem?: boolean; demKey?: string }[];
   duoi?: boolean;
 }
 
@@ -44,7 +46,7 @@ function nhomTu(menu: MenuItem[]): Nhom[] {
       label: m.key === "tscd" ? t("Tài sản") : m.key === "tieu-hao" ? t("Tiêu hao") : m.label,
       icon: m.icon,
       duoi: m.key === "cau-hinh",
-      muc: m.children!.map((c) => ({ label: c.label, icon: c.icon, m: c, phan: c.phan, badgeKey: c.badgeKey, mau: c.mau, luonDem: c.luonDem })),
+      muc: m.children!.map((c) => ({ label: c.label, icon: c.icon, m: c, phan: c.phan, badgeKey: c.badgeKey, mau: c.mau, luonDem: c.luonDem, demKey: c.demKey })),
     });
   }
   return ds;
@@ -92,6 +94,21 @@ function Khung({ user, children }: { user: AppUser; children: ReactNode }) {
   const dsNhom = nhomTu(menu);
   const khop = (m: MenuItem | MenuChild) => khopMuc(m, tab, params);
   const nhom = dsNhom.find((n) => n.muc.some((x) => khop(x.m))) ?? dsNhom.find((n) => n.muc.some((x) => x.m.tab === tab)) ?? dsNhom[0];
+  // v1.014 so tong xam canh muc menu phu: chi dem cac muc cua nhom dang mo (lib/demMenu.ts - dung API + bo loc mac dinh cua tung man)
+  const [demSo, setDemSo] = useState<Record<string, number | null>>({});
+  const [lanDem, setLanDem] = useState(0);
+  useKhiThayDoi(() => setLanDem((x) => x + 1));
+  const khoaDem = (nhom?.muc ?? []).map((x) => x.demKey).filter((k): k is string => !!k && !!DEM_MENU[k]).join(",");
+  useEffect(() => {
+    if (!khoaDem) return;
+    let huy = false;
+    for (const k of khoaDem.split(",")) {
+      DEM_MENU[k](user)
+        .then((v) => { if (!huy) setDemSo((x) => ({ ...x, [k]: v })); })
+        .catch(() => undefined);
+    }
+    return () => { huy = true; };
+  }, [khoaDem, lanDem, user]);
   // v1.013: nhieu muc cung khop (vd "Cho toi nhan" cho_toi=1 va "Cap phat & dieu chuyen" cung tab giao-nhan) -> muc nhieu tham so nhat
   const soTs = (x: Nhom["muc"][number]) => Object.keys(x.m.params ?? {}).length;
   // so tren cot 1 = tong so cac muc con (bo muc lap trong nhom "Can xu ly" de khong dem 2 lan)
@@ -178,7 +195,8 @@ function Khung({ user, children }: { user: AppUser; children: ReactNode }) {
                   {dau && <div className="grp">{x.phan}</div>}
                   <button className={`it${x === mucDang ? " on" : ""}`} onClick={() => moMuc(x)}>
                     {Icon && <Icon />}<span className="l">{x.label}</span>
-                    {(n > 0 || x.luonDem) && <span className={`n${n > 0 ? ` ${x.mau ?? "red"}` : ""}`}>{so(n)}</span>}
+                    {n > 0 || x.luonDem ? <span className={`n${n > 0 ? ` ${x.mau ?? "red"}` : ""}`}>{so(n)}</span>
+                      : x.demKey && demSo[x.demKey] != null ? <span className="n" title={t("Tổng số dòng của danh sách khi mở (theo bộ lọc mặc định)")}>{fmtSo(demSo[x.demKey]!)}</span> : null}
                   </button>
                 </div>
               );

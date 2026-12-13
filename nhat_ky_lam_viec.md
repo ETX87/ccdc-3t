@@ -3,6 +3,21 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 13/12/2026 — v1.014: Số tổng xám cạnh mục menu + sửa tô menu ở báo cáo
+
+**Yêu cầu:** "Làm tiếp" (phần còn lại sau v1.013: số tổng xám cạnh mục menu phụ như demo; lỗi menu vẫn tô "Theo bộ phận" khi chuyển sang báo cáo Theo nhân viên).
+
+**Đã làm:**
+- Số tổng màu xám cạnh mục menu phụ (khi không có số việc đỏ / cam): mỗi số gọi ĐÚNG API của màn đó với ĐÚNG bộ lọc mặc định của màn
+  (`lib/demMenu.ts`) — Danh mục tài sản (tất cả), Tài sản của tôi, Nhóm của tôi, Cấp phát & điều chuyển (tháng này), Báo hỏng / Thanh lý (năm nay),
+  Phiếu tiêu hao (tháng này), Tồn kho tiêu hao (Còn hàng / Tồn âm / Đang về), Danh mục vật tư, Nhân viên (đang làm), Công ty. Chỉ đếm nhóm menu đang mở,
+  đếm lại khi dữ liệu thay đổi; số hiện đủ (1.403), không cắt "99+". Không gắn số cho Kiểm kê, Kho & tồn, Báo cáo (không có 1 con số tổng tương ứng).
+- Báo cáo Theo bộ phận: bấm bộ phận → mở báo cáo Theo nhân viên qua điều hướng (tham số `bo_phan`) → menu tô đúng mục, nút Back quay lại đúng báo cáo trước.
+
+**Kiểm thử (local, bản sao dữ liệu):** typecheck xanh, bản dịch EN / ID thiếu 0. Script bấm từng mục có số xám, so với "x / y dòng" của bảng khi mở: Danh mục TS
+1.403 = 1.403; Thanh lý 14 = 14; Tồn kho tiêu hao 153 = 153 / 692; Danh mục vật tư 692; Nhân viên 1.810; Công ty 2; Giao nhận / Báo hỏng 0 = 0 — khớp hết.
+Bấm bộ phận "CTV Telesale" → menu "Theo nhân viên", chip "Bộ phận: CTV Telesale", 28 / 110 dòng. 0 lỗi JS.
+
 ## 11/12/2026 — v1.013 (tiếp): Giao diện Apple — GĐ5 (so ảnh với demo, sửa 4 chỗ lệch, ảnh hướng dẫn mới)
 
 **Đã lên bản thật 11:03 11/12/2026 (giờ VN)** · v1.013 · commit 671d3a6 · Worker version c6e2f36d (gồm cả đợt "sửa giao diện 2" 175c391) · không có migration · kèm 4 PDF hướng dẫn (chỉ tải khi đã đăng nhập).

@@ -70,7 +70,7 @@ export function NhomCuaToiScreen() {
     setLoi(null);
     try {
       const [r, toi, tk] = await Promise.all([
-        api.get<{ rows: CapDuoiRow[] }>("/nhan-vien/cap-duoi"),
+        api.get<{ rows: CapDuoiRow[] }>("/nhan-vien/cap-duoi?kem_nghi=1"), // v1.015 ca cap duoi da nghi con giu TS (ban giao)
         user?.ma_nv ? api.get<{ rows: CcdcRow[] }>(`/ccdc?nguoi_dang_giu=${encodeURIComponent(user.ma_nv)}`) : Promise.resolve({ rows: [] as CcdcRow[] }),
         khoQl ? api.get<{ rows: TonRow[] }>(`/bao-cao/ton-kho?kho_id=${khoQl.id}`).catch(() => ({ rows: [] as TonRow[] })) : Promise.resolve({ rows: [] as TonRow[] }),
       ]);

@@ -641,7 +641,7 @@ export function BaoCaoScreen() {
                   tieuDe={t("Tài sản theo nhân viên")}
                   cot={[
                     { k: "ma_nv", l: t("Mã NV"), t: "text", r: (r) => <MaCopy ma={r.ma_nv} />, m: "title" },
-                    { k: "ten_nv", l: t("Họ tên"), t: "text", r: (r) => <span className="strong"><NvLink ma={r.ma_nv} ten={r.ten_nv} />{!r.dang_lam_viec && <StatusBadge label={t("Đã nghỉ")} tone="danger" />}</span>, x: (r) => r.ten_nv, m: "sub" },
+                    { k: "ten_nv", l: t("Họ tên"), t: "text", r: (r) => <span className="strong"><NvLink ma={r.ma_nv} ten={r.ten_nv} /></span>, x: (r) => r.ten_nv, m: "sub" },
                     { k: "bo_phan", l: t("Bộ phận"), t: "set", v: (r) => tS(r.bo_phan) || "", m: "sub" },
                     { k: "chuc_vu", l: t("Chức vụ"), t: "set", v: (r) => r.chuc_vu ?? "", xls: true },
                     { k: "lam_viec", l: t("Tình trạng"), t: "set", v: (r) => (r.dang_lam_viec ? t("Đang làm") : t("Đã nghỉ")), xls: true },

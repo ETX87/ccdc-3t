@@ -142,8 +142,10 @@ export async function laCapDuoi(db: D1Database, qlMaNv: string, maNv: string): P
 }
 
 // Nhom cua QL = chinh QL + cap duoi truc tiep. Dung cho dieu chuyen TSCD noi bo nhom.
+// v1.015: tinh ca cap duoi DA NGHI VIEC (quan ly van phai thu hoi / dieu chuyen tai san ho con giu - ban giao khi nghi).
 export async function trongNhom(db: D1Database, qlMaNv: string, maNv: string): Promise<boolean> {
-  return maNv === qlMaNv || laCapDuoi(db, qlMaNv, maNv);
+  if (maNv === qlMaNv) return true;
+  return !!(await db.prepare("SELECT 1 AS ok FROM nhan_vien WHERE ma_nv = ? AND quan_ly_id = ?").bind(maNv, qlMaNv).first());
 }
 
 export async function tonKho(db: D1Database, khoId: number, vtId: string): Promise<number> {

@@ -1,4 +1,5 @@
 import { t } from "../lib/i18n";
+import { CanhBaoNghiViec } from "../components/CanhBaoNghiViec";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeftRight, Building2, ChevronDown, Clock, Download, FileSpreadsheet, PackagePlus, Plus, ShoppingCart, Tag, Truck } from "lucide-react";
 import { api } from "../api/client";
@@ -46,6 +47,7 @@ interface VtRow {
 interface NvRow {
   ma_nv: string;
   ten_nv: string;
+  dang_lam_viec?: number;
   cong_ty_id?: number;
   cong_ty_ids?: number[];
 }
@@ -272,15 +274,15 @@ export function ChuyenKhoScreen({ tabs }: { tabs?: ReactNode }) {
   }, [loadTrang, loadPhu]);
 
   const taiNv = useCallback(() => {
-    api.get<{ rows: NvRow[] }>("/nhan-vien?gon=1").then((n) => setNvs(n.rows)).catch(() => undefined);
+    api.get<{ rows: NvRow[] }>("/nhan-vien?gon=1&trang_thai=tat-ca").then((n) => setNvs(n.rows)).catch(() => undefined);
   }, []);
 
   useEffect(() => {
     Promise.all([
       api.get<{ rows: KhoRow[] }>("/kho"),
       api.get<{ rows: VtRow[] }>("/vt-tieu-hao"),
-      api.get<{ rows: NvRow[] }>("/nhan-vien?gon=1"),
-      api.get<{ rows: NvRow[] }>("/nhan-vien/cap-duoi"),
+      api.get<{ rows: NvRow[] }>("/nhan-vien?gon=1&trang_thai=tat-ca"), // v1.015 ca NV da nghi - canh bao khi chon
+      api.get<{ rows: NvRow[] }>("/nhan-vien/cap-duoi?kem_nghi=1"),
       api.get<{ rows: KhoRow[] }>("/kho/dich"),
     ])
       .then(([k, v, n, cd, kd]) => {
@@ -657,6 +659,7 @@ export function ChuyenKhoScreen({ tabs }: { tabs?: ReactNode }) {
                     khiRong={(q) => <GoiYNvCongTyKhac gon search={q} congTyId={congTyNguon} onDaThem={taiNv} onChon={(nv, ct) => setNvKhac({ nv, ct })} />}
                   />
                 )}
+                {kieuNhan === "nv" && <CanhBaoNghiViec nv={nvHopLe.find((n) => n.ma_nv === denNv)} vaiTro="nhan" />}
                 {dungTuDo && <input type="text" value={tuDo} onChange={(e) => setTuDo(e.target.value)} placeholder={t("Tên KTV/CTV ngoài danh bạ...")} />}
                 {tuKhoRow?.loai === "Quan ly" && kieuNhan === "nv" && <div className="field-hint">{t("Kho quản lý chỉ cấp cho bản thân và nhân viên cấp dưới trực tiếp.")}</div>}
               </div>

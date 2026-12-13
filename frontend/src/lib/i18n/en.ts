@@ -2022,4 +2022,7 @@ export const EN: Record<string, string> = {
   "{x} việc đang chờ bạn · {y} việc quá hạn": "{x} tasks waiting for you · {y} overdue",
   "{x}% tổng tài sản": "{x}% of all assets",
   "Tổng số dòng của danh sách khi mở (theo bộ lọc mặc định)": "Total rows of the list when opened (default filters)",
+  "Dùng để thu hồi / bàn giao tài sản người này còn giữ — nhớ đối chiếu hồ sơ bàn giao.": "Use it to recall / hand over assets this person still holds — check the handover record.",
+  "Kiểm tra lại trước khi giao thêm tài sản / vật tư cho người đã nghỉ.": "Double-check before giving more assets / supplies to someone who has left.",
+  "Nhân viên đã nghỉ việc.": "This employee has left the company.",
 };

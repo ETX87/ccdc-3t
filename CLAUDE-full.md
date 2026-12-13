@@ -400,6 +400,16 @@ npm run dev:frontend    # port 5177
 Đăng nhập DEV (`🔧 Đăng nhập DEV`) chỉ hiện khi chạy qua `vite dev` (`import.meta.env.DEV`), không
 hiện trên bundle production đã build.
 
+## Nhân viên đã nghỉ trong phiếu xuất nhập (v1.015, 13/12/2026)
+
+Nguyên văn: "nhân viên đã nghỉ vẫn còn phải làm hồ sơ bàn giao + cân đối tài sản nên vẫn phải hiện trong danh sách xuất nhập tài sản (chỉ cần thêm 1 cảnh báo, đây là nhân viên đã nghỉ việc để nhắc người thao tác)".
+- `TEN_NV` (`backend/src/lib/nhanCongTy.ts`) thêm đuôi `DUOI_NGHI_VIEC` (" · Đã nghỉ việc") khi `dang_lam_viec = 0`; `boNhanCongTy` bỏ cả đuôi. Chỉ dùng hiển thị.
+- `GET /nhan-vien?gon=1` trả thêm `dang_lam_viec`, xếp người đang làm trước; frontend gửi `trang_thai=tat-ca` để lấy cả người nghỉ (GiaoNhan, ChuyenKho, KiemKe).
+- `GET /nhan-vien/cap-duoi?kem_nghi=1` thêm cấp dưới đã nghỉ còn giữ TS (chưa thanh lý / tiêu hủy) — dùng ở GiaoNhan, ChuyenKho, Nhóm của tôi, `demMenu`.
+- `quyen.ts` `trongNhom` không còn đòi cấp dưới đang làm (`laCapDuoi` giữ nguyên). `phieuGiaoNhan` `nvTonTai`, `phieuChuyenKho` kiểm `den_nhan_vien_id`: chỉ kiểm tồn tại.
+- Component `components/CanhBaoNghiViec.tsx` (`vaiTro` "giu" = thu hồi / bàn giao, "nhan" = giao thêm) — `alert-warning`, null khi đang làm. Không chặn ở đâu cả.
+- Lưu ý: đuôi tiếng Việt cả với EN / ID (server ghép).
+
 ## Giao diện Apple — khung 3 cột (v1.011, 11/12/2026) — THAY mục "Quy ước Giao diện" cũ bên dưới
 
 **Yêu cầu:** "phân tích skill giao diện apple áp dụng vào app này" → "Làm trọn bộ 3 cột" → demo được duyệt ("Sếp duyệt, làm tiếp").

@@ -81,6 +81,9 @@
 
 Đồng bộ 1 chiều từ ETX hằng ngày (0h VN) + nút "Đồng bộ ETX": tự tạo / duyệt tài khoản Nhân viên cho hồ sơ đang làm có Gmail;
 nghỉ việc → tự khoá. Nguyên tắc 1 nhân sự = 1 tài khoản; công cụ "Đổi mã / gộp hồ sơ" chuyển đủ mọi tham chiếu (xem trước rồi mới làm).
+- Nhân viên đã nghỉ vẫn giữ trong danh sách chọn của phiếu giao nhận (cấp phát / thu hồi / điều chuyển), chuyển kho cấp NV, kiểm kê —
+  để làm bàn giao / cân đối tài sản. Tên hiển thị có đuôi " · Đã nghỉ việc"; chọn người đã nghỉ thì hiện cảnh báo, KHÔNG chặn (cả server).
+  Quản lý thu hồi được từ cấp dưới đã nghỉ; "Nhóm của tôi" gồm cấp dưới đã nghỉ còn giữ tài sản.
 
 ## 8. Báo cáo
 

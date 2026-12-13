@@ -1,4 +1,5 @@
 import { t } from "../lib/i18n";
+import { CanhBaoNghiViec } from "../components/CanhBaoNghiViec";
 import { NvLink } from "../components/LienKet";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Download, ListChecks, Plus, QrCode, Search } from "lucide-react";
@@ -49,6 +50,7 @@ interface CcdcRow {
 interface NhanVienRow {
   ma_nv: string;
   ten_nv: string;
+  dang_lam_viec?: number;
 }
 interface KiemKeItem {
   id: number;
@@ -303,7 +305,7 @@ function ChiTietDot({ dot, onBack, onDoi }: { dot: DotRow; onBack: () => void; o
 
   useEffect(() => {
     loadItems();
-    Promise.all([api.get<{ rows: CcdcRow[] }>("/ccdc"), api.get<{ rows: NhanVienRow[] }>(`/nhan-vien?gon=1&cong_ty_id=${dot.cong_ty_id}`)])
+    Promise.all([api.get<{ rows: CcdcRow[] }>("/ccdc"), api.get<{ rows: NhanVienRow[] }>(`/nhan-vien?gon=1&trang_thai=tat-ca&cong_ty_id=${dot.cong_ty_id}`)])
       .then(([cc, nv]) => {
         setCcdcs(cc.rows.filter((r) => CAN_KIEM(r) && r.cong_ty_id === dot.cong_ty_id));
         setNhanViens(nv.rows);
@@ -488,6 +490,7 @@ function ChiTietDot({ dot, onBack, onDoi }: { dot: DotRow; onBack: () => void; o
               <div className="field-group">
                 <label className="field-label">{t("Người đang giữ thực tế")}</label>
                 <SearchSelect options={nhanVienOptions} value={nguoiGiu} onChange={setNguoiGiu} placeholder={t("Tìm nhân viên...")} />
+                <CanhBaoNghiViec nv={nhanViens.find((n) => n.ma_nv === nguoiGiu)} vaiTro="giu" />
               </div>
             )}
             <div className="field-group">

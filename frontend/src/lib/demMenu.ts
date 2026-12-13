@@ -27,7 +27,7 @@ export const DEM_MENU: Record<string, DemFn> = {
   // Tai san cua toi: tab mac dinh "Tai san co dinh" = /ccdc?nguoi_dang_giu=<ma NV>
   "ca-nhan": async (u) => (u.ma_nv ? tong(`/ccdc?nguoi_dang_giu=${encodeURIComponent(u.ma_nv)}&page=1`) : null),
   // Nhom cua toi: bang thanh vien = ban than + cap duoi truc tiep
-  nhom: async (u) => (await dong("/nhan-vien/cap-duoi")).length + (u.ma_nv ? 1 : 0),
+  nhom: async (u) => (await dong("/nhan-vien/cap-duoi?kem_nghi=1")).length + (u.ma_nv ? 1 : 0),
   // Cap phat & dieu chuyen TSCD: mac dinh loc ngay lap trong thang nay
   "giao-nhan": async () => (await dong<{ ngay_lap: string }>("/phieu-giao-nhan")).filter((p) => p.ngay_lap?.startsWith(thang())).length,
   // Bao hong / Thanh ly & tieu huy: mac dinh loc ngay de xuat trong nam nay

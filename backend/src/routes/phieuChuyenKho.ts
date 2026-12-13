@@ -304,7 +304,8 @@ async function kiemTraTaoGoc(db: D1Database, user: AppUser, body: CreateBody, se
     return { trangThai: "Da giao" };
   }
   if (coNv) {
-    const nv = await db.prepare("SELECT ma_nv FROM nhan_vien WHERE ma_nv = ? AND dang_lam_viec = 1").bind(body.den_nhan_vien_id).first();
+    // v1.015: NV da nghi viec van chon duoc (giao dien canh bao "Da nghi viec") - khong chan.
+    const nv = await db.prepare("SELECT ma_nv FROM nhan_vien WHERE ma_nv = ?").bind(body.den_nhan_vien_id).first();
     if (!nv) return { error: "NHAN_VIEN_NOT_FOUND" };
     // Nhan vien kiem nhiem nhieu cong ty nhan duoc tu kho cua MOI cong ty ho thuoc ve.
     if (!seThemNv && !(await nvThuocCongTy(db, body.den_nhan_vien_id!, tu.cong_ty_id))) return { error: "NHAN_VIEN_KHAC_CONG_TY" };

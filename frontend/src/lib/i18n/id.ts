@@ -2022,4 +2022,7 @@ export const ID: Record<string, string> = {
   "{x} việc đang chờ bạn · {y} việc quá hạn": "{x} tugas menunggu Anda · {y} terlambat",
   "{x}% tổng tài sản": "{x}% dari total aset",
   "Tổng số dòng của danh sách khi mở (theo bộ lọc mặc định)": "Total baris daftar saat dibuka (filter bawaan)",
+  "Dùng để thu hồi / bàn giao tài sản người này còn giữ — nhớ đối chiếu hồ sơ bàn giao.": "Gunakan untuk menarik / serah terima aset yang masih dipegang orang ini — cocokkan dengan berkas serah terima.",
+  "Kiểm tra lại trước khi giao thêm tài sản / vật tư cho người đã nghỉ.": "Periksa lagi sebelum memberi aset / barang lagi kepada orang yang sudah keluar.",
+  "Nhân viên đã nghỉ việc.": "Karyawan ini sudah keluar.",
 };

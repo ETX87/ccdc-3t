@@ -105,11 +105,12 @@ nhanVien.get("/", async (c) => {
   if (q("gon") === "1") {
     // cong_ty_ids = cong ty chinh + kiem nhiem (o chon nguoi nhan trong form loc theo cong ty kho bang danh sach nay).
     const { results } = await c.env.DB.prepare(
-      `SELECT n.ma_nv, ${TEN_NV("n")} AS ten_nv, n.cong_ty_id, (SELECT group_concat(v.cong_ty_id) FROM v_nv_cong_ty v WHERE v.ma_nv = n.ma_nv) AS cts
-       FROM nhan_vien n WHERE ${where} ORDER BY n.ten_nv`,
+      // v1.015: o chon trong phieu xuat / nhap goi ?gon=1&trang_thai=tat-ca (ca NV da nghi - ban giao tai san); dang_lam_viec de giao dien canh bao.
+      `SELECT n.ma_nv, ${TEN_NV("n")} AS ten_nv, n.cong_ty_id, n.dang_lam_viec, (SELECT group_concat(v.cong_ty_id) FROM v_nv_cong_ty v WHERE v.ma_nv = n.ma_nv) AS cts
+       FROM nhan_vien n WHERE ${where} ORDER BY n.dang_lam_viec DESC, n.ten_nv`,
     )
       .bind(...binds)
-      .all<{ ma_nv: string; ten_nv: string; cong_ty_id: number; cts: string | null }>();
+      .all<{ ma_nv: string; ten_nv: string; cong_ty_id: number; dang_lam_viec: number; cts: string | null }>();
     return c.json({ rows: results.map(({ cts, ...n }) => ({ ...n, cong_ty_ids: (cts ?? String(n.cong_ty_id)).split(",").map(Number) })) });
   }
 
@@ -170,11 +171,14 @@ nhanVien.get("/cap-duoi", async (c) => {
   const ql = qlParam && (user.vai_tro === "Admin" || user.vai_tro === "HCNS") ? qlParam : user.ma_nv;
   if (!ql) return c.json({ rows: [] });
   const { results } = await c.env.DB.prepare(
-    `SELECT n.ma_nv, ${TEN_NV("n")} AS ten_nv, n.bo_phan, n.chuc_vu, n.email_dang_nhap,
+    // v1.015 ?kem_nghi=1: them cap duoi DA NGHI VIEC con giu tai san (quan ly thu hoi / dieu chuyen khi ban giao).
+    `SELECT n.ma_nv, ${TEN_NV("n")} AS ten_nv, n.bo_phan, n.chuc_vu, n.email_dang_nhap, n.dang_lam_viec,
             (SELECT COUNT(*) FROM ccdc c WHERE c.nguoi_dang_giu = n.ma_nv AND c.vo_hieu_hoa = 0) AS so_ts_dang_giu
-     FROM nhan_vien n WHERE n.quan_ly_id = ? AND n.dang_lam_viec = 1 ORDER BY n.ten_nv`,
+     FROM nhan_vien n WHERE n.quan_ly_id = ? AND (n.dang_lam_viec = 1 OR (? = 1 AND EXISTS (SELECT 1 FROM ccdc c WHERE c.nguoi_dang_giu = n.ma_nv AND c.vo_hieu_hoa = 0
+       AND c.trang_thai_hien_tai NOT IN ('Da thanh ly', 'Da tieu huy'))))
+     ORDER BY n.dang_lam_viec DESC, n.ten_nv`,
   )
-    .bind(ql)
+    .bind(ql, c.req.query("kem_nghi") === "1" ? 1 : 0)
     .all();
   return c.json({ rows: results });
 });

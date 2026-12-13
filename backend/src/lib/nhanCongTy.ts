@@ -14,11 +14,16 @@ export const MA_CT_NV = (a: string) =>
   `((SELECT ma FROM cong_ty WHERE id = ${a}.cong_ty_id) || COALESCE((SELECT '·' || group_concat(ct.ma, '·') FROM nhan_vien_cong_ty x
      JOIN cong_ty ct ON ct.id = x.cong_ty_id WHERE x.ma_nv = ${a}.ma_nv AND x.cong_ty_id != ${a}.cong_ty_id), ''))`;
 
-/** SQL: ten nhan vien kem ma cong ty. `a` = alias bang nhan_vien. */
-export const TEN_NV = (a: string) => `('[' || ${MA_CT_NV(a)} || '] ' || ${a}.ten_nv)`;
+/** Duoi ten NV da nghi viec (v1.015, chu he thong 13/12/2026: "nhan vien da nghi van con phai lam ho so ban giao + can doi tai san nen van
+ *  phai hien trong danh sach xuat nhap tai san, chi can them 1 canh bao") - hien o MOI bang / o chon / tim kiem qua TEN_NV. */
+export const DUOI_NGHI_VIEC = " · Đã nghỉ việc";
+
+/** SQL: ten nhan vien kem ma cong ty (+ duoi "· Da nghi viec" khi dang_lam_viec = 0). `a` = alias bang nhan_vien. */
+export const TEN_NV = (a: string) =>
+  `('[' || ${MA_CT_NV(a)} || '] ' || ${a}.ten_nv || CASE WHEN ${a}.dang_lam_viec = 0 THEN '${DUOI_NGHI_VIEC}' ELSE '' END)`;
 
 /** Bo nhan "[..] " dau chuoi (vd ten kho dan tu file Excel xuat ra) de so khop voi ten goc. */
-export const boNhanCongTy = (s: string) => s.replace(/^\s*\[[^\]]*\]\s*/, "");
+export const boNhanCongTy = (s: string) => s.replace(/^\s*\[[^\]]*\]\s*/, "").replace(DUOI_NGHI_VIEC, "").trim();
 
 /**
  * SQL: ma NV + ten (co nhan cong ty) cua TAI KHOAN email o cot `cot` (nguoi lap / nguoi xu ly / nguoi kiem ke) - de giao

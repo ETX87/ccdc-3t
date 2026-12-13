@@ -1,4 +1,5 @@
 import { t } from "../lib/i18n";
+import { CanhBaoNghiViec } from "../components/CanhBaoNghiViec";
 import { NvLink } from "../components/LienKet";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -32,6 +33,7 @@ import { MaCopy } from "../components/MaCopy";
 interface NhanVienRow {
   ma_nv: string;
   ten_nv: string;
+  dang_lam_viec?: number;
   cong_ty_id?: number;
   cong_ty_ids?: number[];
 }
@@ -310,11 +312,11 @@ function LapPhieuModal({
 
   useEffect(() => {
     Promise.all([
-      api.get<{ rows: NhanVienRow[] }>("/nhan-vien?gon=1"),
+      api.get<{ rows: NhanVienRow[] }>("/nhan-vien?gon=1&trang_thai=tat-ca"), // v1.015 ca NV da nghi (ban giao) - canh bao khi chon
       api.get<{ rows: CcdcRow[] }>("/ccdc"),
       // Kho nhan cua phieu Chuyen kho: moi cong ty (khac cong ty = chuyen cong ty, KT duyet).
       api.get<{ rows: KhoRow[] }>("/kho/dich"),
-      api.get<{ rows: NhanVienRow[] }>("/nhan-vien/cap-duoi"),
+      api.get<{ rows: NhanVienRow[] }>("/nhan-vien/cap-duoi?kem_nghi=1"),
     ])
       .then(([nv, cc, k, cd]) => {
         // QL thuan: chi chinh minh + cap duoi truc tiep.
@@ -441,6 +443,7 @@ function LapPhieuModal({
                 ) : null
               }
             />
+            <CanhBaoNghiViec nv={nhanViens.find((n) => n.ma_nv === nhanVienId)} vaiTro={loai === "Cap phat" ? "nhan" : "giu"} />
           </div>
         )}
         {loai === "Dieu chuyen" && (
@@ -455,6 +458,7 @@ function LapPhieuModal({
                 <GoiYNvCongTyKhac gon search={q} congTyId={ctNguoiGiu} onDaThem={() => setTaiNv((x) => x + 1)} onChon={(nv, ct) => setNvKhac({ nv, ct, o: "moi" })} />
               )}
             />
+            <CanhBaoNghiViec nv={nhanViens.find((n) => n.ma_nv === nhanVienMoiId)} vaiTro="nhan" />
           </div>
         )}
         {(loai === "Thu hoi" || loai === "Chuyen kho") && (

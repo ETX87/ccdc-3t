@@ -134,9 +134,10 @@ interface CreateBody {
   items?: CreateItem[];
 }
 
+// v1.015: nhan vien DA NGHI VIEC van chon duoc (ban giao / can doi tai san) - giao dien canh bao, server khong chan.
 async function nvTonTai(db: D1Database, maNv: string | null | undefined) {
   if (!maNv) return false;
-  return !!(await db.prepare("SELECT 1 AS ok FROM nhan_vien WHERE ma_nv = ? AND dang_lam_viec = 1").bind(maNv).first());
+  return !!(await db.prepare("SELECT 1 AS ok FROM nhan_vien WHERE ma_nv = ?").bind(maNv).first());
 }
 
 /** Nhan vien thuoc cong ty (ke ca kiem nhiem - lib/nvCongTy.ts). */

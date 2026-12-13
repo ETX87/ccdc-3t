@@ -3,6 +3,26 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 13/12/2026 — v1.015: Nhân viên đã nghỉ vẫn chọn được trong phiếu xuất nhập + cảnh báo
+
+**Yêu cầu (nguyên văn):** "nhân viên đã nghỉ vẫn còn phải làm hồ sơ bàn giao + cân đối tài sản nên vẫn phải hiện trong danh sách xuất nhập tài sản
+(chỉ cần thêm 1 cảnh báo, đây là nhân viên đã nghỉ việc để nhắc người thao tác)".
+Bối cảnh: hỏi vì sao không tìm thấy "Thị Đào" — hồ sơ NS-051 bị đồng bộ ETX chuyển nghỉ việc ngày 20/11/2026 nhưng vẫn còn giữ 3 tài sản.
+
+**Đã làm:**
+- Tên nhân viên hiển thị (hàm `TEN_NV`) tự thêm đuôi " · Đã nghỉ việc" khi hồ sơ đã nghỉ → thấy ở mọi danh sách / phiếu / báo cáo.
+- Cấp phát & điều chuyển (phiếu giao nhận), Chuyển kho / cấp vật tư cho NV, Kiểm kê (người giữ thực tế): danh sách chọn nhân viên gồm cả người đã nghỉ
+  (xếp sau người đang làm); chọn người đã nghỉ → khung cảnh báo cam "Nhân viên đã nghỉ việc." + câu nhắc (thu hồi / bàn giao: đối chiếu hồ sơ bàn giao;
+  giao thêm: kiểm tra lại trước khi giao). Chỉ cảnh báo, không chặn.
+- Server bỏ điều kiện "đang làm việc" khi kiểm nhân viên trong phiếu giao nhận / chuyển kho (chỉ kiểm tồn tại); Quản lý vẫn thu hồi được tài sản từ cấp dưới đã nghỉ.
+- Nhóm của tôi + số đếm menu: thêm cấp dưới đã nghỉ còn giữ tài sản. Báo cáo Theo nhân viên bỏ nhãn "Đã nghỉ" trùng (tên đã có đuôi).
+
+**Kiểm thử (local, bản sao dữ liệu):** typecheck FE / BE xanh, build xanh, bản dịch EN / ID thiếu 0. API danh sách NV gồm người nghỉ (NS-640, đuôi đúng);
+phiếu Cấp phát chọn NS-640 → hiện cảnh báo "giao thêm"; phiếu Thu hồi chọn NS-640 → cảnh báo "thu hồi / bàn giao" + 2 tài sản họ đang giữ hiện để chọn (không bấm lưu).
+
+**Còn dở / lưu ý:** đuôi " · Đã nghỉ việc" do server ghép nên giao diện EN / ID vẫn thấy tiếng Việt. Tìm nhân viên chữ thường có dấu ("thị đào") ở màn
+Nhân viên chưa ra (SQLite chỉ gập hoa / thường chữ không dấu) — chưa sửa, chờ quyết định.
+
 ## 13/12/2026 — v1.014: Số tổng xám cạnh mục menu + sửa tô menu ở báo cáo
 
 **Đã lên bản thật 19:05 13/12/2026 (giờ VN)** · v1.014 · commit 9923ccc · Worker version b0a79deb · không có migration · kèm 4 PDF hướng dẫn. Kiểm: trang chủ / `/api/health` 200, bundle `index-C5XIcurM.js`, PDF chưa đăng nhập → 401.

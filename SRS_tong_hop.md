@@ -47,4 +47,5 @@ tự tạo từ ETX.
 - Không dùng hộp thoại trình duyệt (`prompt/alert/confirm`), dùng Modal.
 - Đa ngôn ngữ VI / EN / ID; PWA cài được lên điện thoại; quét QR cần HTTPS, luôn có ô nhập mã tay.
 - Mọi thời gian theo giờ Việt Nam; nút Back đóng popup trước rồi mới về màn trước.
+- Nhân viên đã nghỉ việc vẫn chọn được trong phiếu xuất nhập tài sản / vật tư và kiểm kê (bàn giao, cân đối tài sản) — có cảnh báo nhắc người thao tác, không chặn.
 - Thay đổi chứng từ đã duyệt không tự sửa — chỉ qua phiếu điều chỉnh có duyệt.

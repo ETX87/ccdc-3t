@@ -173,3 +173,65 @@ body:has(.modal-overlay) .gd .pop{z-index:1102}
 .gd .rsheet .ev .w{color:var(--ink5,#86868b);font-size:12px}
 .gd .rsheet .alist{display:flex;flex-direction:column;gap:8px}
 .gd .rsheet .alist .btn{justify-content:flex-start;text-decoration:none}
+
+/* ===== MAT DO GON (v1.016, chu he thong 14/12/2026: "thu gon giao dien lai... tiet kiem dien tich hon") =====
+   Ghi de khoang cach cua demo.css cho may tinh: thanh tren, vung cuon, the, the viec, KPI, tieu de muc, bang, thanh day, menu. */
+@media (min-width:980px){
+  .gd .app:not(.c2off){--dl:284px;grid-template-columns:76px 208px minmax(0,1fr)}
+  .gd .side .grp{padding:10px 12px 3px}
+  .gd .side .it{padding:5px 10px 5px 12px;font-size:13px}
+  .gd .side .it.on::before{top:6px;bottom:6px}
+  .gd .nav a{padding:6px 0 5px}
+  .gd .top{padding:7px 16px 0;gap:10px}
+  .gd .top>*{margin-bottom:7px}
+  .gd .scroll{padding:10px 16px 84px}
+  .gd .main.nodock .scroll{padding-bottom:20px}
+  .gd .dock{padding:7px 16px calc(7px + env(safe-area-inset-bottom))}
+}
+.gd-p .sec{margin:12px 2px 6px;font-size:11.5px}
+.gd-p .sec:first-child{margin-top:0}
+.gd-p .tbar{margin:12px 2px 6px}
+.gd-p .g2,.gd-p .g3{gap:10px}
+.gd-p .g4{gap:10px}
+.gd-p .wrapd{gap:10px}
+.gd-p .card{padding:12px 14px;border-radius:16px}
+.gd-p .card h3{margin:0 0 8px;font-size:14.5px}
+.gd-p .vc{padding:9px 13px;gap:1px;border-radius:14px}
+.gd-p .vc .h{font-size:13px;align-items:center}
+.gd-p .vc .h b{font-size:20px;line-height:1.15}
+.gd-p .vc .r{font-size:12px;line-height:1.4}
+.gd-p .kpi{padding:7px 12px;border-radius:12px}
+.gd-p .kpi .l{font-size:10.5px}
+.gd-p .kpi b{font-size:19px;line-height:1.15;margin-top:0}
+.gd-p .kpi .s{font-size:11px}
+.gd-p .tbl th{padding:6px 9px}
+.gd-p .tbl td{padding:6px 9px}
+.gd-p .box h4{padding:8px 14px}
+.gd-p .box dl{padding:2px 14px 6px;font-size:13px}
+.gd-p .box dt,.gd-p .box dd{padding:5px 0}
+.gd-p .bars{gap:5px}
+.gd-p .flow{padding:0 0 2px}
+.man-cu .kpi-card{padding:7px 12px}
+.man-cu .kpi-value{font-size:19px}
+.man-cu .dashboard-container{gap:10px}
+.man-cu .content-card,.man-cu .task-card-full{padding:12px 14px;border-radius:16px}
+.man-cu .card-header{margin-bottom:8px}
+.man-cu .card-title{font-size:14.5px}
+.gd-p .dai-luong{padding:9px 14px 6px}
+.gd-p .fhead{margin-bottom:4px}
+.gd-p .fhead h3{font-size:14px}
+/* the KPI man cu: icon nho ben trai, 3 dong chu ben phai (tu ~130px xuong ~70px) */
+.man-cu .kpi-card{flex-direction:row;align-items:flex-start;gap:10px;min-height:0}
+.man-cu .kpi-card .kpi-icon-wrap{width:26px;height:26px;border-radius:8px;margin:2px 0 0;flex:none}
+.man-cu .kpi-card .kpi-icon-wrap svg{width:14px;height:14px}
+.man-cu .kpi-card .kpi-body{min-width:0;flex:1}
+.man-cu .kpi-card .kpi-label{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:16px}
+.man-cu .kpi-card .kpi-value{line-height:1.2;margin:0}
+.man-cu .kpi-card .kpi-trend,.man-cu .kpi-card .kpi-subtext{display:inline;font-size:11px;margin:0}
+.man-cu .kpi-card .kpi-trend+.kpi-subtext::before{content:" · "}
+.man-cu .kpi-grid{gap:10px;margin-bottom:10px}
+@media (max-width:979px){
+  .man-cu .kpi-card .kpi-subtext{display:none}
+  .man-cu .kpi-card .kpi-trend{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .man-cu .kpi-card .kpi-icon-wrap{display:none}
+}

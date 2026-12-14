@@ -3,6 +3,20 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 14/12/2026 — v1.016: Thu gọn giao diện (mật độ gọn, tiết kiệm diện tích)
+
+**Yêu cầu (nguyên văn):** "thu gọn giao diện lại, skill chung sửa lại, các giao diện tiết kiêm diện tích hơn" (kèm ảnh màn Tổng quan).
+
+**Đã làm:**
+- Khối `MAT DO GON` cuối `gd/bo-sung.css` (áp cả app, không sửa `demo.css` tự sinh): cột menu 228 → 208px, mục menu thấp hơn, thanh trên 68 → 60px, thanh việc đáy 53 → 43px,
+  vùng nội dung lề 22 → 16px; tiêu đề mục, lưới (16 → 10px), thẻ (đệm 18×20 → 12×14), thẻ việc (130 → 94px), KPI (76 → 67px), dải trạng thái (117 → 101px), ô bảng (9×10 → 6×9).
+- Thẻ KPI màn cũ (Phiếu tiêu hao, Kho…): icon nhỏ bên trái, dòng phụ gộp 1 dòng (130 → ~100px); điện thoại ẩn icon + dòng phụ thứ 2.
+- Tổng quan: 4 thẻ việc trải đủ chiều ngang (auto-fit, hết cột trống bên phải).
+- Skill chung: `khung-giao-dien-3t` (kit `bo-sung.css` + `Khoi.tsx`, luật "Mật độ gọn" trong SKILL.md) và `giao-dien-apple` (số KPI, bo góc, khoảng cách) sửa theo cùng số đo.
+
+**Kiểm thử (local):** đo bằng script ở 1536px: nội dung Tổng quan tới biểu đồ ngắn hơn ~120px; màn Phiếu tiêu hao KPI thấp hơn ~30px; điện thoại 390px không tràn ngang, KPI 1 dòng phụ.
+Typecheck + build xanh.
+
 ## 13/12/2026 — v1.015: Nhân viên đã nghỉ vẫn chọn được trong phiếu xuất nhập + cảnh báo
 
 **Đã lên bản thật 19:25 13/12/2026 (giờ VN)** · v1.015 · commit f43404f · Worker version 3a2e1534 · không có migration · kèm 4 PDF hướng dẫn. Kiểm: trang chủ / `/api/health` 200, bundle `index-C6jO1ZXt.js` chứa 1.015, PDF chưa đăng nhập → 401.

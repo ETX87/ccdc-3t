@@ -35,7 +35,7 @@ tự tạo từ ETX.
 ## 4. Yêu cầu chung
 
 - Giao diện phong cách Apple khung 3 cột (sếp duyệt 11/12/2026, bản gốc `docs/demo-apple/demo-ccdc-apple.html`): cột icon teal theo nhóm menu, cột menu con có số việc,
-  thanh trên chứa tiêu đề + tab + công cụ tìm / lọc / Excel (1 dòng), nút tác động ở thanh đáy cố định, mọi mã có nút sao chép; điện thoại < 980px: thanh teal + lưới menu, bảng thành thẻ.
+  thanh trên chứa tiêu đề + tab + công cụ tìm / lọc / Excel (1 dòng), mật độ gọn (14/12/2026: thẻ / KPI / khoảng cách nhỏ, ưu tiên diện tích cho bảng), nút tác động ở thanh đáy cố định, mọi mã có nút sao chép; điện thoại < 980px: thanh teal + lưới menu, bảng thành thẻ.
 
 - Mọi bảng danh sách dùng bảng dùng chung `gd/Bang` (`BangDemo`): lọc + sắp xếp trên tiêu đề cột (chữ tìm không dấu, giá trị chọn nhiều, ngày / số
   theo khoảng), chip đang lọc + ×, "x / y dòng", ☆ bộ lọc lưu trên máy, Cột ▾, Excel mọi cột đúng dòng đang lọc, điện thoại thành thẻ.

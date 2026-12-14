@@ -400,6 +400,14 @@ npm run dev:frontend    # port 5177
 Đăng nhập DEV (`🔧 Đăng nhập DEV`) chỉ hiện khi chạy qua `vite dev` (`import.meta.env.DEV`), không
 hiện trên bundle production đã build.
 
+## Mật độ gọn (v1.016, 14/12/2026)
+
+Nguyên văn: "thu gọn giao diện lại, skill chung sửa lại, các giao diện tiết kiêm diện tích hơn".
+- Khối `MAT DO GON` cuối `frontend/src/gd/bo-sung.css` ghi đè khoảng cách `demo.css` (tự sinh, không sửa tay). Máy tính: `.gd .app:not(.c2off){--dl:284px;grid-template-columns:76px 208px …}`
+  (thanh việc `left:var(--dl)` theo), thanh trên / thanh việc đệm 7×16, `.scroll` 10×16. Mọi cỡ: `.sec`, `.card`, `.vc`, `.kpi`, `.tbl td/th`, `.box`, `.dai-luong` (DaiLuong bỏ padding inline).
+- Lớp phủ màn cũ: `.man-cu .kpi-card` nằm ngang (icon 26px trái), `.kpi-trend` + `.kpi-subtext` gộp 1 dòng; ≤979px ẩn icon + subtext.
+- Cùng số đo đã đưa vào skill chung `khung-giao-dien-3t` (kit + SKILL.md mục "Mật độ gọn") và `giao-dien-apple`. Màn mới không tự đặt đệm lớn hơn.
+
 ## Nhân viên đã nghỉ trong phiếu xuất nhập (v1.015, 13/12/2026)
 
 Nguyên văn: "nhân viên đã nghỉ vẫn còn phải làm hồ sơ bàn giao + cân đối tài sản nên vẫn phải hiện trong danh sách xuất nhập tài sản (chỉ cần thêm 1 cảnh báo, đây là nhân viên đã nghỉ việc để nhắc người thao tác)".

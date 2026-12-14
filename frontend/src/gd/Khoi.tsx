@@ -71,7 +71,7 @@ export function DaiLuong({ tieuDe = t("Theo giai đoạn"), defs, dem, loi, chon
 }) {
   const d = chon ? defs.find((x) => x.k === chon) : null;
   return (
-    <div className="card" style={{ padding: "16px 18px 12px" }}>
+    <div className="card dai-luong">
       <div className="fhead"><h3>{tieuDe}</h3><span className="badge">{d ? t("Đang lọc: {k} · {l}", { k: d.k, l: d.l }).replace(d.k === d.l ? ` · ${d.l}` : "\u0000", "") : t("Bấm 1 mốc để lọc")}</span><div className="sp" />
         {d && <button className="lnk" onClick={() => onChon(null)}>{t("Bỏ lọc ×")}</button>}</div>
       <div className={`flow${defs.length > 8 ? " many" : ""}`}>

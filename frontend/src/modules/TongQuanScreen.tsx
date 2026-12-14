@@ -233,7 +233,7 @@ export function TongQuanScreen() {
       {loi && <div className="alert alert-error">{loi}</div>}
 
       <div className="sec">{t("Việc cần xử lý của bạn")} {rows.length > 0 && <span className="badge b-err">{rows.length}</span>}</div>
-      <div className="g4" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))" }}>
+      <div className="g4" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))" }}>
         {theViec.map((v) => (
           <TheViec key={v.k} l={v.l} c={v.c} cam={!v.qua} dong={v.dong} onClick={() => navigate("viec-can-lam", { tab: v.k })} />
         ))}
@@ -253,7 +253,7 @@ export function TongQuanScreen() {
         <Kpi l={t("Vật tư dưới tối thiểu")} v={fmtSo(cb("duoi-ton-toi-thieu"))} s={t("gồm hết hàng + dưới mức")} cls="red" onClick={diToi("canh-bao", { loai: "duoi-ton-toi-thieu" })} />
       </div>
 
-      <div style={{ height: 14 }} />
+      <div style={{ height: 10 }} />
       {ttDefs.length > 0 && (
         <DaiLuong
           tieuDe={t("Tài sản theo trạng thái")}
@@ -265,7 +265,7 @@ export function TongQuanScreen() {
         />
       )}
 
-      <div className="g2" style={{ marginTop: 14 }}>
+      <div className="g2" style={{ marginTop: 10 }}>
         <div className="card">
           <h3>
             {t("Giá trị tài sản theo tháng")}

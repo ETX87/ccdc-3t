@@ -5,6 +5,8 @@
 
 ## 14/12/2026 — v1.016: Thu gọn giao diện (mật độ gọn, tiết kiệm diện tích)
 
+**Đã lên bản thật 14:44 14/12/2026 (giờ VN)** · v1.016 · commit 296bc36 · Worker version 2ee9c72f · không có migration · kèm 4 PDF hướng dẫn. Kiểm: trang chủ / `/api/health` 200, bundle `index-D73Y0Yej.js` chứa 1.016, CSS mới có khối mật độ gọn, PDF chưa đăng nhập → 401.
+
 **Yêu cầu (nguyên văn):** "thu gọn giao diện lại, skill chung sửa lại, các giao diện tiết kiêm diện tích hơn" (kèm ảnh màn Tổng quan).
 
 **Đã làm:**

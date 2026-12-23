@@ -3,6 +3,18 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 23/12/2026 — BRD: Đẩy "Việc cần làm" lên App Nhiệm vụ eOffice (chờ duyệt, chưa sửa code)
+
+**Yêu cầu (nguyên văn):** "Tạo lại BRD cho \"Đẩy 'Việc cần làm' của app CCDC lên App Nhiệm vụ eOffice\""
+
+**Đã làm:** soạn `BRD_day_viec_can_lam_len_App_Nhiem_vu.md` theo mẫu chuẩn "BẢN NHÁP YÊU CẦU NGHIỆP VỤ (BRD)" (dòng đầu `**Làn:** đầy đủ`): hiện trạng,
+cách làm (dùng lại đúng danh sách Việc cần làm, gửi theo sự kiện + định kỳ, nút Admin, dự phòng khi cổng lỗi), người nhận theo từng vai, bảo mật tiêu đề,
+4 câu xin Giám đốc chốt (gửi cho nhân viên thường? mọi công ty? cảnh báo? mỗi phiếu 1 dòng?), ảnh hưởng, chi phí ~2 ngày, cách kiểm.
+
+**Kiểm thử:** chỉ truy vấn đọc D1 thật lấy số liệu (3 phiếu giao nhận chờ nhân viên xác nhận, cả 3 quá 48 giờ). Không đổi code / dữ liệu.
+
+**Còn dở:** đưa BRD lên Mây xin mã MAY + Giám đốc duyệt; duyệt xong lưu vào `docs/yeu-cau/MAY-xxxxx.md` rồi mới làm.
+
 ## 14/12/2026 — v1.016: Thu gọn giao diện (mật độ gọn, tiết kiệm diện tích)
 
 **Đã lên bản thật 14:44 14/12/2026 (giờ VN)** · v1.016 · commit 296bc36 · Worker version 2ee9c72f · không có migration · kèm 4 PDF hướng dẫn. Kiểm: trang chủ / `/api/health` 200, bundle `index-D73Y0Yej.js` chứa 1.016, CSS mới có khối mật độ gọn, PDF chưa đăng nhập → 401.

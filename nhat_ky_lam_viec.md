@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 23/12/2026 — BRD chuyển sang MẪU CHUẨN HTML (bản 2, chờ duyệt, chưa sửa code)
+
+**Yêu cầu (nguyên văn):** "kiểm tra mẫu BRD này: rồi tiến hành thay đổi format BRD theo mẫu chuẩn và lưu lại sau này tất cả BRD theo mẫu chuẩn" + mẫu https://du-lieu-kho-ktv.web.app/thiet-ke/kiem-ke-kho.html
+
+**Đã làm:** viết lại BRD Đẩy Việc cần làm lên App Nhiệm vụ eOffice thành trang HTML theo mẫu chuẩn (nhãn Bản · Làn · Thay bản → bảng các bước → từng bước: ai · ở đâu · hạn · trạng thái · app ghi, thao tác bấm gì, màn hình máy tính + điện thoại → phân quyền → ảnh hưởng · chi phí · nghiệm thu → còn xin Giám đốc chốt kiểu A / B). File `thiet-ke/day-viec-can-lam-app-nhiem-vu.html` (+ `.spec.py` để dựng lại bằng `~/.claude/mau-BRD/dung_brd.py`). Gỡ bản chữ cũ `BRD_day_viec_can_lam_len_App_Nhiem_vu.md` (còn trong lịch sử Git). Nội dung, số liệu, câu hỏi giữ như bản 1.
+
+**Kiểm thử:** dựng HTML, mở xem từng màn hình (không vỡ khung). Không đổi code / dữ liệu.
+
+**Còn dở:** chờ Giám đốc duyệt; đưa lên Mây xin mã MAY.
+
 ## 23/12/2026 — BRD: Đẩy "Việc cần làm" lên App Nhiệm vụ eOffice (chờ duyệt, chưa sửa code)
 
 **Yêu cầu (nguyên văn):** "Tạo lại BRD cho \"Đẩy 'Việc cần làm' của app CCDC lên App Nhiệm vụ eOffice\""

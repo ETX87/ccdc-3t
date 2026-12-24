@@ -5,7 +5,10 @@
 
 ## 24/12/2026 — 3TNV-2601316: v1.017 Đẩy "Việc cần làm" lên App Nhiệm vụ eOffice
 
-**CHƯA lên bản thật** · v1.017 · có migration 0023 (chỉ thêm bảng + 1 chỉ mục) · cần cài secret `TASK_FEED_KEY`.
+**Đã lên bản thật 15:45 24/12/2026 (giờ VN) và ĐÃ BẬT GỬI** (yêu cầu "deploy và bật luôn") · v1.017 · commit 2b9f52a · Worker version 54aca456 · migration 0023 · secret `TASK_FEED_KEY` đã cài · sao lưu D1 trước khi migrate.
+
+**Kiểm bản thật:** trang chủ / `/api/health` 200, API Admin khi chưa đăng nhập 401. Lần gửi đầu 15:57 (do nhân viên xác nhận phiếu, trước cả lượt định kỳ): app gửi 846 việc / 293 người, cổng thật giữ đúng 846 việc / 293 người, 0 người không rõ, 0 lỗi;
+gồm 825 cấp phát tiêu hao chờ NV xác nhận, 15 nhận chuyển kho, 3 chờ KT duyệt, 2 cấp phát TSCĐ, 1 bị từ chối. Lần đầu cổng không bắn thông báo.
 
 **Yêu cầu (nguyên văn):** "nhiệm này này không cần mã MAY vì đã có sẵn cổng API theo yêu cầu từ giám đốc" → chủ hệ thống quyết định làm việc này không cần mã `MAY-`, theo dõi bằng mã 3TNV-2601316.
 
@@ -22,7 +25,7 @@ không bật được khi khoá hỏng; cron chạy; nhân viên gọi API Admin
 
 **Cần biết trước khi bật (đọc D1 thật 24/12):** ngoài 3 phiếu giao nhận TSCĐ nêu trong BRD, còn **939 phiếu cấp phát tiêu hao** nhân viên chưa xác nhận (334 người; 285 người đang làm có tài khoản sẽ nhận việc).
 
-**Còn dở:** chủ hệ thống đồng ý → migrate, cài khoá, deploy, Admin bật gửi, thử với người thật.
+**Còn dở:** người thật mở App Nhiệm vụ bấm thử 1 việc; kết nối lại Gmail / Drive (Cấu hình); lịch email chạy tối thứ Tư thay vì thứ Năm.
 
 ## 24/12/2026 — 3TNV-2601316: BRD bản 3, chủ hệ thống chốt 4 câu (chờ mã Mây, chưa sửa code)
 

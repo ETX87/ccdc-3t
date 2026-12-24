@@ -33,7 +33,7 @@ VIEC_CAN_LAM = ('<div class="mk">' + RAIL("Việc cần làm") + '<div class="me
 
 BRD = {
     "ten": "Đẩy “Việc cần làm” của app CCDC lên App Nhiệm vụ eOffice",
-    "ban": 2, "ngay": "23/12/2026", "lan": "đầy đủ", "ma_may": "3TNV-2601316", "thay": "Thay bản 1 (chữ)", "trang_thai": "Chờ Giám đốc duyệt",
+    "ban": 3, "ngay": "24/12/2026", "lan": "đầy đủ", "ma_may": "3TNV-2601316", "thay": "Thay bản 2", "trang_thai": "Đã chốt nội dung · chờ mã Mây",
     "phu": "App CCDC 3T ⇒ Cổng nhiệm vụ ⇒ App Nhiệm vụ eOffice (tab Liên kết, khối “CCDC”). Mỗi bước: thẻ đầu (ai · ở đâu · khi nào · kết quả · app ghi), "
            "thao tác theo thứ tự, màn hình máy tính và điện thoại. Mã phiếu, tên minh hoạ; số tổng là số thật ngày 23/12/2026.",
     "hien_trang": [
@@ -99,7 +99,7 @@ BRD = {
                   "html": '<div class="bang"><table><tr><th>Loại việc</th><th>Người nhận</th><th>Tiêu đề mẫu trên App Nhiệm vụ</th><th>Gỡ khi</th></tr>'
                           '<tr><td>Chờ KT duyệt: nhập mua tiêu hao, điều chỉnh tồn, chuyển công ty (vật tư / TSCĐ), báo hỏng, thanh lý, tiêu huỷ</td><td><b>Từng Kế toán</b> của công ty có phiếu (trừ người lập)</td><td>[3T] NM-000210 · Duyệt nhập mua · 12 mặt hàng</td><td>Duyệt / từ chối</td></tr>'
                           '<tr><td>Nhận chuyển kho · thu hồi / chuyển TSCĐ về kho</td><td><b>Thủ kho / người nhận</b> của kho</td><td>[NSKX] CK-000456 · Nhận chuyển kho · 5 mặt hàng</td><td>Nhận / từ chối</td></tr>'
-                          '<tr><td>Nhận cấp phát / điều chuyển TSCĐ · cấp phát tiêu hao</td><td><b>Nhân viên</b> được cấp (chờ chốt câu 1)</td><td>[3T] GN-000123 · Xác nhận nhận cấp phát TSCĐ · 1 tài sản</td><td>Xác nhận / từ chối</td></tr>'
+                          '<tr><td>Nhận cấp phát / điều chuyển TSCĐ · cấp phát tiêu hao</td><td><b>Nhân viên</b> được cấp</td><td>[3T] GN-000123 · Xác nhận nhận cấp phát TSCĐ · 1 tài sản</td><td>Xác nhận / từ chối</td></tr>'
                           '<tr><td>Hoàn tất thanh lý / tiêu huỷ đã duyệt · đợt kiểm kê đang làm</td><td><b>Từng HCNS</b> của công ty</td><td>[3T] XL-000031 · Hoàn tất thanh lý · 3 tài sản</td><td>Hoàn tất / đóng đợt</td></tr>'
                           '<tr><td>Tài sản hỏng chờ đề xuất xử lý</td><td><b>Từng HCNS</b></td><td>[3T] Tài sản hỏng chờ xử lý (gộp · 4 tài sản)</td><td>Hết tài sản hỏng</td></tr>'
                           '<tr><td>Phiếu bị từ chối</td><td><b>Người lập phiếu</b></td><td>[3T] CK-000450 · Phiếu bị từ chối · sửa / gửi lại</td><td>Gửi lại / đánh dấu đã xử lý</td></tr>'
@@ -115,16 +115,11 @@ BRD = {
         ("Cách kiểm", "Số việc trên App Nhiệm vụ của từng người thử = màn Việc cần làm của họ (cộng mọi công ty) · làm xong ⇒ dòng tự gỡ · quá 48 giờ ⇒ gấp, nằm đầu · "
                       "bấm thông báo mở đúng phiếu, đúng công ty · ngắt cổng ⇒ app vẫn chạy, nối lại thì lần định kỳ bù đủ · tiêu đề không có tiền / ghi chú / lý do."),
     ],
-    "xin_chot": [
-        "<b>Nhân viên thường có nhận việc trên App Nhiệm vụ không?</b>" + ab(
-            "A · Chỉ Kế toán / HCNS / thủ kho", "Phiếu cấp phát laptop chờ NV xác nhận ⇒ NV <b>không</b> có nhắc, phải tự mở app CCDC.",
-            "Đang có 3 phiếu kẹt quá 48 giờ đúng vì lý do này.",
-            "B · Gửi cả nhân viên", "Phiếu cấp phát ⇒ NV có 🔔 trên điện thoại, bấm là mở phiếu, xác nhận 1 chạm.",
-            "Hết kẹt phiếu chờ nhân viên; mỗi NV chỉ vài việc / tháng.")
-        + "Em đề xuất <b>B</b>. Chị chọn A hay B?",
-        "<b>Gửi việc của mọi công ty</b> người đó có quyền (có nhãn [3T] / [NSKX]) hay chỉ công ty đang chọn trong app? Em đề xuất mọi công ty — App Nhiệm vụ không có ô chọn công ty.",
-        "<b>Có gửi Cảnh báo</b> (tồn âm, dưới tồn tối thiểu, đơn giá bất thường, sắp hết bảo hành) không? Em đề xuất không — chỉ gửi việc có người phải làm; cảnh báo xem trong app.",
-        "<b>Mỗi phiếu một dòng</b> hay gộp theo loại? Em đề xuất mỗi phiếu một dòng (bấm mở đúng phiếu); riêng tài sản hỏng gộp một dòng; quá 20 dòng cổng tự gộp.",
-    ],
-    "ban_cu": ['bản 1 (dạng chữ, 23/12/2026 — file BRD_day_viec_can_lam_len_App_Nhiem_vu.md, xem lịch sử Git commit ca692d5)'],
+    "da_chot": {"ngay": "24/12/2026", "nguoi": "chủ hệ thống", "y": [
+        "<b>Gửi cả nhân viên thường</b>: phiếu cấp phát / điều chuyển chờ nhân viên xác nhận cũng lên App Nhiệm vụ.",
+        "<b>Gửi việc của mọi công ty</b> người đó có quyền, tiêu đề có nhãn [3T] / [NSKX].",
+        "<b>Không gửi Cảnh báo</b> (tồn âm, dưới tồn tối thiểu, đơn giá bất thường, sắp hết bảo hành): chỉ gửi việc có người phải làm.",
+        "<b>Mỗi phiếu một dòng</b>, bấm mở đúng phiếu; riêng tài sản hỏng gộp một dòng; quá 20 dòng cổng tự gộp.",
+    ]},
+    "ban_cu": ['<a href="day-viec-can-lam-app-nhiem-vu-v2.html">bản 2 (23/12/2026)</a>', 'bản 1 (dạng chữ, 23/12/2026 — file BRD_day_viec_can_lam_len_App_Nhiem_vu.md, xem lịch sử Git commit ca692d5)'],
 }

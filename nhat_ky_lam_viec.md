@@ -3,6 +3,18 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 24/12/2026 — 3TNV-2601316: BRD bản 3, chủ hệ thống chốt 4 câu (chờ mã Mây, chưa sửa code)
+
+**Yêu cầu (nguyên văn):** "Duyệt, theo đề xuất"
+
+**Đã làm:** `thiet-ke/day-viec-can-lam-app-nhiem-vu.html` lên bản 3, chuyển 4 câu sang mục "Đã chốt": gửi cả nhân viên thường · mọi công ty người đó có quyền
+(nhãn [3T] / [NSKX]) · không gửi Cảnh báo · mỗi phiếu một dòng (tài sản hỏng gộp một dòng). Bản 2 giữ ở `-v2.html`. Logic / SRS chưa đổi vì chưa sửa code.
+
+**Kiểm thử:** dựng HTML, không còn mục chờ chốt.
+
+**Còn dở:** kho chưa có issue / mã `MAY-` cho việc này. Theo luật 24/12/2026, mã `3TNV-` để xác định việc, code và deploy vẫn cần mã Mây → có mã thì làm theo BRD bản 3,
+commit ghi cả hai mã.
+
 ## 24/12/2026 — 3TNV-2601316: gắn mã giao việc cho BRD Đẩy "Việc cần làm" lên App Nhiệm vụ (chờ duyệt, chưa sửa code)
 
 **Yêu cầu (nguyên văn):** "mã giao việc \"3TNV-2601316\" thay cho mã MAY-xxxx"

@@ -3,6 +3,17 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 24/12/2026 — 3TNV-2601316: gắn mã giao việc cho BRD Đẩy "Việc cần làm" lên App Nhiệm vụ (chờ duyệt, chưa sửa code)
+
+**Yêu cầu (nguyên văn):** "mã giao việc \"3TNV-2601316\" thay cho mã MAY-xxxx"
+
+**Đã làm:** việc này dùng mã giao việc `3TNV-2601316` thay cho mã `MAY-xxxxx` (dòng đầu commit, nhật ký, nhãn BRD). Gắn mã vào nhãn đầu trang BRD bản 2 và dựng lại
+`thiet-ke/day-viec-can-lam-app-nhiem-vu.html`; nội dung BRD không đổi nên giữ số bản 2. Logic / SRS không đổi vì chưa sửa code.
+
+**Kiểm thử:** dựng lại HTML, so với bản cũ chỉ khác dòng nhãn đầu trang.
+
+**Còn dở:** Giám đốc duyệt BRD và chốt 4 câu ở mục "Còn xin Giám đốc chốt" → mới bắt đầu làm.
+
 ## 23/12/2026 — BRD chuyển sang MẪU CHUẨN HTML (bản 2, chờ duyệt, chưa sửa code)
 
 **Yêu cầu (nguyên văn):** "kiểm tra mẫu BRD này: rồi tiến hành thay đổi format BRD theo mẫu chuẩn và lưu lại sau này tất cả BRD theo mẫu chuẩn" + mẫu https://du-lieu-kho-ktv.web.app/thiet-ke/kiem-ke-kho.html

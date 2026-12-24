@@ -33,7 +33,7 @@ VIEC_CAN_LAM = ('<div class="mk">' + RAIL("Việc cần làm") + '<div class="me
 
 BRD = {
     "ten": "Đẩy “Việc cần làm” của app CCDC lên App Nhiệm vụ eOffice",
-    "ban": 3, "ngay": "24/12/2026", "lan": "đầy đủ", "ma_may": "3TNV-2601316", "thay": "Thay bản 2", "trang_thai": "Đã chốt nội dung · chờ mã Mây",
+    "ban": 3, "ngay": "24/12/2026", "lan": "đầy đủ", "ma_may": "3TNV-2601316", "thay": "Thay bản 2", "trang_thai": "Đã chốt · đã làm xong, chờ lên bản thật",
     "phu": "App CCDC 3T ⇒ Cổng nhiệm vụ ⇒ App Nhiệm vụ eOffice (tab Liên kết, khối “CCDC”). Mỗi bước: thẻ đầu (ai · ở đâu · khi nào · kết quả · app ghi), "
            "thao tác theo thứ tự, màn hình máy tính và điện thoại. Mã phiếu, tên minh hoạ; số tổng là số thật ngày 23/12/2026.",
     "hien_trang": [

@@ -263,6 +263,7 @@ const TOM_TAT_XL = `(SELECT group_concat(c.ten_ccdc, ', ') FROM phieu_xu_ly_ts_c
 const TOM_TAT_GN = `(SELECT group_concat(c.ten_ccdc, ', ') FROM phieu_giao_nhan_ct ct JOIN ccdc c ON c.id = ct.ccdc_id WHERE ct.phieu_id = g.id)`;
 const TEN_NGUOI = (cot: string) => `COALESCE((SELECT u.ten FROM users u WHERE u.email = ${cot}), ${cot})`;
 
+// !!! Doi luat ai lam viec gi o day -> doi CA lib/congNhiemVu.ts gomViec (viec gui sang App Nhiem vu eOffice, 3TNV-2601316).
 async function layViecCanLam(db: D1Database, user: AppUser, pv: PhamVi): Promise<ViecRow[]> {
   const laKT = user.vai_tro === "Admin" || user.vai_tro === "Ke toan";
   const laHC = user.vai_tro === "Admin" || user.vai_tro === "HCNS";

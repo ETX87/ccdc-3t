@@ -14,6 +14,7 @@ import {
   Boxes,
   Building2,
   Network,
+  Send,
   Settings,
   ShieldCheck,
   Tags,
@@ -195,6 +196,7 @@ export const MENU: MenuItem[] = [
       { label: t("Tài khoản & phân quyền"), icon: ShieldCheck, tab: "tai-khoan", show: (u) => u.vai_tro === "Admin" },
       { label: t("Công ty (pháp nhân)"), icon: Building2, tab: "cong-ty", demKey: "cong-ty", show: (u) => u.vai_tro === "Admin" },
       { label: t("Báo cáo email định kỳ"), icon: Mail, tab: "bao-cao-email", show: laHcnsHoacAdmin },
+      { label: t("App Nhiệm vụ"), icon: Send, tab: "app-nhiem-vu", show: (u) => u.vai_tro === "Admin" },
     ],
   },
 ];

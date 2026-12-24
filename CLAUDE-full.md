@@ -400,6 +400,16 @@ npm run dev:frontend    # port 5177
 Đăng nhập DEV (`🔧 Đăng nhập DEV`) chỉ hiện khi chạy qua `vite dev` (`import.meta.env.DEV`), không
 hiện trên bundle production đã build.
 
+## Đẩy việc lên App Nhiệm vụ eOffice (3TNV-2601316, v1.017, 24/12/2026)
+
+BRD `thiet-ke/day-viec-can-lam-app-nhiem-vu.html` bản 3; luật nghiệp vụ ở `TONG_HOP_LOGIC.md`. Chủ hệ thống quyết định việc này không cần mã `MAY-` ("đã có sẵn cổng API theo yêu cầu từ giám đốc").
+- BE: `lib/congNhiemVu.ts` (`gomViec`, `dayViec`, `thuKhoa`), `routes/congNhiemVu.ts` (Admin), middleware gửi nền + cron `*/15 0-11 * * *` trong `index.ts`. Migration 0023: `cong_nhiem_vu` (1 dòng: bật, ảnh chụp lần gửi trước),
+  `cong_nhiem_vu_log`, chỉ mục `idx_pck_cho_nv_xac_nhan`. Gom bằng 1 `db.batch` rồi chia trong JS vì chạy `layViecCanLam` cho từng tài khoản quá tốn lượt đọc D1.
+- Không dùng `them` / `xong` của cổng: sự kiện cũng gửi ảnh chụp đủ nên việc kẹt tự gỡ, không phải theo dõi từng lần gỡ. Lần định kỳ LUÔN gọi cổng (kể cả không đổi) để sửa trường hợp 2 lần gửi tới lệch thứ tự.
+- FE: `lib/lienKetViec.ts` đọc `?viec=` lúc tải trang → `sessionStorage`; `components/MoLienKetViec.tsx` mở sau khi đăng nhập; màn `modules/AppNhiemVuScreen.tsx`.
+- Thử local: `env.local` trỏ `TASK_FEED_URL` về `scripts/mock_cong_nhiem_vu.py` (8798), không bao giờ gọi cổng thật. So với màn Việc cần làm: `scripts/kiem_cong_nhiem_vu.py <file.sqlite> <url worker>`.
+- Cron Cloudflare: ngày trong tuần 1 = Chủ nhật, nên `0 13 * * 4` (báo cáo email) chạy tối THỨ TƯ, không phải thứ Năm (nhật ký gửi thật 25/11–23/12 đều là thứ Tư) — chưa sửa.
+
 ## Mật độ gọn (v1.016, 14/12/2026)
 
 Nguyên văn: "thu gọn giao diện lại, skill chung sửa lại, các giao diện tiết kiêm diện tích hơn".

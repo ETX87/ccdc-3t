@@ -23,7 +23,7 @@ tự tạo từ ETX.
 | Vật tư tiêu hao | Danh mục vật tư, Nhập mua, Cấp phát tiêu hao (chuyển kho / cấp NV / tiêu dùng VP, import Excel), Điều chỉnh | Tồn tối thiểu, đơn giá tham khảo |
 | Kho | Kho & tồn, Tồn theo kho (ma trận), Thẻ kho, Nhập – xuất – tồn theo kỳ | Chọn kỳ ngày / tháng / năm |
 | Báo cáo | Tiêu dùng văn phòng, Theo công ty, Báo cáo email định kỳ | Xuất Excel |
-| Cấu hình | Công ty (pháp nhân), Kho, Nhân viên (đồng bộ ETX, đổi mã / gộp), Tài khoản & phân quyền, Kết nối Drive / Gmail | |
+| Cấu hình | Công ty (pháp nhân), Kho, Nhân viên (đồng bộ ETX, đổi mã / gộp), Tài khoản & phân quyền, Kết nối Drive / Gmail, App Nhiệm vụ | App Nhiệm vụ (Admin): thử khoá, bật / tắt, đẩy tay, nhật ký gửi; việc cần làm của từng người tự hiện trên App Nhiệm vụ eOffice, bấm mở đúng phiếu (BRD `thiet-ke/day-viec-can-lam-app-nhiem-vu.html`) |
 
 - Popup chi tiết (phiếu, tài sản, vật tư, nhân viên) 95% màn hình, mở chồng nhau; có **luồng quy trình ngang** + nút "Xem chi tiết";
   mọi tên người / mã phiếu / tài sản trong popup bấm được.

@@ -13,6 +13,9 @@ import { ViecCanLamScreen } from "./modules/ViecCanLamScreen";
 import { CanhBaoScreen } from "./modules/CanhBaoScreen";
 import { AdminUsersScreen } from "./modules/AdminUsersScreen";
 import { CongTyScreen } from "./modules/CongTyScreen";
+import { AppNhiemVuScreen } from "./modules/AppNhiemVuScreen";
+import { MoLienKetViec } from "./components/MoLienKetViec";
+import { docLienKetTuUrl } from "./lib/lienKetViec";
 import { BaoCaoEmailScreen } from "./modules/BaoCaoEmailScreen";
 import { DanhMucCcdcScreen } from "./modules/DanhMucCcdcScreen";
 import { NhanVienScreen } from "./modules/NhanVienScreen";
@@ -24,6 +27,9 @@ import { TieuHaoScreen } from "./modules/TieuHaoScreen";
 import { BaoCaoScreen } from "./modules/BaoCaoScreen";
 import { KhoScreen } from "./modules/KhoScreen";
 import { NhomCuaToiScreen } from "./modules/NhomCuaToiScreen";
+
+// Link tu App Nhiem vu eOffice (?viec=...): cat lai TRUOC khi dang nhap / App xoa tham so khoi URL.
+docLienKetTuUrl();
 
 const SCREENS: Record<TabKey, () => JSX.Element | null> = {
   "tong-quan": TongQuanScreen,
@@ -42,6 +48,7 @@ const SCREENS: Record<TabKey, () => JSX.Element | null> = {
   "tai-khoan": AdminUsersScreen,
   "cong-ty": CongTyScreen,
   "bao-cao-email": BaoCaoEmailScreen,
+  "app-nhiem-vu": AppNhiemVuScreen,
   "nhan-vien": NhanVienScreen,
 };
 
@@ -92,6 +99,7 @@ function AuthenticatedApp({ user }: { user: AppUser }) {
     <NavProvider value={value}>
       <DuLieuChungProvider>
         <ChiTietProvider>
+          <MoLienKetViec />
           <AppShell>
             <Screen key={`${nav.tab}:${JSON.stringify(nav.params)}`} />
           </AppShell>

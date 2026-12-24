@@ -101,6 +101,18 @@ nhân viên, báo cáo email tuần (HTML + Excel) gửi 20h tối thứ 5.
 
 `CLAUDE.md` (chi tiết kỹ thuật), `AGENT_INSTRUCTIONS.md`, `DESIGN_SYSTEM.md`, `DEPLOY.md`, `SRS_tong_hop.md`, `nhat_ky_lam_viec.md`.
 
+## Đẩy "Việc cần làm" lên App Nhiệm vụ eOffice (3TNV-2601316, v1.017)
+
+Gửi việc của từng người sang Cổng nhiệm vụ (mã app `ccdc`, secret `TASK_FEED_KEY`) khi Admin đã **bật** ở Cấu hình › App Nhiệm vụ (mặc định tắt).
+
+- **Luật ai làm việc gì = màn Việc cần làm** (`layViecCanLam`), bản gom chung ở `lib/congNhiemVu.ts` `gomViec` — đổi một bên phải đổi bên kia, kiểm bằng `scripts/kiem_cong_nhiem_vu.py`. Khác có ý:
+  gộp mọi công ty người đó có quyền (nhãn `[3T]` / `[NSKX]`…); **Admin không nhận việc theo vai** Kế toán / HCNS, chỉ việc cá nhân, thủ kho, phiếu mình lập; tài sản hỏng 1 dòng / công ty.
+- Chỉ gửi cho tài khoản đã duyệt, không khoá. Không gửi Cảnh báo. Không dòng nào đánh dấu cho Giám đốc.
+- Tiêu đề chỉ có nhãn công ty, mã phiếu, việc, số lượng — không giá tiền, ghi chú, lý do. Gấp = cờ quá hạn của màn Việc cần làm (mốc 48 giờ; phiếu tiêu hao bị từ chối luôn gấp; hoàn tất thanh lý, tài sản hỏng, kiểm kê không tính).
+- Luôn gửi ảnh chụp đủ mọi người (`toanBo`): ngay sau mỗi thao tác ghi thành công trên phiếu / tài sản / kiểm kê (danh sách không đổi thì bỏ qua) và định kỳ 15 phút từ 7h đến 18h45, thêm 0h. Người hết việc được gửi danh sách rỗng.
+- Cổng lỗi: thử tối đa 3 lần, ghi `cong_nhiem_vu_log` (giữ 30 ngày), không ảnh hưởng thao tác phiếu. Tắt gửi: việc đã gửi vẫn nằm trên App Nhiệm vụ tới khi bật lại.
+- Link `/?viec=<loại>:<id>&ct=<công ty>`: mở đúng phiếu, tự đổi công ty đang xem, giữ được qua đăng nhập (30 phút).
+
 ## Cửa sổ thông tin eOffice (popup Giám đốc)
 
 `GET /api/cua-so` (không cần đăng nhập) → Worker gọi `csApi` eOffice bằng secret `CUA_SO_KHOA`, đệm 60 giây, kèm tranh SVG. Frontend `CuaSoThongTin` hiện mỗi lần mở app (và khi quay lại sau ≥ 10 phút ẩn), nút "Vào app" khoá theo `khoaNutGiay`. Lỗi / chậm / chưa có khoá → không hiện, vào app bình thường. Cùng 1 bộ mã ở mọi app hệ DVBH (bản gốc ở linh-kien-app).

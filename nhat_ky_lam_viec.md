@@ -3,6 +3,27 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 24/12/2026 — 3TNV-2601316: v1.017 Đẩy "Việc cần làm" lên App Nhiệm vụ eOffice
+
+**CHƯA lên bản thật** · v1.017 · có migration 0023 (chỉ thêm bảng + 1 chỉ mục) · cần cài secret `TASK_FEED_KEY`.
+
+**Yêu cầu (nguyên văn):** "nhiệm này này không cần mã MAY vì đã có sẵn cổng API theo yêu cầu từ giám đốc" → chủ hệ thống quyết định làm việc này không cần mã `MAY-`, theo dõi bằng mã 3TNV-2601316.
+
+**5W1H:** Who: Kế toán, HCNS, thủ kho, nhân viên, người lập phiếu nhận việc; Admin quản lý kết nối. When: ngay khi phiếu đổi trạng thái + 15 phút / lần 7h–18h45 + 0h.
+Where: App Nhiệm vụ › Liên kết › khối CCDC; Admin ở Cấu hình › App Nhiệm vụ. What: đúng danh sách Việc cần làm, mỗi phiếu một dòng, bấm mở đúng phiếu, đúng công ty; xong thì tự gỡ.
+Why: trước đây phải tự mở app CCDC mới biết có việc. How: Admin Thử khoá → Bật gửi; cổng lỗi thì app vẫn chạy, chỉ ghi nhật ký, lần định kỳ sau bù.
+
+**Đã làm:** `lib/congNhiemVu.ts` (gom việc mọi người 1 lượt truy vấn, gửi ảnh chụp đủ), route Admin `/api/cong-nhiem-vu`, gửi nền sau thao tác ghi, cron mới, màn Cấu hình › App Nhiệm vụ,
+link `/?viec=…&ct=…` mở đúng phiếu (giữ được qua đăng nhập, tự đổi công ty). Tài khoản Admin không nhận việc theo vai (đúng bảng người nhận trong BRD).
+
+**Kiểm thử (local, bản sao dữ liệu + cổng giả lập, không gọi cổng thật):** `scripts/kiem_cong_nhiem_vu.py` so danh sách gửi với màn Việc cần làm của 202 tài khoản, đủ 12 loại việc: 0 lệch;
+sau khi thêm so cờ gấp: chạy lại 42 tài khoản (đủ mọi vai, đủ 12 loại): 0 lệch. Nhân viên xác nhận → việc gỡ trong 1 giây; người hết việc được gửi danh sách rỗng; cổng lỗi 500 / 401 → ghi nhật ký,
+không bật được khi khoá hỏng; cron chạy; nhân viên gọi API Admin → 403; link mở đúng khi đang lọc công ty khác, khi chưa đăng nhập, kiểm kê, tài sản hỏng; 390px không tràn ngang. EN / ID thiếu 0.
+
+**Cần biết trước khi bật (đọc D1 thật 24/12):** ngoài 3 phiếu giao nhận TSCĐ nêu trong BRD, còn **939 phiếu cấp phát tiêu hao** nhân viên chưa xác nhận (334 người; 285 người đang làm có tài khoản sẽ nhận việc).
+
+**Còn dở:** chủ hệ thống đồng ý → migrate, cài khoá, deploy, Admin bật gửi, thử với người thật.
+
 ## 24/12/2026 — 3TNV-2601316: BRD bản 3, chủ hệ thống chốt 4 câu (chờ mã Mây, chưa sửa code)
 
 **Yêu cầu (nguyên văn):** "Duyệt, theo đề xuất"

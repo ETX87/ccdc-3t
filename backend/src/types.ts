@@ -37,6 +37,10 @@ export interface Env {
   // Danh ba "ETX nhan su" (lib/etxNhanSuClient.ts): BASE_URL khong nhay cam (vars), API_KEY la secret.
   ETX_HR_BASE_URL: string;
   ETX_HR_API_KEY?: string;
+  // Khoa Cong nhiem vu eOffice (secret) - lib/congNhiemVu.ts. Chua dat -> khong gui viec.
+  TASK_FEED_KEY?: string;
+  // CHI local: tro toi cong gia lap (scripts/mock_cong_nhiem_vu.py). Production KHONG dat -> dung dia chi that trong code.
+  TASK_FEED_URL?: string;
 }
 
 declare module "hono" {

@@ -101,6 +101,7 @@ trong `wrangler.jsonc`) chưa bị Worker nào khác trong tài khoản Cloudfla
 ```bash
 npx wrangler secret put GOOGLE_CLIENT_ID        # gia tri GIONG HET vi-pham-app/linh-kien-app
 npx wrangler secret put GOOGLE_CLIENT_SECRET    # gia tri GIONG HET vi-pham-app/linh-kien-app
+npx wrangler secret put TASK_FEED_KEY           # khoa Cong nhiem vu eOffice (ma app ccdc) - chua dat thi app khong gui viec
 npx wrangler secret put SESSION_SECRET          # chuoi ngau nhien RIENG cho app nay, vd: openssl rand -hex 32
 ```
 

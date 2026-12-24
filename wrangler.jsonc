@@ -30,7 +30,8 @@
   // su" + tu tao/duyet tai khoan cung chay HANG NGAY (tu 2026-09-30; ~1 request ETX/lan, trong tran luot
   // goi/ngay cua key).
   // "0 13 * * 4" = 20h toi thu 5 gio VN: bao cao email dinh ky (routes/baoCaoEmail.ts, 2026-10-30).
-  "triggers": { "crons": ["0 17 * * *", "0 13 * * 4"] },
+  // "*/15 0-11 * * *" = 15 phut / lan, 7h-18h45 gio VN: gui lai viec len App Nhiem vu eOffice (lib/congNhiemVu.ts). Khoa = secret TASK_FEED_KEY.
+  "triggers": { "crons": ["0 17 * * *", "0 13 * * 4", "*/15 0-11 * * *"] },
 
   "vars": {
     "BOOTSTRAP_ADMIN_EMAIL": "smarttrade.vp@gmail.com",
@@ -83,7 +84,10 @@
         // Local tro toi server GIA LAP ETX (scripts/mock_etx_server.py, port 8799) - KHONG goi ETX
         // that tu may dev (key that chi dat tren production qua wrangler secret put).
         "ETX_HR_BASE_URL": "http://127.0.0.1:8799",
-        "ETX_HR_API_KEY": "dev-mock-etx-key-only-for-local"
+        "ETX_HR_API_KEY": "dev-mock-etx-key-only-for-local",
+        // Cong nhiem vu eOffice GIA LAP (scripts/mock_cong_nhiem_vu.py, port 8798) - KHONG goi cong that tu may dev.
+        "TASK_FEED_URL": "http://127.0.0.1:8798",
+        "TASK_FEED_KEY": "dev-mock-task-feed-key"
       }
     }
   }

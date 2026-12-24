@@ -19,6 +19,7 @@ export type TabKey =
   | "tai-khoan"
   | "cong-ty"
   | "bao-cao-email"
+  | "app-nhiem-vu"
   | "nhan-vien";
 
 export type NavParams = Record<string, string>;

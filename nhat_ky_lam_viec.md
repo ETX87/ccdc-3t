@@ -3,6 +3,29 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 26/12/2026 — TDH-062: BRD bản 2 "Báo chưa nhận hàng & HCNS xác nhận thay", đã chốt 4 câu (chưa sửa code)
+
+**Yêu cầu (nguyên văn):** "Chốt cả bốn câu B. Em ghi vào mục Đã chốt, lên bản 2; commit vẫn chờ mã TDH ／ 3TNV"
+
+**Đã làm:** chuyển 4 câu sang mục "Đã chốt": cộng lại tồn khi kho đã kiểm · HCNS chỉ xác nhận thay người không tự bấm được · bắt buộc ghi căn cứ, ảnh tuỳ · làm tiêu hao trước. Bản 1 giữ ở `-v1.html`. Logic / SRS chưa đổi vì chưa sửa code.
+
+**Kiểm thử:** dựng HTML, không còn mục "Còn cần chốt", link bản 1 có file.
+
+**Mã việc:** chủ hệ thống chốt dùng `TDH-062` cho đề xuất này.
+
+**Còn dở:** mã Mây + duyệt trước khi sửa code (đổi luồng, phân quyền).
+
+## 26/12/2026 — TDH-062: BRD bản 1 "Báo chưa nhận hàng & HCNS xác nhận thay" (chờ chốt, chưa sửa code)
+
+**Yêu cầu (nguyên văn):** "Soạn cả hai. Viết đề xuất nút báo chưa nhận và HCNS xác nhận thay, chưa sửa mã"
+
+**Đã làm:** `thiet-ke/bao-chua-nhan-hcns-xac-nhan-thay.html` + `.spec.py`, 3 bước: nhân viên báo chưa nhận → kho xử lý (mời xác nhận lại / trả về kho / lập lại phiếu đúng) → HCNS xác nhận thay phiếu người nhận không tự bấm được.
+Số thật sáng 26/12: 118 phiếu đủ điều kiện xác nhận thay (3T 87, NSKX 31) = 52 đã nghỉ + 39 chưa có tài khoản + 27 không gắn mã; 1 phiếu còn lại do nhân viên thiếu quyền công ty. Logic / SRS chưa đổi vì chưa sửa code.
+
+**Kiểm thử:** dựng HTML, xem ở 1280px và 390px, không tràn ngang.
+
+**Còn dở:** 4 câu cần chốt (lúc cộng lại tồn, phạm vi HCNS xác nhận thay, căn cứ, tài sản cố định); mã TDH / 3TNV để commit; mã Mây + duyệt trước khi sửa code (đổi luồng, phân quyền).
+
 ## 26/12/2026 — 3TNV-2601316 · TDH-062: kiểm chức năng nhân viên tự xác nhận + đính chính số (chỉ đọc, không đổi code)
 
 **Yêu cầu (nguyên văn):** "quan trọng: các tồn đọng đó trên app CCDC có chức năng để nhân viên tự xác nhận chưa?"

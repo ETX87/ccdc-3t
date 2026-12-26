@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 26/12/2026 — 3TNV-2601316 · TDH-062: kiểm sau 2 ngày chạy thật, soạn báo hoàn thành (không đổi code)
+
+**Yêu cầu:** mã liên kết của việc trên bảng nhiệm vụ là `TDH-062`; soạn "Kết quả" và "Cách kiểm" cho form báo hoàn thành.
+
+**Đã làm:** gắn `TDH-062` vào nhãn BRD và nhật ký. Không cần mã Mây: không đổi luồng, quy trình.
+
+**Kiểm bản thật (chỉ đọc):** 24/12 15:57 → 26/12 09:15: 72 lượt định kỳ + 44 lượt theo sự kiện, 0 lỗi, 0 người không rõ, 6 việc mới đã bắn thông báo. Đang giữ 818 việc / 285 người, khớp số của cổng.
+
+**Còn dở:** người thật mở App Nhiệm vụ bấm thử 1 việc.
+
 ## 24/12/2026 — 3TNV-2601316: v1.017 Đẩy "Việc cần làm" lên App Nhiệm vụ eOffice
 
 **Đã lên bản thật 15:45 24/12/2026 (giờ VN) và ĐÃ BẬT GỬI** (yêu cầu "deploy và bật luôn") · v1.017 · commit 2b9f52a · Worker version 54aca456 · migration 0023 · secret `TASK_FEED_KEY` đã cài · sao lưu D1 trước khi migrate.

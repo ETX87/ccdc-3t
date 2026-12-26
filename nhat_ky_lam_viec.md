@@ -3,7 +3,11 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
-## 26/12/2026 — 3TNV-2601316 · TDH-062: v1.018 tự xác nhận phiếu trước tháng 12, App Nhiệm vụ chỉ gửi phiếu từ tháng 12 (CHƯA lên bản thật)
+## 26/12/2026 — 3TNV-2601316 · TDH-062: v1.018 tự xác nhận phiếu trước tháng 12, App Nhiệm vụ chỉ gửi phiếu từ tháng 12
+
+**Đã lên bản thật 13:54 26/12/2026 (giờ VN)** · v1.018 · commit 2bd96ed · Worker version d378c274 · migration 0024 (sửa dữ liệu) · sao lưu D1 trước khi ghi.
+
+**Kiểm bản thật:** phiếu trước tháng 12 chờ xác nhận 680 → 0, 680 dòng nhật ký; từ tháng 12 giữ 237; tổng tồn 39.683 không đổi; 26 phiếu đang chuyển giữ nguyên. Lượt gửi 14:00: gỡ 587 việc, còn 229 việc / 193 người, khớp số cổng thật; hạn sớm nhất 03/12/2026, 197 việc gấp.
 
 **Yêu cầu (nguyên văn):** "các tài sản, ccdc trước tháng 12 cho auto xác nhận, chúng ta sẽ chỉ gửi thông báo từ tháng 12" · "ghi log là đơn cũ trên hệ thống, tự xác nhận auto"
 

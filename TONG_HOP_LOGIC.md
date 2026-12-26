@@ -107,6 +107,8 @@ Gửi việc của từng người sang Cổng nhiệm vụ (mã app `ccdc`, sec
 
 - **Luật ai làm việc gì = màn Việc cần làm** (`layViecCanLam`), bản gom chung ở `lib/congNhiemVu.ts` `gomViec` — đổi một bên phải đổi bên kia, kiểm bằng `scripts/kiem_cong_nhiem_vu.py`. Khác có ý:
   gộp mọi công ty người đó có quyền (nhãn `[3T]` / `[NSKX]`…); **Admin không nhận việc theo vai** Kế toán / HCNS, chỉ việc cá nhân, thủ kho, phiếu mình lập; tài sản hỏng 1 dòng / công ty.
+- Chỉ gửi phiếu lập từ **01/12/2026** (chủ hệ thống chốt 26/12/2026); phiếu cũ hơn vẫn hiện trong màn Việc cần làm. Phiếu cấp phát tiêu hao trước mốc này đã được hệ thống tự xác nhận
+  (migration 0024, nhật ký phiếu ghi "Đơn cũ trên hệ thống, tự xác nhận auto"); phiếu chuyển kho đang chuyển không tự xác nhận vì sẽ cộng tồn kho nhận.
 - Chỉ gửi cho tài khoản đã duyệt, không khoá. Không gửi Cảnh báo. Không dòng nào đánh dấu cho Giám đốc.
 - Tiêu đề chỉ có nhãn công ty, mã phiếu, việc, số lượng — không giá tiền, ghi chú, lý do. Gấp = cờ quá hạn của màn Việc cần làm (mốc 48 giờ; phiếu tiêu hao bị từ chối luôn gấp; hoàn tất thanh lý, tài sản hỏng, kiểm kê không tính).
 - Luôn gửi ảnh chụp đủ mọi người (`toanBo`): ngay sau mỗi thao tác ghi thành công trên phiếu / tài sản / kiểm kê (danh sách không đổi thì bỏ qua) và định kỳ 15 phút từ 7h đến 18h45, thêm 0h. Người hết việc được gửi danh sách rỗng.

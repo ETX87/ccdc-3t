@@ -1,6 +1,6 @@
 # Kiem viec gui sang cong gia lap == man "Viec can lam" cua TUNG tai khoan (3TNV-2601316). Chi chay voi worker LOCAL + cong gia lap.
 #   python -X utf8 scripts/kiem_cong_nhiem_vu.py <file.sqlite> [http://localhost:8794]
-# Khac co y duoc tinh san: Admin khong nhan viec theo vai; "hong" tach theo cong ty.
+# Khac co y duoc tinh san: phieu truoc 01/12/2026 khong gui; Admin khong nhan viec theo vai; "hong" tach theo cong ty.
 import sys, json, time, sqlite3, re, urllib.request, urllib.parse, http.cookiejar
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -27,7 +27,7 @@ uu = lambda e: 0 if vai[e] or any(not x.startswith('cp_nv') for x, _ in giu.get(
 def so(e):
     if time.time() - bat_dau > HAN: return e, None
     rows = phien(e)('/api/dashboard/viec-can-lam')['rows']
-    return e, {(r['key'], r['qua_han']) for r in rows}
+    return e, {(r['key'], r['qua_han']) for r in rows if r['hanh_dong'] == 'xu_ly_hong' or r['thoi_gian'] >= '2026-12-01'}
 with ThreadPoolExecutor(6) as p:
     for e, app in p.map(so, sorted(ds, key=lambda e: (uu(e), e))):
         if app is None: chua += 1; continue

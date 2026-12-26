@@ -407,6 +407,7 @@ BRD `thiet-ke/day-viec-can-lam-app-nhiem-vu.html` bản 3; luật nghiệp vụ 
   `cong_nhiem_vu_log`, chỉ mục `idx_pck_cho_nv_xac_nhan`. Gom bằng 1 `db.batch` rồi chia trong JS vì chạy `layViecCanLam` cho từng tài khoản quá tốn lượt đọc D1.
 - Không dùng `them` / `xong` của cổng: sự kiện cũng gửi ảnh chụp đủ nên việc kẹt tự gỡ, không phải theo dõi từng lần gỡ. Lần định kỳ LUÔN gọi cổng (kể cả không đổi) để sửa trường hợp 2 lần gửi tới lệch thứ tự.
 - FE: `lib/lienKetViec.ts` đọc `?viec=` lúc tải trang → `sessionStorage`; `components/MoLienKetViec.tsx` mở sau khi đăng nhập; màn `modules/AppNhiemVuScreen.tsx`.
+- v1.018: `GUI_TU_NGAY` = 01/12/2026, phiếu cũ hơn không gửi; migration 0024 tự xác nhận 680 phiếu cấp phát tiêu hao trước mốc (chỉ sửa cờ xác nhận + nhật ký, không đổi tồn).
 - Thử local: `env.local` trỏ `TASK_FEED_URL` về `scripts/mock_cong_nhiem_vu.py` (8798), không bao giờ gọi cổng thật. So với màn Việc cần làm: `scripts/kiem_cong_nhiem_vu.py <file.sqlite> <url worker>`.
 - Cron Cloudflare: ngày trong tuần 1 = Chủ nhật, nên `0 13 * * 4` (báo cáo email) chạy tối THỨ TƯ, không phải thứ Năm (nhật ký gửi thật 25/11–23/12 đều là thứ Tư) — chưa sửa.
 

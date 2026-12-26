@@ -9,7 +9,8 @@
 // !!! LUAT AI LAM VIEC GI phai GIONG layViecCanLam (routes/dashboard.ts) - doi 1 ben la phai doi ben kia. Khac co y:
 //   - gop MOI cong ty nguoi do duoc phep (khong theo bo loc "cong ty dang xem"), tieu de co nhan [ma cong ty];
 //   - vai Admin KHONG nhan viec theo vai (duyet cua Ke toan, viec cua HCNS) - chi viec ca nhan / thu kho / phieu minh lap;
-//   - "Tai san hong" tach 1 dong / cong ty.
+//   - "Tai san hong" tach 1 dong / cong ty;
+//   - CHI gui phieu tu GUI_TU_NGAY (chu he thong 26/12/2026: "chi gui thong bao tu thang 12") - phieu cu hon van hien trong app.
 // Tieu de CHI co: nhan cong ty, ma phieu, viec can lam, so luong dong - khong gia tien, ghi chu, ly do, ten nguoi.
 import type { Env } from "../types";
 import { nowVN } from "./vnTime";
@@ -18,6 +19,7 @@ const CONG = "https://asia-southeast1-etx-nhan-su.cloudfunctions.net/taskFeedNha
 const APP = "ccdc";
 export const QUA_HAN_GIO_VIEC = 48;
 const GIU_NHAT_KY_NGAY = 30;
+const GUI_TU_NGAY = "2026-12-01";
 
 export interface ViecCong { id: string; title: string; tag: string; link: string; han?: string; khan?: boolean; count?: number }
 export interface NguoiViec { email: string; items: ViecCong[] }
@@ -115,6 +117,7 @@ export async function gomViec(env: Env): Promise<NguoiViec[]> {
   const ds = new Map<string, ViecCong[]>();
   const goc = env.FRONTEND_URL.replace(/\/+$/, "");
   const giao = (n: NguoiDung, v: { id: string; ma?: string | null; viec: string; tag: string; ct: (number | null)[]; t: string; mo: string; luong?: string; count?: number; gap?: boolean }) => {
+    if (v.ma && v.t < GUI_TU_NGAY) return; // phieu cu: khong gui sang App Nhiem vu
     const ct = v.ct.find((x) => x != null && n.congTy.has(x)) ?? v.ct.find((x) => x != null) ?? null;
     const dau = [ct != null && maCt.has(ct) ? `[${maCt.get(ct)}]` : "", v.ma ?? ""].filter(Boolean).join(" ");
     const muc = ds.get(n.email) ?? ds.set(n.email, []).get(n.email)!;

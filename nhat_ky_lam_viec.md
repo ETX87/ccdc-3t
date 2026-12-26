@@ -3,6 +3,18 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 26/12/2026 — 3TNV-2601316 · TDH-062: v1.018 tự xác nhận phiếu trước tháng 12, App Nhiệm vụ chỉ gửi phiếu từ tháng 12 (CHƯA lên bản thật)
+
+**Yêu cầu (nguyên văn):** "các tài sản, ccdc trước tháng 12 cho auto xác nhận, chúng ta sẽ chỉ gửi thông báo từ tháng 12" · "ghi log là đơn cũ trên hệ thống, tự xác nhận auto"
+
+**Đã làm:** migration 0024 (sửa dữ liệu) đánh dấu đã xác nhận 680 phiếu cấp phát tiêu hao lập trước 01/12/2026, mỗi phiếu 1 dòng nhật ký đứng tên tài khoản hệ thống. `congNhiemVu.ts` không gửi phiếu trước 01/12/2026.
+Tài sản cố định: không có phiếu nào trước tháng 12 còn chờ (3 phiếu đang chờ đều lập 05/12). **Không đụng 26 phiếu chuyển kho đang chuyển** (xác nhận sẽ cộng tồn kho nhận).
+
+**Kiểm thử:** chạy trên bản xuất D1 thật ngày 26/12 (đồng thời là bản sao lưu): chờ xác nhận trước tháng 12 680 → 0, từ tháng 12 giữ 237; tồn kho 1.234 dòng, số lượng, giá trị, trạng thái phiếu không đổi; chạy lại lần 2 không thêm gì.
+Danh sách gửi App Nhiệm vụ so với màn Việc cần làm (bỏ phiếu trước mốc): 72 tài khoản, 0 lệch.
+
+**Mã việc:** chủ hệ thống quyết định dùng chung mã của nhiệm vụ đẩy thông báo: "dùng chung mã may của nhiệm vụ đẩy thông báo (đây là fix các đơn cũ để xử lý cho việc đẩy thông báo mới nhất)".
+
 ## 26/12/2026 — TDH-062: BRD bản 2 "Báo chưa nhận hàng & HCNS xác nhận thay", đã chốt 4 câu (chưa sửa code)
 
 **Yêu cầu (nguyên văn):** "Chốt cả bốn câu B. Em ghi vào mục Đã chốt, lên bản 2; commit vẫn chờ mã TDH ／ 3TNV"

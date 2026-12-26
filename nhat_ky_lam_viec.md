@@ -3,6 +3,16 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 26/12/2026 — 3TNV-2601316 · TDH-062: kiểm chức năng nhân viên tự xác nhận + đính chính số (chỉ đọc, không đổi code)
+
+**Yêu cầu (nguyên văn):** "quan trọng: các tồn đọng đó trên app CCDC có chức năng để nhân viên tự xác nhận chưa?"
+
+**Kết quả:** đã có: màn Việc cần làm (nút Xác nhận từng dòng, tick nhiều dòng › Làm nhanh) và nút "Xác nhận đã nhận" trong chi tiết phiếu; dùng được cho cả phiếu dữ liệu cũ. Bản thật: 26 người đã bấm 55 phiếu từ 13/10, có 6 phiếu cũ.
+- Chưa có: nút "Chưa nhận / nhận sai" cho cấp phát tiêu hao (chỉ phiếu chuyển kho có Từ chối nhận); người khác xác nhận thay.
+- 119 / 919 phiếu chưa xác nhận không nằm trong App Nhiệm vụ: 52 nhân viên đã nghỉ, 37 đang làm nhưng hồ sơ không có email, 27 không gắn mã nhân viên, 3 có email (chưa rõ lý do).
+
+**Đính chính mục dưới:** 32 / 338 (tháng 11) và 44 / 282 (tháng 12) gộp cả phiếu xuất vào kho tiêu hao tự xác nhận. Riêng phiếu cấp cho người: tháng 11 là 18 / 324, tháng 12 là 20 / 258.
+
 ## 26/12/2026 — 3TNV-2601316 · TDH-062: trả lời 2 điểm Mây báo chưa đạt (chỉ đọc, không đổi code, không sửa dữ liệu)
 
 **Yêu cầu (Mây, 22:14 25/12):** (1) không có việc nào của Kế toán, HCNS; (2) 769 / 829 việc hiện đỏ, nhiều việc hạn từ 2025: phiếu thật chưa xác nhận hay phiếu cũ chưa gỡ.

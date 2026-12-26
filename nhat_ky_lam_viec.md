@@ -3,6 +3,18 @@
 > Mỗi đợt làm việc 1 mục, **mới nhất ở trên**: ngày, phiên bản, yêu cầu, đã làm gì, kiểm thử gì, việc còn dở. Chỉ ghi thêm, không xoá mục cũ.
 > Không ghi tài khoản, mật khẩu, khoá hay mô tả lỗ hổng bảo mật vào file này (repo có thể công khai).
 
+## 26/12/2026 — 3TNV-2601316 · TDH-062: trả lời 2 điểm Mây báo chưa đạt (chỉ đọc, không đổi code, không sửa dữ liệu)
+
+**Yêu cầu (Mây, 22:14 25/12):** (1) không có việc nào của Kế toán, HCNS; (2) 769 / 829 việc hiện đỏ, nhiều việc hạn từ 2025: phiếu thật chưa xác nhận hay phiếu cũ chưa gỡ.
+
+**Kết quả đọc D1 thật:**
+- (1) Không phải lỗi gửi. Phiếu chờ Kế toán cuối cùng (NM-2612-0018) lập 17:02 25/12, lên cổng 17:03 (1 việc mới), Kế toán duyệt 22:00:47, gỡ 22:00:57 → lúc Mây xem không còn phiếu chờ duyệt.
+  HCNS: 0 phiếu thanh lý / tiêu hủy chờ hoàn tất, 0 tài sản hỏng, 0 đợt kiểm kê đang mở. Loại việc HCNS mới thử ở máy, chưa phát sinh trên bản thật.
+- (2) Hiện 818 việc, 760 gấp (quá 48 giờ): 107 phiếu dữ liệu cũ chuyển từ hệ cũ (92 cấp phát + 15 nhận chuyển kho; hệ cũ ghi "Chờ quản lý xác nhận"), 653 việc lập trên app (650 cấp phát tiêu hao, 2 cấp phát TSCĐ, 1 bị từ chối).
+  Phiếu cấp phát tiêu hao lập tháng 11: 32 / 338 đã xác nhận; tháng 12: 44 / 282. Trạng thái trong app đúng là chưa xác nhận; chưa đối chiếu lại hệ cũ sau lần đồng bộ tháng 10.
+
+**Còn dở:** chủ hệ thống chốt cách xử lý 107 phiếu cũ và 650 phiếu nhân viên chưa xác nhận (sửa dữ liệu / đổi luật → cần mã Mây).
+
 ## 26/12/2026 — 3TNV-2601316 · TDH-062: kiểm sau 2 ngày chạy thật, soạn báo hoàn thành (không đổi code)
 
 **Yêu cầu:** mã liên kết của việc trên bảng nhiệm vụ là `TDH-062`; soạn "Kết quả" và "Cách kiểm" cho form báo hoàn thành.
